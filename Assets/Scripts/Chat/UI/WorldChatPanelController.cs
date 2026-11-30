@@ -5,6 +5,7 @@ using Game.Chat.Protocol;
 using Game.Chat.Runtime;
 using Game.UI.Notice;
 using TMPro;
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.UI;
 #if UNITY_EDITOR
@@ -92,7 +93,7 @@ namespace Game.Chat.UI
                     RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.center)));
             }
 
-            if (Input.GetMouseButtonDown(0) && RectTransformUtility.RectangleContainsScreenPoint(
+            if (GameMenuKeyboardInput.PrimaryPressed() && RectTransformUtility.RectangleContainsScreenPoint(
                     (RectTransform)inputField.transform, Input.mousePosition))
             {
                 ReportInputRaycast("click", Input.mousePosition);

@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -51,7 +52,7 @@ namespace Game.UI
         {
             dragging = false;
             if (eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragWindow, eventData)
                 || 提示面板 == null || !提示面板.gameObject.activeInHierarchy)
                 return;
 
@@ -71,7 +72,7 @@ namespace Game.UI
         public void OnDrag(PointerEventData eventData)
         {
             if (!dragging || eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragWindow, eventData)
                 || 提示面板 == null || !提示面板.gameObject.activeInHierarchy
                 || !TryGetPointerPosition(eventData, out Vector2 pointer))
                 return;

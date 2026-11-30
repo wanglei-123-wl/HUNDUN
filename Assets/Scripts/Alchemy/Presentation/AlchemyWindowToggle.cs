@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using UnityEngine;
 
 namespace Game.Alchemy.Presentation
@@ -11,7 +12,7 @@ namespace Game.Alchemy.Presentation
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.X) && !GameplayUiInputGuard.BlocksWindowShortcuts)
+            if (GameKeyboardInput.WasPressed(GameInputAction.Alchemy) && !GameplayUiInputGuard.BlocksWindowShortcuts)
                 Toggle();
         }
 

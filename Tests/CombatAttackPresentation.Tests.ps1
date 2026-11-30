@@ -11,7 +11,7 @@ $playerMethod = [regex]::Match($entity,
 $remoteMethod = [regex]::Match($remote,
     '(?s)    public void SetAttackEventRoutingEnabled\(bool enabled\).*?(?=    public void ClearPendingSnapshots)')
 $remoteInit = [regex]::Match($remote,
-    '(?s)    public void Init\(long remoteCharacterDbId, string remoteCharacterId, string remoteDisplayName\).*?(?=    public bool ApplyServerState)')
+    '(?s)    private void RefreshNickname\(\).*?(?=    public bool ApplyServerState)')
 $remoteClear = [regex]::Match($remote,
     '(?s)    public void ClearPendingSnapshots\(\).*?(?=    private void ApplyAnimation)')
 $remoteAnimation = [regex]::Match($remote,
@@ -59,10 +59,14 @@ namespace UnityEngine
         public void CrossFade(string state, float fade) { }
     }
     public sealed class GameObject { public string name; }
-    public sealed class NameText { public string text; }
+    public sealed class NameText { public string text; public bool enabled; }
 }
 namespace Game.Client.BattleSync
 {
+    public sealed class PlayerOverheadPresenter
+    {
+        public void SetNickname(string nickname) { }
+    }
     public enum BattleSyncSnapshotRoutingMode { CoordinatorOwned, LegacySelfRegistered }
     public static class BattleSyncProtocolConstants
     {
@@ -94,6 +98,7 @@ namespace Game.Client.BattleSync
         private string characterId;
         private string displayName;
         private NameText nameText;
+        private PlayerOverheadPresenter overhead;
         private GameObject gameObject = new GameObject();
         private Animator animator = new Animator();
         private string attackStateName = "Attack";

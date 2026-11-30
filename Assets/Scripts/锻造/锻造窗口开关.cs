@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using UnityEngine;
 
 namespace Game.Forging.Presentation
@@ -17,7 +18,7 @@ namespace Game.Forging.Presentation
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Z) && !GameplayUiInputGuard.BlocksWindowShortcuts)
+            if (GameKeyboardInput.WasPressed(GameInputAction.Forging) && !GameplayUiInputGuard.BlocksWindowShortcuts)
                 Toggle();
         }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -22,12 +23,12 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
     private ThirdPersonCameraFollow cameraFollow;
     private long clientTick;
     private bool inputEnabled;
+    private bool runModeEnabled;
+    private bool autoForwardEnabled;
+    private bool attackAfterAutoForward;
     private bool pendingMouseLeftDown;
     private bool pendingJumpPressed;
-    private bool trackingMouseLeftClick;
-    private bool suppressLeftClickAttack;
     private CombatTargetSelection rightClickTarget;
-    private float mouseLeftDragDistance;
     private readonly BasicAttackMovementGate basicAttackMovementGate =
         new BasicAttackMovementGate();
     private CombatTargetSelection repeatingAttackTarget;
@@ -46,7 +47,6 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
     private const string RollTrigger = "Roll";
     private const string RollTag = "Roll";
     private const string MeditationTag = "Meditation";
-    private const float MouseClickDragThreshold = 4f;
     private const float MovingHorizontalSpeedSquared = 0.0025f;
 
     public long CurrentClientTick => Math.Max(1L, clientTick);
@@ -57,6 +57,8 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
         UpdateMeditationRequest();
         if (!inputEnabled || NetworkManager.Instance?.MovementReady != true)
         {
+            GamePointerInput.SuppressClick(GameInputAction.BasicAttack);
+            ClearPendingGameplayInput();
             CancelCombatIntent();
             return;
         }
@@ -76,13 +78,15 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
         bool gameplayBlocked = GameplayUiInputGuard.BlocksWorldActions;
         bool pointerBlocked = GameplayUiInputGuard.BlocksWorldPointerInput;
         bool keyboardBlocked = GameplayUiInputGuard.BlocksWorldKeyboardInput;
+        worldMovementKeys.RemoveWhere(key => !Input.GetKey(key));
+        uiMovementKeys.RemoveWhere(key => !Input.GetKey(key));
         PlayerInputKeys heldKeys = ReadKeys();
         PlayerInputActions heldActions = ReadHeldActions();
-        bool jumpRequested = !keyboardBlocked && WorldKeyActive(KeyCode.Space, pressedThisFrame: true);
+        bool jumpRequested = !keyboardBlocked && WorldActionActive(GameInputAction.Jump, pressedThisFrame: true);
         HandleManualCombatCancellation(gameplayBlocked, keyboardBlocked, pointerBlocked,
             heldKeys, heldActions, jumpRequested);
         if (!gameplayBlocked && !keyboardBlocked && rollDirection == PlayerInputKeys.None && !IsRollAnimationPlaying())
-            ApplyMeditationInput(Input.GetKeyDown(KeyCode.Q), heldKeys, heldActions, jumpRequested);
+            ApplyMeditationInput(GameKeyboardInput.WasPressed(GameInputAction.Meditate), heldKeys, heldActions, jumpRequested);
 
         heldKeys = FilterMeditationKeys(heldKeys);
         heldActions = FilterMeditationActions(heldActions);
@@ -91,46 +95,27 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
             !gameplayBlocked && !IsMeditationBlockingInput());
         gameplayBlocked |= IsMeditationBlockingInput()
             || rollDirection != PlayerInputKeys.None || IsRollAnimationPlaying();
+        UpdateRunMode(gameplayBlocked, keyboardBlocked);
+        UpdateAutoForward(gameplayBlocked, keyboardBlocked, heldKeys, jumpRequested);
         if (gameplayBlocked) CancelCombatIntent();
         if (gameplayBlocked)
         {
+            GamePointerInput.SuppressClick(GameInputAction.BasicAttack);
             ClearPendingGameplayInput();
         }
         else if (pointerBlocked)
         {
             pendingMouseLeftDown = false;
-            trackingMouseLeftClick = false;
-            suppressLeftClickAttack = false;
-            mouseLeftDragDistance = 0f;
             rightClickTarget = default;
         }
 
         basicAttackMovementGate.Observe(
-            IsMovingForBasicAttack(heldKeys, heldActions), Time.unscaledTime);
+            IsMovingForBasicAttack(WithAutoForward(heldKeys), heldActions), Time.unscaledTime);
 
         HandleTargetRightClick(gameplayBlocked || pointerBlocked);
 
-        if (!gameplayBlocked && !pointerBlocked && Input.GetMouseButtonDown(0))
-        {
-            trackingMouseLeftClick = true;
-            suppressLeftClickAttack = false;
-            mouseLeftDragDistance = 0f;
-        }
-
-        float mouseDragDelta = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")).magnitude;
-        if (trackingMouseLeftClick && Input.GetMouseButton(0))
-            mouseLeftDragDistance += mouseDragDelta;
-
-        if (trackingMouseLeftClick && Input.GetMouseButton(0) && Input.GetMouseButton(1))
-            suppressLeftClickAttack = true;
-
-        if (!gameplayBlocked && !pointerBlocked && trackingMouseLeftClick && Input.GetMouseButtonUp(0))
-        {
-            pendingMouseLeftDown |= !suppressLeftClickAttack
-                && mouseLeftDragDistance <= MouseClickDragThreshold
-                && basicAttackMovementGate.CanAttack(Time.unscaledTime);
-            trackingMouseLeftClick = false;
-        }
+        if (!gameplayBlocked && !pointerBlocked && GamePointerInput.ClickedInWorld(GameInputAction.BasicAttack))
+            ReleaseLeftClickAttack();
 
         if (!gameplayBlocked && jumpRequested
             && predictedMotor != null && !predictedMotor.BlocksMovementForAttack())
@@ -144,43 +129,43 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
             && !predictedMotor.BlocksMovementForAttack())
             combatController?.CompleteApproachSkill(CurrentClientTick);
 
-        if (!gameplayBlocked && !keyboardBlocked && Input.GetKeyDown(KeyCode.Alpha1))
+        if (!gameplayBlocked && !keyboardBlocked && GameKeyboardInput.WasPressed(GameInputAction.Skill1))
         {
             ResolveCombatController();
             combatController?.TrySendSkillSlotCast(1, CurrentClientTick);
         }
 
-        if (!gameplayBlocked && !keyboardBlocked && Input.GetKeyDown(KeyCode.Alpha2))
+        if (!gameplayBlocked && !keyboardBlocked && GameKeyboardInput.WasPressed(GameInputAction.Skill2))
         {
             ResolveCombatController();
             combatController?.TrySendSkillSlotCast(2, CurrentClientTick);
         }
 
-        if (!gameplayBlocked && !keyboardBlocked && Input.GetKeyDown(KeyCode.Alpha3))
+        if (!gameplayBlocked && !keyboardBlocked && GameKeyboardInput.WasPressed(GameInputAction.Skill3))
         {
             ResolveCombatController();
             combatController?.TrySendSkillSlotCast(3, CurrentClientTick);
         }
 
-        if (!gameplayBlocked && !keyboardBlocked && Input.GetKeyDown(KeyCode.Alpha4))
+        if (!gameplayBlocked && !keyboardBlocked && GameKeyboardInput.WasPressed(GameInputAction.Skill4))
         {
             ResolveCombatController();
             combatController?.TrySendSkillSlotCast(4, CurrentClientTick);
         }
 
-        if (!gameplayBlocked && !keyboardBlocked && Input.GetKeyDown(KeyCode.Alpha5))
+        if (!gameplayBlocked && !keyboardBlocked && GameKeyboardInput.WasPressed(GameInputAction.Skill5))
         {
             ResolveCombatController();
             combatController?.TrySendSkillSlotCast(5, CurrentClientTick);
         }
 
-        if (!gameplayBlocked && !keyboardBlocked && Input.GetKeyDown(KeyCode.Alpha6))
+        if (!gameplayBlocked && !keyboardBlocked && GameKeyboardInput.WasPressed(GameInputAction.Skill6))
         {
             ResolveCombatController();
             combatController?.TrySendSkillSlotCast(6, CurrentClientTick);
         }
 
-        if (!gameplayBlocked && !keyboardBlocked && Input.GetKeyDown(KeyCode.Alpha7))
+        if (!gameplayBlocked && !keyboardBlocked && GameKeyboardInput.WasPressed(GameInputAction.Skill7))
         {
             ResolveCombatController();
             combatController?.TrySendSkillSlotCast(7, CurrentClientTick);
@@ -194,6 +179,7 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
     {
         worldMovementKeys.Clear();
         uiMovementKeys.Clear();
+        ClearPendingGameplayInput();
         cameraFollow?.SetForwardMovement(false);
         CancelCombatIntent();
         EndMeditation();
@@ -266,12 +252,7 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
         worldMovementKeys.Clear();
         uiMovementKeys.Clear();
         inputEnabled = enabled;
-        pendingMouseLeftDown = false;
-        pendingJumpPressed = false;
-        trackingMouseLeftClick = false;
-        suppressLeftClickAttack = false;
-        rightClickTarget = default;
-        mouseLeftDragDistance = 0f;
+        ClearPendingGameplayInput();
         basicAttackMovementGate.Reset();
         CancelCombatIntent();
         cameraFollow?.SetForwardMovement(false);
@@ -330,46 +311,56 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
 
     private void ClearPendingGameplayInput()
     {
+        autoForwardEnabled = false;
+        attackAfterAutoForward = false;
         pendingMouseLeftDown = false;
         pendingJumpPressed = false;
-        trackingMouseLeftClick = false;
-        suppressLeftClickAttack = false;
-        mouseLeftDragDistance = 0f;
         rightClickTarget = default;
+    }
+
+    private void ReleaseLeftClickAttack()
+    {
+        if (autoForwardEnabled)
+        {
+            autoForwardEnabled = false;
+            attackAfterAutoForward = true;
+            return;
+        }
+
+        pendingMouseLeftDown |= basicAttackMovementGate.CanAttack(Time.unscaledTime);
     }
 
     private void HandleTargetRightClick(bool uiBlocked)
     {
-        if (uiBlocked || Input.GetMouseButton(0)
-            || (cameraFollow != null && cameraFollow.IsRightMouseDragging))
+        if (uiBlocked)
         {
             rightClickTarget = default;
             return;
         }
 
-        if (Input.GetMouseButtonDown(1))
+        if (GamePointerInput.PressedInWorld(GameInputAction.ToggleTarget))
         {
             rightClickTarget = default;
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
                 return;
 
             LootClickBridge loot = FindObjectOfType<LootClickBridge>();
-            if (loot != null && loot.isActiveAndEnabled && loot.TryGetLootUnderPointer(out _))
+            if (GamePointerInput.PressedInWorld(GameInputAction.PickUpLoot)
+                && loot != null && loot.isActiveAndEnabled && loot.TryGetLootUnderPointer(out _))
                 return;
 
-            if (MapTeleporterInteraction.FindTeleporterUnderPointer(Camera.main, Input.mousePosition) != null)
+            if (GamePointerInput.PressedInWorld(GameInputAction.OpenTeleporter)
+                && MapTeleporterInteraction.FindTeleporterUnderPointer(Camera.main, Input.mousePosition) != null)
                 return;
 
             ResolveCombatController();
             combatController?.TryPickTargetUnderPointer(out rightClickTarget);
         }
 
-        if (!Input.GetMouseButtonUp(1))
-            return;
-
-        if (rightClickTarget.IsValid)
+        if (rightClickTarget.IsValid && GamePointerInput.ClickedInWorld(GameInputAction.ToggleTarget))
             combatController?.ToggleClickedTargetLock(rightClickTarget);
-        rightClickTarget = default;
+        if (!GamePointerInput.HeldInWorld(GameInputAction.ToggleTarget))
+            rightClickTarget = default;
     }
 
     private void UpdateRollInput(PlayerInputKeys tappedDirections, double now, bool inputAvailable)
@@ -471,12 +462,13 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
     {
         // Only a world command replaces an existing intent. UI shortcuts,
         // typing, scrolling and clicking must not cancel ongoing combat.
-        if (gameplayBlocked || (!keyboardBlocked && (jumpRequested || SkillKeyPressed() || Input.GetKeyDown(KeyCode.Q)))
+        if (gameplayBlocked || (!keyboardBlocked && (jumpRequested || SkillKeyPressed()
+                || GameKeyboardInput.WasPressed(GameInputAction.Meditate)))
             || HasDirectionalInput(heldKeys) || HasBothMouseButtons(heldActions)
-            || (!pointerBlocked && Input.mouseScrollDelta.sqrMagnitude > 0f)
+            || (!pointerBlocked && GamePointerInput.Scroll(GameInputAction.ZoomIn, GameInputAction.ZoomOut) != 0f)
             || (cameraFollow != null && cameraFollow.CharacterLookActive))
             CancelCombatIntent();
-        else if (!pointerBlocked && Input.GetMouseButtonDown(0))
+        else if (!pointerBlocked && GamePointerInput.PressedInWorld(GameInputAction.BasicAttack))
             combatController?.CancelCombatApproach();
     }
 
@@ -534,14 +526,19 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
             && rollState.normalizedTime < RollBrakingStartNormalizedTime;
         bool actionsBlocked = gameplayPaused || rollBlocking || meditationBlocked || potionBlocked;
         PlayerInputKeys keys = rollMoving ? rollDirection | PlayerInputKeys.Shift
-            : actionsBlocked ? PlayerInputKeys.None : FilterMeditationKeys(ReadKeys());
+            : actionsBlocked ? PlayerInputKeys.None : WithAutoForward(FilterMeditationKeys(ReadKeys()));
         PlayerInputActions actions = actionsBlocked ? PlayerInputActions.None : FilterMeditationActions(ReadHeldActions());
+        if (actionsBlocked || HasDirectionalInput(keys) || HasBothMouseButtons(actions))
+            attackAfterAutoForward = false;
         basicAttackMovementGate.Observe(
             IsMovingForBasicAttack(keys, actions), Time.unscaledTime);
 
+        bool attackReady = basicAttackMovementGate.CanAttack(Time.unscaledTime);
+        bool stoppedForAttack = attackAfterAutoForward && attackReady;
+        if (stoppedForAttack) attackAfterAutoForward = false;
         bool repeatAttack = !actionsBlocked && CanRepeatBasicAttack();
-        if (!actionsBlocked && ((pendingMouseLeftDown && !GameplayUiInputGuard.BlocksWorldPointerInput) || repeatAttack)
-            && basicAttackMovementGate.CanAttack(Time.unscaledTime)
+        if (!actionsBlocked && attackReady
+            && (stoppedForAttack || (pendingMouseLeftDown && !GameplayUiInputGuard.BlocksWorldPointerInput) || repeatAttack)
             && predictedMotor.CanStartBasicAttack)
         {
             actions |= PlayerInputActions.PrimaryAction;
@@ -585,19 +582,35 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
     private PlayerInputKeys ReadDirectionalKeys(bool pressedThisFrame)
     {
         PlayerInputKeys keys = PlayerInputKeys.None;
-        if (DirectionKeyActive(KeyCode.W, KeyCode.UpArrow, pressedThisFrame)) keys |= PlayerInputKeys.W;
-        if (DirectionKeyActive(KeyCode.A, KeyCode.LeftArrow, pressedThisFrame)) keys |= PlayerInputKeys.A;
-        if (DirectionKeyActive(KeyCode.S, KeyCode.DownArrow, pressedThisFrame)) keys |= PlayerInputKeys.S;
-        if (DirectionKeyActive(KeyCode.D, KeyCode.RightArrow, pressedThisFrame)) keys |= PlayerInputKeys.D;
+        if (WorldActionActive(pressedThisFrame ? GameInputAction.RollForward : GameInputAction.MoveForward,
+                pressedThisFrame)) keys |= PlayerInputKeys.W;
+        if (WorldActionActive(pressedThisFrame ? GameInputAction.RollLeft : GameInputAction.MoveLeft,
+                pressedThisFrame)) keys |= PlayerInputKeys.A;
+        if (WorldActionActive(GameInputAction.MoveBackward, pressedThisFrame)) keys |= PlayerInputKeys.S;
+        if (WorldActionActive(pressedThisFrame ? GameInputAction.RollRight : GameInputAction.MoveRight,
+                pressedThisFrame)) keys |= PlayerInputKeys.D;
         return keys;
     }
 
-    private bool DirectionKeyActive(KeyCode key, KeyCode arrow, bool pressedThisFrame) =>
-        WorldKeyActive(key, pressedThisFrame) | WorldKeyActive(arrow, pressedThisFrame);
+    private bool WorldActionActive(GameInputAction action, bool pressedThisFrame = false)
+    {
+        bool active = false;
+        InputActionDefinition definition = InputActionCatalog.Get(action);
+        for (int slot = 0; slot < definition.SlotCount; slot++)
+        {
+            InputBinding binding = GameKeyboardInput.GetBinding(action, slot);
+            if (GamePointerInput.HasButton(binding) && WorldKeyActive(binding.key, pressedThisFrame)
+                && (binding.secondMouseButton == KeyCode.None || WorldKeyActive(binding.secondMouseButton))
+                && GameKeyboardInput.ModifiersMatch(action, binding)) active = true;
+        }
+        return active;
+    }
 
     private bool WorldKeyActive(KeyCode key, bool pressedThisFrame = false)
     {
-        if (!Input.GetKey(key))
+        if (!Input.GetKey(key) || GameKeyboardInput.IsConsumed(key) || GameMenuKeyboardInput.OwnsPointerKey(key)
+            || (GamePointerInput.IsMouseKey(key)
+                && (GameplayUiInputGuard.CapturedMouseButtons & (1 << ((int)key - (int)KeyCode.Mouse0))) != 0))
         {
             worldMovementKeys.Remove(key);
             uiMovementKeys.Remove(key);
@@ -612,27 +625,63 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
 
     private static bool SkillKeyPressed()
     {
-        return Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Alpha2)
-            || Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Alpha4)
-            || Input.GetKeyDown(KeyCode.Alpha5) || Input.GetKeyDown(KeyCode.Alpha6)
-            || Input.GetKeyDown(KeyCode.Alpha7);
+        return GameKeyboardInput.WasPressed(GameInputAction.Skill1) || GameKeyboardInput.WasPressed(GameInputAction.Skill2)
+            || GameKeyboardInput.WasPressed(GameInputAction.Skill3) || GameKeyboardInput.WasPressed(GameInputAction.Skill4)
+            || GameKeyboardInput.WasPressed(GameInputAction.Skill5) || GameKeyboardInput.WasPressed(GameInputAction.Skill6)
+            || GameKeyboardInput.WasPressed(GameInputAction.Skill7);
+    }
+
+    private void UpdateRunMode(bool gameplayBlocked, bool keyboardBlocked)
+    {
+        if (!gameplayBlocked && !keyboardBlocked && GameKeyboardInput.WasPressed(GameInputAction.ToggleRun))
+        {
+            runModeEnabled = !runModeEnabled;
+        }
+    }
+
+    private void UpdateAutoForward(bool gameplayBlocked, bool keyboardBlocked,
+        PlayerInputKeys heldKeys, bool jumpRequested)
+    {
+        if (gameplayBlocked) return;
+
+        const PlayerInputKeys directionOverrides = PlayerInputKeys.A | PlayerInputKeys.S | PlayerInputKeys.D;
+        if ((heldKeys & directionOverrides) != 0
+            || (!keyboardBlocked && (jumpRequested || SkillKeyPressed()
+                || GameKeyboardInput.WasPressed(GameInputAction.Meditate))))
+        {
+            autoForwardEnabled = false;
+            attackAfterAutoForward = false;
+            return;
+        }
+
+        if (!keyboardBlocked && GameKeyboardInput.WasPressed(GameInputAction.ToggleAutoForward)
+            && predictedMotor != null && !predictedMotor.BlocksMovementForAttack())
+        {
+            autoForwardEnabled = !autoForwardEnabled;
+            attackAfterAutoForward = false;
+            if (autoForwardEnabled) CancelCombatIntent();
+        }
+    }
+
+    private PlayerInputKeys WithAutoForward(PlayerInputKeys keys)
+    {
+        return autoForwardEnabled ? keys | PlayerInputKeys.W : keys;
     }
 
     private PlayerInputKeys ReadKeys()
     {
         PlayerInputKeys keys = ReadDirectionalKeys(pressedThisFrame: false);
-        if (WorldKeyActive(KeyCode.LeftShift) | WorldKeyActive(KeyCode.RightShift))
+        if (runModeEnabled)
             keys |= PlayerInputKeys.Shift;
-        if (WorldKeyActive(KeyCode.Space)) keys |= PlayerInputKeys.Space;
+        if (WorldActionActive(GameInputAction.Jump)) keys |= PlayerInputKeys.Space;
         return keys;
     }
 
     private static PlayerInputActions ReadHeldActions()
     {
-        PlayerInputActions actions = PlayerInputActions.None;
-        if (GameplayUiInputGuard.IsWorldMouseButtonHeld(0)) actions |= PlayerInputActions.MouseLeftHeld;
-        if (GameplayUiInputGuard.IsWorldMouseButtonHeld(1)) actions |= PlayerInputActions.MouseRightHeld;
-        return actions;
+        return GamePointerInput.HeldInWorld(GameInputAction.MouseForward)
+            ? PlayerInputActions.MouseLeftHeld | PlayerInputActions.MouseRightHeld
+            : PlayerInputActions.None;
     }
 
     private static bool HasDirectionalInput(PlayerInputKeys keys)

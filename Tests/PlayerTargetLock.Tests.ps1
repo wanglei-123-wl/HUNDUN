@@ -50,6 +50,7 @@ namespace UnityEngine
         public GameObject gameObject;
         public Transform parent;
         public Vector3 position, forward = new Vector3(0, 0, 1);
+        public Quaternion rotation;
         public bool TryGetComponent<T>(out T value) where T : class
         { value = gameObject.Components.OfType<T>().FirstOrDefault(); return value != null; }
         public T GetComponentInParent<T>() where T : class
@@ -58,6 +59,10 @@ namespace UnityEngine
                 if (t.TryGetComponent(out T result)) return result;
             return null;
         }
+    }
+    public struct Quaternion
+    {
+        public static Quaternion Euler(float x, float y, float z) => default;
     }
     public class MonoBehaviour
     {
@@ -138,7 +143,7 @@ public class MonsterNetworkView : MonoBehaviour
     public GameObject SelectionRing = new GameObject();
     public void SetSelectionRingVisible(bool visible) { SelectionRing.SetActive(visible); }
 }
-public class ThirdPersonCameraFollow : MonoBehaviour { public bool IsRightMouseDragging; }
+public class ThirdPersonCameraFollow : MonoBehaviour { public void AlignWithAttackFacing(float yaw) { } }
 public class LootClickBridge : MonoBehaviour { public bool TryGetLootUnderPointer(out object loot) { loot = null; return false; } }
 public static class MapTeleporterInteraction { public static object FindTeleporterUnderPointer(Camera c, Vector3 p) => null; }
 public class LocalPlayerVisualSmoother
@@ -153,18 +158,35 @@ public class NetworkManager
 {
     public static NetworkManager Instance = new NetworkManager();
     public bool IsConnected = true;
+    public bool AreLocalPlayerActionsBlocked;
     public CombatActionRequest LastAttack;
     public bool SendCombatAction(CombatActionRequest request) { LastAttack = request; return true; }
+}
+public sealed class GameSession : MonoBehaviour {}
+public enum GameInputAction { ToggleTarget, PickUpLoot, OpenTeleporter }
+public static class GamePointerInput
+{
+    public static bool Dragging;
+    public static bool PressedInWorld(GameInputAction action) => Input.Down;
+    public static bool HeldInWorld(GameInputAction action) => Input.Right;
+    public static bool ClickedInWorld(GameInputAction action) => Input.Up && !Input.Left && !Dragging;
 }
 public class LocalPlayerCombatController : MonoBehaviour
 {
     public MonsterTargetingController targetingController;
     public LocalPlayerVisualSmoother visualSmoother = new LocalPlayerVisualSmoother();
+    private ThirdPersonCameraFollow cameraFollow;
     public bool combatEnabled = true;
     private long nextActionSequence;
     private string basicAttackActionId = "basic_attack";
+    private float basicAttackRange = 15f;
     private readonly List<int> recentAttacks = new List<int>();
     private void ResolveReferences() { }
+    private void CancelCombatApproach() { }
+    private bool SameTarget(CombatTargetSelection first, CombatTargetSelection second) =>
+        first.IsValid && second.IsValid && first.EntityId == second.EntityId && first.EntityType == second.EntityType;
+    private bool IsInsideApproachRange(CombatTargetSelection target, float range) => true;
+    private void BeginCombatApproach(CombatTargetSelection target, string skill, float range, GameSession session) { }
     private void TrackAttackForLock(NetworkManager network, string action, long sequence) { }
 __COMBAT__
 }
@@ -231,7 +253,7 @@ public static class PlayerTargetLockTests
         combat.ClearCombatTarget();
         var wall = new Collider(); Physics.Hits = new[] { new RaycastHit { collider = body, distance = 3 }, new RaycastHit { collider = wall, distance = 1 } };
         Click(input); Check(!targeting.LockedTarget.IsValid, "Right-click locking must not select a player through a solid wall.");
-        PointAt(body); input.cameraFollow.IsRightMouseDragging = true; Click(input); input.cameraFollow.IsRightMouseDragging = false;
+        PointAt(body); GamePointerInput.Dragging = true; Click(input); GamePointerInput.Dragging = false;
         Check(!targeting.LockedTarget.IsValid, "Right-drag camera movement must not lock a player.");
         EventSystem.current = new EventSystem { OverUi = true }; Click(input); EventSystem.current = null;
         Check(!targeting.LockedTarget.IsValid, "Clicks over UI must not lock a player.");

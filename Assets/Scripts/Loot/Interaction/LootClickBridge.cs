@@ -1,4 +1,5 @@
 using System;
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -12,8 +13,8 @@ public sealed class LootClickBridge : MonoBehaviour
     [Header("Pointer Raycast")]
     [SerializeField] private LayerMask lootLayers = ~0;
     [SerializeField, Min(0.1f)] private float maxRaycastDistance = 100f;
-    [SerializeField, Range(0, 2)] private int mouseButton = 2;
     [SerializeField] private bool ignorePointerOverUi = true;
+    private WorldLootView pendingLoot;
 
     public event Action<WorldLootView, LootInteractionResult> InteractionHandled;
 
@@ -24,36 +25,43 @@ public sealed class LootClickBridge : MonoBehaviour
 
     private void Update()
     {
-        if (!Input.GetMouseButtonDown(mouseButton)
-            && !Input.GetMouseButtonDown(1))
+        bool pressed = GamePointerInput.PressedInWorld(GameInputAction.PickUpLoot);
+        if (!pressed && pendingLoot == null) return;
+        if (GameplayUiInputGuard.BlocksWorldPointerInput
+            || (ignorePointerOverUi && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
         {
+            pendingLoot = null;
             return;
         }
 
-        if (GameplayUiInputGuard.BlocksWorldPointerInput)
+        if (pressed)
+            TryGetLootUnderPointer(out pendingLoot);
+        if (GamePointerInput.ClickedInWorld(GameInputAction.PickUpLoot))
         {
-            return;
+            WorldLootView target = pendingLoot;
+            pendingLoot = null;
+            if (target != null && TryGetLootUnderPointer(out WorldLootView current) && current == target)
+                TryHandleClick(target);
         }
-
-        if (ignorePointerOverUi
-            && EventSystem.current != null
-            && EventSystem.current.IsPointerOverGameObject())
+        else if (!GamePointerInput.HeldInWorld(GameInputAction.PickUpLoot))
         {
-            return;
+            pendingLoot = null;
         }
-
-        TryHandlePointerClick();
     }
 
-    public LootInteractionResult TryHandlePointerClick()
+    private void OnDisable() => pendingLoot = null;
+
+    public LootInteractionResult TryHandlePointerClick() => TryGetLootUnderPointer(out WorldLootView target)
+        ? TryHandleClick(target)
+        : LootInteractionResult.InvalidTarget;
+
+    private LootInteractionResult TryHandleClick(WorldLootView view)
     {
         ResolveReferences();
         Transform playerTransform = LocalPlayerProvider.Instance == null
             ? null
             : LocalPlayerProvider.Instance.PlayerTransform;
-        if (moduleRuntime == null
-            || playerTransform == null
-            || !TryGetLootUnderPointer(out WorldLootView view))
+        if (moduleRuntime == null || playerTransform == null)
         {
             return LootInteractionResult.InvalidTarget;
         }

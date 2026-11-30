@@ -780,7 +780,7 @@ public partial class EntityManager : MonoBehaviour, IPlayerBattleSyncModule, IBa
             snapshotRoutingMode == BattleSyncSnapshotRoutingMode.CoordinatorOwned);
         PlayerEffectPresenter.Bind(playerObject, playerPresentationSettings, playerRoot, skillReleasePoint, visual);
         playerObject.SetActive(true);
-        CreateRemotePlayerHealthBar(playerRoot, state.characterDbId);
+        CreateRemotePlayerOverhead(remotePlayer);
         remotePlayers[state.characterDbId] = remotePlayer;
         if (combatStateStore != null && combatStateStore.TryGetState("player",
             state.characterDbId.ToString(CultureInfo.InvariantCulture), out CombatStateData life))
@@ -829,16 +829,15 @@ public partial class EntityManager : MonoBehaviour, IPlayerBattleSyncModule, IBa
         });
     }
 
-    private void CreateRemotePlayerHealthBar(Transform remotePlayerTransform, long characterDbId)
+    private void CreateRemotePlayerOverhead(RemotePlayerSync remotePlayer)
     {
-        if (remotePlayerHealthBarPrefab == null || remotePlayerTransform == null || characterDbId <= 0)
-        {
-            return;
-        }
+        if (remotePlayerHealthBarPrefab == null || remotePlayer.CharacterDbId <= 0) return;
 
-        GameObject healthBarObject = Instantiate(remotePlayerHealthBarPrefab, remotePlayerTransform);
+        GameObject healthBarObject = Instantiate(remotePlayerHealthBarPrefab, remotePlayer.transform, false);
         healthBarObject.transform.localPosition = remotePlayerHealthBarOffset;
         healthBarObject.transform.localRotation = Quaternion.identity;
+        if (healthBarObject.TryGetComponent(out PlayerOverheadPresenter overhead))
+            remotePlayer.BindOverhead(overhead, remotePlayerHealthBarOffset);
 
         RemotePlayerHealthBarPresenter presenter =
             healthBarObject.GetComponent<RemotePlayerHealthBarPresenter>();
@@ -849,7 +848,7 @@ public partial class EntityManager : MonoBehaviour, IPlayerBattleSyncModule, IBa
         }
 
         ResolveCombatStateStore();
-        presenter.Bind(combatStateStore, characterDbId);
+        presenter.Bind(combatStateStore, remotePlayer.CharacterDbId);
     }
 
     private void ResolveCombatStateStore()

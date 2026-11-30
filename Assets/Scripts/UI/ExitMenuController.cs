@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -69,10 +70,11 @@ namespace Game.UI
             if (quitButton != null) quitButton.interactable = false;
         }
 
-        private void Update()
+        private void LateUpdate()
         {
-            if (Input.GetKeyDown(KeyCode.Escape) && !GameplayUiInputGuard.BlocksWindowShortcuts)
-                Show();
+            if (GameplayUiInputGuard.BlocksWindowShortcuts || !GameKeyboardInput.TryConsumeBack()) return;
+            if (IsOpen) ContinueGame();
+            else Show();
         }
 
         public void Show()

@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using UnityEngine;
 
 public class ThirdPersonCameraFollow : MonoBehaviour
@@ -60,14 +61,11 @@ public class ThirdPersonCameraFollow : MonoBehaviour
     private int shakeFrame = -1;
     private Vector3 offsetDirection;
     private float characterLookYaw;
-    private float leftDragDistance;
-    private float rightDragDistance;
     private bool leftDragging;
     private bool rightDragging;
     private int lastSampledInputFrame = -1;
 
     public float CharacterLookYaw => characterLookYaw;
-    internal bool IsRightMouseDragging => rightDragging;
     public bool CharacterLookActive =>
         rightDragging && !GameplayUiInputGuard.BlocksCameraInput;
     public float CameraYaw => yaw;
@@ -196,46 +194,11 @@ public class ThirdPersonCameraFollow : MonoBehaviour
 
         lastSampledInputFrame = Time.frameCount;
         bool uiBlocked = GameplayUiInputGuard.BlocksCameraInput;
-        bool leftHeld = !uiBlocked && Input.GetMouseButton(0);
-        bool rightHeld = !uiBlocked && Input.GetMouseButton(1);
+        GamePointerInput.SetDragThreshold(mouseDragThreshold);
+        leftDragging = !uiBlocked && GamePointerInput.DraggedInWorld(GameInputAction.FreeLook);
+        rightDragging = !uiBlocked && GamePointerInput.DraggedInWorld(GameInputAction.SteerLook);
         Vector2 mouseDelta = uiBlocked ? Vector2.zero
             : new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
-
-        if (!uiBlocked && Input.GetMouseButtonDown(0))
-        {
-            leftDragDistance = 0f;
-            leftDragging = false;
-        }
-
-        if (!uiBlocked && Input.GetMouseButtonDown(1))
-        {
-            rightDragDistance = 0f;
-            rightDragging = false;
-        }
-
-        if (leftHeld)
-        {
-            leftDragDistance += mouseDelta.magnitude;
-            leftDragging |= leftDragDistance > mouseDragThreshold;
-        }
-
-        if (rightHeld)
-        {
-            rightDragDistance += mouseDelta.magnitude;
-            rightDragging |= rightDragDistance > mouseDragThreshold;
-        }
-
-        if (!leftHeld)
-        {
-            leftDragging = false;
-            leftDragDistance = 0f;
-        }
-
-        if (!rightHeld)
-        {
-            rightDragging = false;
-            rightDragDistance = 0f;
-        }
 
         bool rotatingCamera = leftDragging || rightDragging;
 
@@ -255,7 +218,8 @@ public class ThirdPersonCameraFollow : MonoBehaviour
     }
 
     private float ReadScrollInput() =>
-        GameplayUiInputGuard.BlocksCameraInput ? 0f : Input.mouseScrollDelta.y;
+        GameplayUiInputGuard.BlocksCameraInput ? 0f
+            : GamePointerInput.Scroll(GameInputAction.ZoomIn, GameInputAction.ZoomOut);
 
     private void LateUpdate()
     {

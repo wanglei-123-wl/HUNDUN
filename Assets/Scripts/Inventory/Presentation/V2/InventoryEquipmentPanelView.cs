@@ -22,6 +22,7 @@ namespace Game.Inventory.Presentation.V2
 
         public event Action<string, int> EquipRequested;
         public event Action<int, int, string> MoveRequested;
+        public event Action<int, string> UnequipRequested;
 
         private InventoryEquipmentPanelView(ItemDefinitionTable catalog)
         {
@@ -106,6 +107,7 @@ namespace Game.Inventory.Presentation.V2
                 slot.Configure(code, icon, label != null ? label.gameObject : null);
                 slot.EquipRequested += result.ForwardEquip;
                 slot.MoveRequested += result.ForwardMove;
+                slot.UnequipRequested += result.ForwardUnequip;
                 result.slots[code] = slot;
             }
             error = string.Empty;
@@ -134,6 +136,8 @@ namespace Game.Inventory.Presentation.V2
             }
         }
 
+        internal bool HasSlot(int code) => code > 0 && code < slots.Length && slots[code] != null;
+
         public void SetPending(bool value)
         {
             for (int code = 1; code <= InventoryV2Protocol.EquipmentSlotCount; code++)
@@ -154,6 +158,7 @@ namespace Game.Inventory.Presentation.V2
                 if (slot == null) continue;
                 slot.EquipRequested -= ForwardEquip;
                 slot.MoveRequested -= ForwardMove;
+                slot.UnequipRequested -= ForwardUnequip;
                 slot.Clear();
                 slots[code] = null;
             }
@@ -167,6 +172,11 @@ namespace Game.Inventory.Presentation.V2
         private void ForwardMove(int source, int target, string identity)
         {
             MoveRequested?.Invoke(source, target, identity);
+        }
+
+        private void ForwardUnequip(int source, string identity)
+        {
+            UnequipRequested?.Invoke(source, identity);
         }
     }
 }

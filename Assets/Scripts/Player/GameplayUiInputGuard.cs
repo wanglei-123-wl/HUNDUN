@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Game.CharacterPanel.Presentation;
 using Game.Chat.UI;
 using Game.Friend.UI;
+using Game.InputSettings;
 using Game.Inventory;
 using Game.PlayerTrade.Presentation;
 using TMPro;
@@ -91,7 +92,8 @@ public static class GameplayUiInputGuard
     {
         get
         {
-            if (Input.GetMouseButtonDown(0) && textClickSampleFrame != Time.frameCount)
+            if (GameKeyboardInput.OwnsWorldKeyboard) return true;
+            if (GameMenuKeyboardInput.PrimaryPressed() && textClickSampleFrame != Time.frameCount)
             {
                 textClickSampleFrame = Time.frameCount;
                 SamplePanels();
@@ -130,7 +132,8 @@ public static class GameplayUiInputGuard
 
     private static bool SamplePanels()
     {
-        if (Input.GetMouseButtonDown(0)) textClickSampleFrame = Time.frameCount;
+        bool primaryPressed = GameMenuKeyboardInput.PrimaryPressed();
+        if (primaryPressed) textClickSampleFrame = Time.frameCount;
         InventoryPanelView panel = InventoryPanelView.ActivePanel;
         PlayerTradeMarketToggleController market =
             PlayerTradeMarketToggleController.ActiveMarket;
@@ -174,7 +177,7 @@ public static class GameplayUiInputGuard
                 if (hit.gameObject == null || !(hit.module is GraphicRaycaster))
                     continue;
                 overUi = true;
-                if (Input.GetMouseButtonDown(0))
+                if (primaryPressed)
                 {
                     TMP_InputField textInput = hit.gameObject.GetComponentInParent<TMP_InputField>();
                     InputField legacyInput = hit.gameObject.GetComponentInParent<InputField>();
@@ -207,12 +210,13 @@ public static class GameplayUiInputGuard
         int held = 0;
         int pressed = 0;
         int released = 0;
-        for (int button = 0; button <= 2; button++)
+        for (int button = 0; button <= (int)KeyCode.Mouse6 - (int)KeyCode.Mouse0; button++)
         {
             int mask = 1 << button;
-            if (Input.GetMouseButton(button)) held |= mask;
-            if (Input.GetMouseButtonDown(button)) pressed |= mask;
-            if (Input.GetMouseButtonUp(button)) released |= mask;
+            KeyCode key = GamePointerInput.MouseKey(button);
+            if (Input.GetKey(key)) held |= mask;
+            if (Input.GetKeyDown(key)) pressed |= mask;
+            if (Input.GetKeyUp(key)) released |= mask;
         }
 
         bool inventoryBlockedThisFrame =

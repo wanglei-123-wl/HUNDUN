@@ -3,6 +3,15 @@ $root = Split-Path $PSScriptRoot -Parent
 $source = Get-Content -LiteralPath (
     Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryBagRightDragScroll.cs') -Raw
 $stubs = @'
+namespace Game.InputSettings
+{
+    public enum GameInputAction { DragScrollBag }
+    public static class GamePointerInput
+    {
+        public static bool MatchesUi(GameInputAction action, UnityEngine.EventSystems.PointerEventData data) =>
+            data != null && data.button == UnityEngine.EventSystems.PointerEventData.InputButton.Right;
+    }
+}
 namespace UnityEngine
 {
     [AttributeUsage(AttributeTargets.Class)]

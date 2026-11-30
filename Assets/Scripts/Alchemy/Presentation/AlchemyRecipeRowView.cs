@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using System;
 using TMPro;
 using UnityEngine;
@@ -41,7 +42,7 @@ namespace Game.Alchemy.Presentation
         public void OnPointerClick(PointerEventData eventData)
         {
             if (eventData != null
-                && eventData.button == PointerEventData.InputButton.Left
+                && GamePointerInput.MatchesUi(GameInputAction.InterfaceClick, eventData)
                 && !string.IsNullOrEmpty(RecipeId))
                 Selected?.Invoke(RecipeId);
         }

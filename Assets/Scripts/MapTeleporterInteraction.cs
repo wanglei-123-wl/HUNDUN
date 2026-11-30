@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -20,12 +21,12 @@ public sealed class MapTeleporterInteraction : MonoBehaviour
 
     private void Update()
     {
-        bool pressed = Input.GetMouseButtonDown(1);
+        bool pressed = GamePointerInput.PressedInWorld(GameInputAction.OpenTeleporter);
         if (pendingTeleporter == null && !pressed)
             return;
 
         if (session == null || !session.IsWorldReady || GameplayUiInputGuard.BlocksWorldPointerInput
-            || Input.GetMouseButton(0) || (panel != null && panel.IsOpen))
+            || (panel != null && panel.IsOpen))
         {
             pendingTeleporter = null;
             return;
@@ -38,18 +39,12 @@ public sealed class MapTeleporterInteraction : MonoBehaviour
         if (pendingTeleporter == null)
             return;
 
-        if (camera != null && camera.TryGetComponent(out ThirdPersonCameraFollow cameraFollow))
+        if (!GamePointerInput.ClickedInWorld(GameInputAction.OpenTeleporter))
         {
-            cameraFollow.SampleInput();
-            if (cameraFollow.IsRightMouseDragging)
-            {
+            if (!GamePointerInput.HeldInWorld(GameInputAction.OpenTeleporter))
                 pendingTeleporter = null;
-                return;
-            }
-        }
-
-        if (!Input.GetMouseButtonUp(1))
             return;
+        }
 
         VillageTeleporter target = pendingTeleporter;
         pendingTeleporter = null;
@@ -92,13 +87,12 @@ public sealed class MapTeleporterInteraction : MonoBehaviour
     private bool TryGetPointer(out Vector2 position)
     {
         position = default;
-        if (!Input.GetMouseButtonDown(1)
-            || (EventSystem.current != null
-                && EventSystem.current.IsPointerOverGameObject()))
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
             return false;
         if (lootClickBridge == null)
             lootClickBridge = FindObjectOfType<LootClickBridge>();
-        if (lootClickBridge != null && lootClickBridge.isActiveAndEnabled
+        if (GamePointerInput.PressedInWorld(GameInputAction.PickUpLoot)
+            && lootClickBridge != null && lootClickBridge.isActiveAndEnabled
             && lootClickBridge.TryGetLootUnderPointer(out _))
             return false;
         position = Input.mousePosition;

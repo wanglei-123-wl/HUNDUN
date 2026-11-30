@@ -55,7 +55,14 @@ public class NetMessageBase { public string msgId, type; }
 public class MapTransferRequest : MovementReferencedRequest { }
 public class RespawnRequest { public string sceneSessionId; }
 public class MapTransferReadyRequest { public string sceneSessionId; }
-namespace Game.Inventory.Protocol.V2 { public class InventoryV2ItemUseRequestDto { public string sceneSessionId; } }
+namespace Game.Inventory.Protocol.V2
+{
+    public class InventoryV2ItemUseRequestDto
+    {
+        public string sceneSessionId, teleportRequestId;
+        public long movementEpoch, movementSequence;
+    }
+}
 namespace UnityEngine { public static class JsonUtility { public static string ToJson<T>(T message) => "{}"; } }
 public static class BattleSyncDiagnosticsLogger { public static void LogMovementEventSent(long epoch, MovementEventRequest message) { } }
 public sealed class NetworkManager
@@ -73,6 +80,12 @@ public sealed class NetworkManager
     __NETWORK_METHODS__
 }
 public sealed class PotionCamera { public bool Moving = true; public void SetForwardMovement(bool value) { Moving = value; } }
+public enum GameInputAction { BasicAttack }
+public static class GamePointerInput
+{
+    public static bool Suppressed;
+    public static void SuppressClick(GameInputAction action) { Suppressed = true; }
+}
 public sealed class PotionInputHarness
 {
     public readonly PredictedCharacterMotor predictedMotor;
@@ -85,6 +98,7 @@ public sealed class PotionInputHarness
     public Vector3 travelDirection = new Vector3(0, 0, 1), blockedTraversalDirection = new Vector3(0, 0, 1);
     public bool traversalStopPending = true, lookTargetTracked = true;
     public bool pendingMouseLeftDown = true, pendingJumpPressed = true, trackingMouseLeftClick = true, suppressLeftClickAttack = true;
+    public bool autoForwardEnabled = true, attackAfterAutoForward = true;
     public float mouseLeftDragDistance = 10;
     public object rightClickTarget = new object();
     public bool QueuedCombat = true;
@@ -131,8 +145,10 @@ public static class PotionActionBlockingTests
         Check(input.PlayPotionAnimation(), "Grounded player must start potion animation.");
         Check(network.Writes == 1 && network.movementSequence == 1, "Stop must be sent before arming the potion lock.");
         Check(motor.BlocksActionsForPotion, "Trigger must lock input immediately, before Animator consumes it.");
-        Check(!input.pendingMouseLeftDown && !input.pendingJumpPressed && !input.trackingMouseLeftClick
-            && input.rightClickTarget == null && !input.QueuedCombat, "Buffered clicks, jumps and combat intent must be discarded.");
+        Check(!input.pendingMouseLeftDown && !input.pendingJumpPressed
+            && !input.autoForwardEnabled && !input.attackAfterAutoForward
+            && input.rightClickTarget == null && !input.QueuedCombat && GamePointerInput.Suppressed,
+            "Buffered clicks, jumps, auto-forward and combat intent must be discarded.");
         Check(motor.Velocity.sqrMagnitude == 0 && input.travelDirection.sqrMagnitude == 0 && !input.cameraFollow.Moving,
             "Potion must immediately stop local movement and camera recentering.");
         Check(!input.PlayPotionAnimation() && !motor.PlayGroundActionAnimation("Roll"), "Repeated potions and roll must not interrupt the lock.");

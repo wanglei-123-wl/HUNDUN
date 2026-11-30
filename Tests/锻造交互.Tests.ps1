@@ -96,11 +96,13 @@ Assert-True ($scene.Contains('guid: 10a7f7691de29204993ae30a96ab01f6') -and
 $toggle = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造窗口开关.cs') -Raw
 $alchemyToggle = Get-Content (
     Join-Path $root 'Assets/Scripts/Alchemy/Presentation/AlchemyWindowToggle.cs') -Raw
-Assert-True ($toggle.Contains('Input.GetKeyDown(KeyCode.Z)') -and
-    $toggle.Contains('!GameplayUiInputGuard.IsEditingText') -and
-    -not $toggle.Contains('KeyCode.K') -and
-    $alchemyToggle.Contains('Input.GetKeyDown(KeyCode.X)')) `
-    'Forging must open with Z without changing the alchemy X shortcut.'
+$inputCatalog = Get-Content (Join-Path $root 'Assets/Scripts/InputSettings/InputActionCatalog.cs') -Raw
+Assert-True ($toggle.Contains('GameKeyboardInput.WasPressed(GameInputAction.Forging)') -and
+    $toggle.Contains('!GameplayUiInputGuard.BlocksWindowShortcuts') -and
+    $alchemyToggle.Contains('GameKeyboardInput.WasPressed(GameInputAction.Alchemy)') -and
+    $inputCatalog -match 'Shortcut\(GameInputAction.Forging,.*KeyCode.Z\)' -and
+    $inputCatalog -match 'Shortcut\(GameInputAction.Alchemy,.*KeyCode.X\)') `
+    'Forging and alchemy must use their separate editable shortcuts with the expected defaults.'
 $canvas = [regex]::Match($scene,
     '(?s)--- !u!223 &239332391\r?\nCanvas:.*?(?=--- !u!)').Value
 Assert-True ($canvas.Contains('m_SortingOrder: ')) `

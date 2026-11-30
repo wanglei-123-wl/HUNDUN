@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
 using UnityEngine.InputSystem;
@@ -24,24 +25,25 @@ namespace World009 {
 #if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
             if(Mouse.current!=null) {
                 mouse=Mouse.current.delta.ReadValue()*.2f;
-                orbit=Mouse.current.rightButton.isPressed;
-                zoom=Mouse.current.scroll.ReadValue().y/120f;
-            }
-            if(Keyboard.current!=null) {
-                var k=Keyboard.current;
-                pan=new Vector2((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
-                reset=k.homeKey.wasPressedThisFrame;
-                fast=k.leftShiftKey.isPressed;
             }
 #else
             mouse=new Vector2(Input.GetAxis("Mouse X"),Input.GetAxis("Mouse Y"));
-            orbit=Input.GetMouseButton(1);
-            zoom=Input.mouseScrollDelta.y;
-            pan=new Vector2((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),
-                            (Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0));
-            reset=Input.GetKeyDown(KeyCode.Home);
-            fast=Input.GetKey(KeyCode.LeftShift);
 #endif
+            if (!GameplayUiInputGuard.BlocksCameraInput)
+            {
+                orbit = GamePointerInput.DraggedInWorld(GameInputAction.MapCameraOrbit);
+                zoom = GamePointerInput.Scroll(GameInputAction.MapCameraZoomIn, GameInputAction.MapCameraZoomOut);
+            }
+            if (!GameplayUiInputGuard.BlocksWindowShortcuts)
+            {
+                pan = new Vector2(
+                    (GameKeyboardInput.IsHeld(GameInputAction.MapCameraPanRight) ? 1 : 0)
+                        - (GameKeyboardInput.IsHeld(GameInputAction.MapCameraPanLeft) ? 1 : 0),
+                    (GameKeyboardInput.IsHeld(GameInputAction.MapCameraPanUp) ? 1 : 0)
+                        - (GameKeyboardInput.IsHeld(GameInputAction.MapCameraPanDown) ? 1 : 0));
+                reset = GameKeyboardInput.WasPressed(GameInputAction.MapCameraReset);
+                fast = GameKeyboardInput.IsHeld(GameInputAction.MapCameraFast);
+            }
             if(!orbit&&Mathf.Abs(zoom)<.001f&&pan==Vector2.zero&&!reset)return;
             if(orbit) {
                 yaw+=mouse.x*2.3f;

@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using System;
 using TMPro;
 using UnityEngine;
@@ -110,7 +111,7 @@ namespace Game.Inventory.Presentation.V2
 
         private void Update()
         {
-            if (!pending && Input.GetKeyDown(KeyCode.Escape)) Hide();
+            if (!pending && GameKeyboardInput.TryConsumeBack()) Hide();
         }
 
         private void OnDisable()

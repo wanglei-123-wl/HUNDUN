@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using Game.Client.BattleSync;
+using Game.InputSettings;
 using UnityEngine;
 
 public sealed partial class LocalPlayerInputController
@@ -483,6 +484,7 @@ public sealed partial class LocalPlayerInputController
 
     private void HoldMovementForPotion(long now)
     {
+        GamePointerInput.SuppressClick(GameInputAction.BasicAttack);
         CancelCombatIntent();
         ClearPendingGameplayInput();
         ResetRollInput();

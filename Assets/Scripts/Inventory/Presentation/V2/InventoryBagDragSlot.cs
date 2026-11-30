@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.InputSettings;
 using Game.Inventory.Model.V2;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -9,7 +10,7 @@ namespace Game.Inventory.Presentation.V2
 {
     [DisallowMultipleComponent]
     public sealed class InventoryBagDragSlot : MonoBehaviour,
-        IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler
+        IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler
     {
         private int displayIndex = -1;
         private string identity;
@@ -22,12 +23,15 @@ namespace Game.Inventory.Presentation.V2
         private RectTransform bagBounds;
         private InventoryBagRightDragScroll rightDragScroll;
         private bool dropHandled;
+        private int dragPointerId;
         private readonly List<RaycastResult> raycastResults = new List<RaycastResult>();
 
         public string DragIdentity => dragIdentity;
+        internal bool IsDraggingWith(int pointer) => dragIdentity != null && dragPointerId == pointer;
         public string ItemId => itemId;
         public string DisplayName => displayName;
         public Image ItemIcon => icon;
+        public event Action<string> RightClicked;
         public event Action<int, int, string> DropRequested;
         public event Action<int, int, string> UnequipRequested;
         public event Action<string> WorldDropOffered;
@@ -45,20 +49,28 @@ namespace Game.Inventory.Presentation.V2
             rightDragScroll = GetComponentInParent<InventoryBagRightDragScroll>();
         }
 
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (!GamePointerInput.MatchesUi(GameInputAction.EquipBagItem, eventData)
+                || eventData.dragging || identity == null || dragIdentity != null) return;
+            RightClicked?.Invoke(identity);
+        }
+
         public void OnBeginDrag(PointerEventData eventData)
         {
-            if (eventData != null && eventData.button == PointerEventData.InputButton.Right)
+            if (GamePointerInput.MatchesUi(GameInputAction.DragScrollBag, eventData))
             {
                 rightDragScroll?.OnBeginDrag(eventData);
                 return;
             }
 
+            if (identity == null || dragIdentity != null
+                || !GamePointerInput.MatchesUi(GameInputAction.DragItem, eventData)) return;
             dropHandled = false;
-            if (identity == null || eventData == null
-                || eventData.button != PointerEventData.InputButton.Left) return;
             if (!InventoryDragPreview.TryCreate(this, "拖拽图标",
                 out ghost, out dragCanvas)) return;
             dragIdentity = identity;
+            dragPointerId = eventData.pointerId;
 
             ghost.sizeDelta = icon != null
                 ? icon.rectTransform.rect.size
@@ -72,24 +84,26 @@ namespace Game.Inventory.Presentation.V2
 
         public void OnDrag(PointerEventData eventData)
         {
-            if (eventData != null && eventData.button == PointerEventData.InputButton.Right)
+            if (GamePointerInput.MatchesUi(GameInputAction.DragScrollBag, eventData))
             {
                 rightDragScroll?.OnDrag(eventData);
                 return;
             }
 
-            InventoryDragPreview.Move(ghost, dragCanvas, eventData);
+            if (eventData != null && IsDraggingWith(eventData.pointerId))
+                InventoryDragPreview.Move(ghost, dragCanvas, eventData);
         }
 
         public void OnEndDrag(PointerEventData eventData)
         {
-            if (eventData != null && eventData.button == PointerEventData.InputButton.Right)
+            if (GamePointerInput.MatchesUi(GameInputAction.DragScrollBag, eventData))
             {
                 rightDragScroll?.OnEndDrag(eventData);
                 return;
             }
 
             string releasedIdentity = dragIdentity;
+            if (eventData != null && eventData.pointerId != dragPointerId) return;
             bool insideBag = bagBounds == null || eventData == null
                 || RectTransformUtility.RectangleContainsScreenPoint(
                     bagBounds, eventData.position, eventData.pressEventCamera);
@@ -106,17 +120,18 @@ namespace Game.Inventory.Presentation.V2
 
         public void OnDrop(PointerEventData eventData)
         {
-            if (eventData.pointerDrag == null || displayIndex < 0) return;
+            if (!GamePointerInput.MatchesUi(GameInputAction.DragItem, eventData)
+                || eventData.pointerDrag == null || displayIndex < 0) return;
             InventoryEquipmentSlotView equipment =
                 eventData.pointerDrag.GetComponent<InventoryEquipmentSlotView>();
-            if (equipment != null && equipment.DragIdentity != null)
+            if (equipment != null && equipment.IsDraggingWith(eventData.pointerId))
             {
                 UnequipRequested?.Invoke(equipment.SlotCode, displayIndex, equipment.DragIdentity);
                 return;
             }
             InventoryBagDragSlot source = eventData.pointerDrag == null
                 ? null : eventData.pointerDrag.GetComponent<InventoryBagDragSlot>();
-            if (source == null || source == this || source.dragIdentity == null
+            if (source == null || source == this || !source.IsDraggingWith(eventData.pointerId)
                 || displayIndex < 0 || source.transform.parent != transform.parent)
                 return;
             source.dropHandled = true;

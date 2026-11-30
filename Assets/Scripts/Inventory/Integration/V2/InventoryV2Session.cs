@@ -18,6 +18,7 @@ namespace Game.Inventory.Integration.V2
     {
         private const float RequestTimeoutSeconds = 10f;
         private const float MinimumSnapshotRequestInterval = 1.2f;
+        private const int AutomaticUnequipTarget = -1;
         private readonly NetworkManager network;
         private readonly NetMessageDispatcher dispatcher;
         private readonly InventoryPanelView panel;
@@ -59,7 +60,7 @@ namespace Game.Inventory.Integration.V2
         private InventoryOwnershipSnapshot snapshot;
         private InventoryEquipmentIntent pendingOperation;
         private long pendingOperationSequence;
-        private int pendingUnequipTarget = -1;
+        private int pendingUnequipTarget = AutomaticUnequipTarget;
         private float operationStartedAt;
         private bool refreshAfterPending;
         private long nextItemUseSequence;
@@ -142,7 +143,9 @@ namespace Game.Inventory.Integration.V2
             {
                 equipmentPanel.EquipRequested += HandleEquipRequested;
                 equipmentPanel.MoveRequested += HandleMoveRequested;
+                equipmentPanel.UnequipRequested += HandleQuickUnequipRequested;
                 presenter.UnequipRequested += HandleUnequipRequested;
+                presenter.SlotRightClicked += HandleQuickEquipRequested;
             }
             else
                 Debug.LogWarning("V2 equipment interaction is unavailable: " + bindingError);
@@ -199,7 +202,7 @@ namespace Game.Inventory.Integration.V2
             lastRequestAt = float.NegativeInfinity;
             pendingOperation = null;
             pendingOperationSequence = 0;
-            pendingUnequipTarget = -1;
+            pendingUnequipTarget = AutomaticUnequipTarget;
             refreshAfterPending = false;
             pendingItemUse = null;
             pendingItemUseCooldownKey = null;
@@ -911,7 +914,7 @@ namespace Game.Inventory.Integration.V2
             {
                 pendingOperation = null;
                 pendingOperationSequence = 0;
-                pendingUnequipTarget = -1;
+                pendingUnequipTarget = AutomaticUnequipTarget;
                 equipmentPanel?.SetPending(false);
                 Debug.LogWarning("V2 equipment operation timed out; refreshing ownership.");
                 ShowNotice("装备操作超时，请稍后重试");
@@ -955,10 +958,12 @@ namespace Game.Inventory.Integration.V2
                 discardConfirmation.Confirmed -= HandleStackWorldDropConfirmed;
             panel.CloseClicked -= Close;
             presenter.UnequipRequested -= HandleUnequipRequested;
+            presenter.SlotRightClicked -= HandleQuickEquipRequested;
             if (equipmentPanel != null)
             {
                 equipmentPanel.EquipRequested -= HandleEquipRequested;
                 equipmentPanel.MoveRequested -= HandleMoveRequested;
+                equipmentPanel.UnequipRequested -= HandleQuickUnequipRequested;
             }
             Reset();
             presenter.Dispose();
@@ -1124,6 +1129,34 @@ namespace Game.Inventory.Integration.V2
                 + " unknownStackItemIds=[" + string.Join(",", unknownStacks) + "]"
                 + " unknownEquipmentIds=[" + string.Join(",", unknownEquipment) + "]"
                 + " applied=true");
+        }
+
+        private void HandleQuickEquipRequested(string identity)
+        {
+            InventoryEquipmentState source = FindEquipment(identity);
+            if (source == null || source.SlotCode != 0 || equipmentPanel == null) return;
+            if (catalog == null || !catalog.TryGetByEquipmentId(source.EquipmentId,
+                    out ItemDefinition definition))
+            {
+                ShowNotice("无法识别装备类型");
+                return;
+            }
+
+            int targetSlotCode = 0;
+            for (int code = 1; code <= InventoryV2Protocol.EquipmentSlotCount; code++)
+            {
+                if ((int)definition.EquipmentCategory != ExpectedCategory(code)
+                    || !equipmentPanel.HasSlot(code)) continue;
+                if (targetSlotCode == 0) targetSlotCode = code;
+                if (FindEquipped(code) != null) continue;
+                targetSlotCode = code;
+                break;
+            }
+
+            if (targetSlotCode > 0)
+                HandleEquipRequested(identity, targetSlotCode);
+            else
+                ShowNotice("没有可用的装备槽");
         }
 
         private void HandleEquipRequested(string identity, int targetSlotCode)
@@ -2072,12 +2105,17 @@ namespace Game.Inventory.Integration.V2
             return false;
         }
 
+        private void HandleQuickUnequipRequested(int sourceSlotCode, string identity)
+        {
+            HandleUnequipRequested(sourceSlotCode, AutomaticUnequipTarget, identity);
+        }
+
         private void HandleUnequipRequested(
             int sourceSlotCode, int targetBagIndex, string identity)
         {
             InventoryEquipmentState source = FindEquipment(identity);
             if (source == null || source.SlotCode != sourceSlotCode
-                || targetBagIndex < 0 || targetBagIndex >= snapshot.Capacity) return;
+                || targetBagIndex < AutomaticUnequipTarget || targetBagIndex >= snapshot.Capacity) return;
             var intent = new InventoryEquipmentIntent(
                 InventoryEquipmentOperationKind.Unequip, identity, sourceSlotCode, 0);
             if (SendOperation(intent, sequence =>
@@ -2149,7 +2187,7 @@ namespace Game.Inventory.Integration.V2
             int unequipTarget = pendingUnequipTarget;
             pendingOperation = null;
             pendingOperationSequence = 0;
-            pendingUnequipTarget = -1;
+            pendingUnequipTarget = AutomaticUnequipTarget;
             equipmentPanel?.SetPending(false);
             if (!InventoryV2Codec.TryReadOperation(json,
                 out InventoryV2OperationResultDto result, out string error)

@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -24,7 +25,7 @@ namespace Game.CharacterPanel.Presentation
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Tab) && !GameplayUiInputGuard.BlocksWindowShortcuts)
+            if (GameKeyboardInput.WasPressed(GameInputAction.CharacterPanel) && !GameplayUiInputGuard.BlocksWindowShortcuts)
                 Toggle();
         }
 

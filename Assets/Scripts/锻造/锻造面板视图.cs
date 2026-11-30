@@ -12,6 +12,7 @@ using Game.Inventory.Presentation.V2;
 using Game.Items;
 using Game.UI.Notice;
 using TMPro;
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -181,10 +182,10 @@ namespace Game.Forging.Presentation
             }
             TickTask();
             RefreshStartButton();
-            if (Input.GetKeyDown(KeyCode.Escape)
-                && (quantityDialog == null
+            if ((quantityDialog == null
                     || (!quantityDialog.gameObject.activeSelf
-                        && quantityDialog.LastEscapeFrame != Time.frameCount)))
+                        && quantityDialog.LastEscapeFrame != Time.frameCount))
+                && GameKeyboardInput.TryConsumeBack())
                 Close();
         }
 
@@ -817,7 +818,7 @@ namespace Game.Forging.Presentation
         {
             bool hasIcon = resultIcon != null && resultIcon.sprite != null;
             if (eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragItem, eventData)
                 || task == null || !task.ready
                 || runtime == null || runtime.HasUnresolvedClaim
                 || string.IsNullOrWhiteSpace(task.taskId)

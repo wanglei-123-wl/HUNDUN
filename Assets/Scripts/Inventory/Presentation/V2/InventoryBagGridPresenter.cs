@@ -20,6 +20,7 @@ namespace Game.Inventory.Presentation.V2
 
         public event Action<int, int, string> UnequipRequested;
         public event Action<string> StackDoubleClicked;
+        public event Action<string> SlotRightClicked;
         public event Action<string> WorldDropOffered;
 
         public InventoryBagGridPresenter(InventoryBagLocalController controller,
@@ -95,6 +96,7 @@ namespace Game.Inventory.Presentation.V2
                 {
                     slot.DropRequested -= HandleDropRequested;
                     slot.UnequipRequested -= HandleUnequipRequested;
+                    slot.RightClicked -= ForwardRightClick;
                     slot.WorldDropOffered -= HandleWorldDropOffered;
                     slot.GetComponent<InventorySlotView>().V2DoubleClicked -= HandleDoubleClick;
                 }
@@ -133,6 +135,7 @@ namespace Game.Inventory.Presentation.V2
                     drag = view.gameObject.AddComponent<InventoryBagDragSlot>();
                     drag.DropRequested += HandleDropRequested;
                     drag.UnequipRequested += HandleUnequipRequested;
+                    drag.RightClicked += ForwardRightClick;
                     drag.WorldDropOffered += HandleWorldDropOffered;
                     view.V2DoubleClicked += HandleDoubleClick;
                     dragSlots.Add(drag);
@@ -220,6 +223,8 @@ namespace Game.Inventory.Presentation.V2
             if (panel.CurrentCategory == InventoryItemCategory.All)
                 controller.TryDrop(source, target, identity);
         }
+
+        private void ForwardRightClick(string identity) => SlotRightClicked?.Invoke(identity);
 
         private void HandleDoubleClick(InventorySlotView view)
         {

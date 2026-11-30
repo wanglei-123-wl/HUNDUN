@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using System;
 using System.Globalization;
 using Game.Inventory;
@@ -112,7 +113,7 @@ namespace Game.PlayerTrade.Presentation
         private void Update()
         {
             if (closeWithEscape && IsOpen
-                && Input.GetKeyDown(KeyCode.Escape))
+                && GameKeyboardInput.TryConsumeBack())
                 ClosePanel();
 
             TickCreateRequest();

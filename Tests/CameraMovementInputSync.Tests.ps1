@@ -47,6 +47,22 @@ public static class GameplayUiInputGuard
     public static bool BlocksGameplayInput;
     public static bool BlocksCameraInput => BlocksGameplayInput;
 }
+public enum GameInputAction { FreeLook, SteerLook, ZoomIn, ZoomOut }
+public static class GamePointerInput
+{
+    private static float threshold, leftDistance, rightDistance;
+    public static void SetDragThreshold(float value) => threshold = value;
+    public static float Scroll(GameInputAction positive, GameInputAction negative) => Input.mouseScrollDelta.y;
+    public static bool DraggedInWorld(GameInputAction action)
+    {
+        bool left = action == GameInputAction.FreeLook;
+        ref float distance = ref (left ? ref leftDistance : ref rightDistance);
+        if (left ? !Input.LeftHeld : !Input.RightHeld) { distance = 0; return false; }
+        if (left ? Input.LeftDown : Input.RightDown) distance = 0;
+        distance += new Vector2(Input.MouseX, Input.MouseY).magnitude;
+        return distance > threshold;
+    }
+}
 public sealed class CameraSampleHarness
 {
     public float mouseXSpeed = 2f, mouseYSpeed = 1.5f;

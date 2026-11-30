@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using System;
 using Game.Items;
 using Game.Inventory.Protocol.V2;
@@ -11,7 +12,7 @@ namespace Game.Inventory.Presentation.V2
 {
     [DisallowMultipleComponent]
     public sealed class InventoryEquipmentSlotView : MonoBehaviour,
-        IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler
+        IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler
     {
         private Image itemIcon;
         private Image unknownPlaceholder;
@@ -22,12 +23,15 @@ namespace Game.Inventory.Presentation.V2
         private ItemDetailHoverTrigger detailHoverTrigger;
         private string identity;
         private string dragIdentity;
+        private int dragPointerId;
         private bool pending;
 
         public int SlotCode { get; private set; }
         public string DragIdentity => dragIdentity;
+        internal bool IsDraggingWith(int pointer) => dragIdentity != null && dragPointerId == pointer;
         public event Action<string, int> EquipRequested;
         public event Action<int, int, string> MoveRequested;
+        public event Action<int, string> UnequipRequested;
 
         public void Configure(int slotCode, Image icon, GameObject label)
         {
@@ -120,12 +124,21 @@ namespace Game.Inventory.Presentation.V2
             CancelPreview();
         }
 
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData == null || !GamePointerInput.MatchesUi(GameInputAction.UnequipWornItem, eventData)
+                || eventData.dragging || pending || identity == null || dragIdentity != null) return;
+            UnequipRequested?.Invoke(SlotCode, identity);
+        }
+
         public void OnBeginDrag(PointerEventData eventData)
         {
-            if (pending || identity == null) return;
+            if (eventData == null || !GamePointerInput.MatchesUi(GameInputAction.DragItem, eventData)
+                || pending || identity == null || dragIdentity != null) return;
             if (!InventoryDragPreview.TryCreate(this, "拖拽装备",
                 out ghost, out dragCanvas)) return;
             dragIdentity = identity;
+            dragPointerId = eventData.pointerId;
             ghost.sizeDelta = ((RectTransform)transform).rect.size;
             Image image = ghost.GetComponent<Image>();
             image.sprite = itemIcon.sprite != null
@@ -138,26 +151,29 @@ namespace Game.Inventory.Presentation.V2
 
         public void OnDrag(PointerEventData eventData)
         {
+            if (eventData == null || !IsDraggingWith(eventData.pointerId)) return;
             InventoryDragPreview.Move(ghost, dragCanvas, eventData);
         }
 
         public void OnEndDrag(PointerEventData eventData)
         {
+            if (eventData == null || !IsDraggingWith(eventData.pointerId)) return;
             CancelPreview();
         }
 
         public void OnDrop(PointerEventData eventData)
         {
-            if (pending || eventData.pointerDrag == null) return;
+            if (eventData == null || !GamePointerInput.MatchesUi(GameInputAction.DragItem, eventData)
+                || pending || eventData.pointerDrag == null) return;
             InventoryBagDragSlot bag = eventData.pointerDrag.GetComponent<InventoryBagDragSlot>();
-            if (bag != null && bag.DragIdentity != null)
+            if (bag != null && bag.IsDraggingWith(eventData.pointerId))
             {
                 EquipRequested?.Invoke(bag.DragIdentity, SlotCode);
                 return;
             }
             InventoryEquipmentSlotView source =
                 eventData.pointerDrag.GetComponent<InventoryEquipmentSlotView>();
-            if (source != null && source != this && source.dragIdentity != null)
+            if (source != null && source != this && source.IsDraggingWith(eventData.pointerId))
                 MoveRequested?.Invoke(source.SlotCode, SlotCode, source.dragIdentity);
         }
 

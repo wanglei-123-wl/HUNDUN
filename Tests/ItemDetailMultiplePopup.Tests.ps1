@@ -39,7 +39,7 @@ Assert-True ($service -match 'GameNoticeService\.Show\("最多同时打开 5 个
     $service -match 'openPanels\.Count >= MaxOpenPanels') `
     'The sixth new detail must show the existing unified notice.'
 Assert-True ($drag -match 'IPointerClickHandler' -and
-    $drag -match 'eventData\.button == PointerEventData\.InputButton\.Right' -and
+    $drag -match 'GamePointerInput\.MatchesUi\(GameInputAction\.CloseItemDetail, eventData\)' -and
     $drag -match 'panel\.RequestClose\(\)' -and
     $panel -match 'CloseRequested\?\.Invoke\(this\)' -and
     $service -match 'HandleCloseRequested\(ItemDetailPanelController panel\)') `
@@ -49,8 +49,23 @@ Write-Output 'Item detail multiple popup checks passed.'
 
 $serviceSource = Get-Content -LiteralPath (
     Join-Path $root 'Assets/Scripts/UI/ItemDetail/ItemDetailHoverService.cs') -Raw
-$dragSource = $drag -replace '(?m)^using UnityEngine(?:\.EventSystems)?;\r?\n', ''
+$dragSource = $drag -replace '(?m)^using [^;]+;\r?\n', ''
 $stubs = @'
+namespace Game.InputSettings
+{
+    public enum GameInputAction { CloseItemDetail, InterfaceClick, DragWindow }
+    internal static class GamePointerInput
+    {
+        internal static bool MatchesUi(GameInputAction action, UnityEngine.EventSystems.PointerEventData data) =>
+            data != null && data.button == (action == GameInputAction.CloseItemDetail
+                ? UnityEngine.EventSystems.PointerEventData.InputButton.Right
+                : UnityEngine.EventSystems.PointerEventData.InputButton.Left);
+    }
+    internal static class GameKeyboardInput
+    {
+        internal static bool TryConsumeBack() => UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Escape);
+    }
+}
 namespace UnityEngine
 {
     [System.AttributeUsage(System.AttributeTargets.Class)]

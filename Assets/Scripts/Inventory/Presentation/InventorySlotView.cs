@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using System;
 using Game.Items;
 using Game.UI.ItemDetail;
@@ -38,7 +39,7 @@ namespace Game.Inventory
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (V2Identity != null && eventData.button == PointerEventData.InputButton.Left
+            if (V2Identity != null && GamePointerInput.MatchesUi(GameInputAction.UseBagItem, eventData)
                 && eventData.clickCount == 2 && (button == null || button.interactable))
                 V2DoubleClicked?.Invoke(this);
         }

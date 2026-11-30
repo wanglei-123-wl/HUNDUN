@@ -6,6 +6,7 @@ using Game.Inventory.Presentation.V2;
 using Game.Inventory.Protocol.V2;
 using Game.Items;
 using TMPro;
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -58,7 +59,7 @@ public sealed class 快捷栏图标显示控制器 :
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (eventData == null || eventData.button != PointerEventData.InputButton.Left)
+        if (!GamePointerInput.MatchesUi(GameInputAction.UseQuickbar, eventData) || eventData.dragging)
             return;
 
         图标状态 图标 = 查找鼠标下的图标(
@@ -108,8 +109,7 @@ public sealed class 快捷栏图标显示控制器 :
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (eventData == null
-            || eventData.button != PointerEventData.InputButton.Left)
+        if (!GamePointerInput.MatchesUi(GameInputAction.DragItem, eventData))
         {
             return;
         }

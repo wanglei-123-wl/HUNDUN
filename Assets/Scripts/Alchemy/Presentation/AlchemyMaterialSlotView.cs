@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using System;
 using System.Globalization;
 using Game.Inventory.Presentation.V2;
@@ -63,7 +64,7 @@ namespace Game.Alchemy.Presentation
         public void OnPointerClick(PointerEventData eventData)
         {
             if (eventData != null
-                && eventData.button == PointerEventData.InputButton.Right
+                && GamePointerInput.MatchesUi(GameInputAction.RemoveMaterial, eventData)
                 && !string.IsNullOrEmpty(Identity))
                 RemoveRequested?.Invoke(Identity);
         }
@@ -71,7 +72,7 @@ namespace Game.Alchemy.Presentation
         public void OnBeginDrag(PointerEventData eventData)
         {
             if (eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragItem, eventData)
                 || string.IsNullOrEmpty(Identity)
                 || !InventoryDragPreview.TryCreate(this, "拖拽炼丹材料",
                     out dragPreview, out dragCanvas))

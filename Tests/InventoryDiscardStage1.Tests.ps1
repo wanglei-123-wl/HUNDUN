@@ -34,6 +34,6 @@ Assert-True ($presenter.Contains('WorldDropOffered?.Invoke(identity)') -and
     'A bag world-drop offer must not be wired to permanent inventory discard.'
 Assert-True ($view.Contains('SetConfirmEnabled(false)') -and
     $view.Contains('quantity = maximum') -and
-    $view.Contains('if (!pending && Input.GetKeyDown(KeyCode.Escape)) Hide()')) `
+    $view.Contains('if (!pending && GameKeyboardInput.TryConsumeBack()) Hide()')) `
     'The quantity dialog must remain non-committal until the world-drop protocol is connected.'
 Write-Output 'PASS: bag-only outside release, guarded UI drops and no permanent discard route.'

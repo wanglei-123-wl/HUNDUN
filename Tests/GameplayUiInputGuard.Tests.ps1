@@ -7,6 +7,15 @@ $guardSource = (Get-Content -LiteralPath (
     -replace '(?m)^using [^\r\n]+;\r?\n', ''
 
 $stubs = @'
+public static class GameKeyboardInput { public static bool OwnsWorldKeyboard; }
+public static class GameMenuKeyboardInput
+{
+    public static bool PrimaryPressed() => UnityEngine.Input.GetMouseButtonDown(0);
+}
+public static class GamePointerInput
+{
+    public static UnityEngine.KeyCode MouseKey(int index) => (UnityEngine.KeyCode)index;
+}
 namespace UnityEngine
 {
     public class Transform
@@ -45,6 +54,7 @@ namespace UnityEngine
             return false;
         }
     }
+    public enum KeyCode { Mouse0 = 0, Mouse6 = 6 }
     public static class Input
     {
         public static Vector3 mousePosition;
@@ -52,6 +62,9 @@ namespace UnityEngine
         public static bool GetMouseButton(int button) => (held & (1 << button)) != 0;
         public static bool GetMouseButtonDown(int button) => (pressed & (1 << button)) != 0;
         public static bool GetMouseButtonUp(int button) => (released & (1 << button)) != 0;
+        public static bool GetKey(KeyCode key) => GetMouseButton((int)key);
+        public static bool GetKeyDown(KeyCode key) => GetMouseButtonDown((int)key);
+        public static bool GetKeyUp(KeyCode key) => GetMouseButtonUp((int)key);
     }
     public static class Time
     {
@@ -365,7 +378,7 @@ Assert-Blocked $false 'Gameplay must resume after inventory release.'
 
 $cameraSource = Get-Content -LiteralPath (
     Join-Path $root 'Assets/Scripts/Player/ThirdPersonCameraFollow.cs') -Raw
-if ($cameraSource -notmatch 'leftHeld = !uiBlocked && Input.GetMouseButton\(0\)' -or
+if ($cameraSource -notmatch 'leftDragging = !uiBlocked && GamePointerInput.DraggedInWorld\(GameInputAction.FreeLook\)' -or
     $cameraSource -notmatch 'SetCursorCaptured\(rotatingCamera\)') {
     throw 'World camera drag must remain available when the UI guard is clear.'
 }
@@ -376,7 +389,7 @@ foreach ($path in @(
     'Assets/Scripts/Inventory/Integration/InventoryModuleRuntime.cs'
 )) {
     $source = Get-Content -LiteralPath (Join-Path $root $path) -Raw
-    if ($source -notmatch 'Input.GetKeyDown\([^)]+\)\s*&&\s*!GameplayUiInputGuard.BlocksWindowShortcuts') {
+    if ($source -notmatch 'GameKeyboardInput.WasPressed\([^)]+\)\s*&&\s*!GameplayUiInputGuard.BlocksWindowShortcuts') {
         throw "$path must ignore toggle keys while loading or editing text."
     }
 }

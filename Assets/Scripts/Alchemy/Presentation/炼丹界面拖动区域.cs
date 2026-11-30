@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -17,7 +18,7 @@ namespace Game.Alchemy.Presentation
         {
             dragging = false;
             if (eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragWindow, eventData)
                 || eventData.pointerPressRaycast.gameObject != gameObject
                 || movableParts == null || movableParts.Length == 0
                 || !TryGetPointerPosition(eventData, out startPointer))
@@ -39,7 +40,7 @@ namespace Game.Alchemy.Presentation
         public void OnDrag(PointerEventData eventData)
         {
             if (!dragging || eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragWindow, eventData)
                 || !TryGetPointerPosition(eventData, out Vector2 pointer))
                 return;
 

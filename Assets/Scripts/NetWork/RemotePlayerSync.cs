@@ -16,6 +16,8 @@ public partial class RemotePlayerSync : MonoBehaviour
     [Header("Visual")]
     [SerializeField] private TMP_Text nameText;
     [SerializeField] private Animator animator;
+    private PlayerOverheadPresenter overhead;
+    private Vector3 overheadFallbackOffset;
 
     [Header("Sync")]
     [SerializeField] private float positionLerpSpeed = 10f;
@@ -124,6 +126,8 @@ public partial class RemotePlayerSync : MonoBehaviour
     public void BindPresentation(GameObject visual, Transform skillReleasePoint)
     {
         SkillReleasePoint = skillReleasePoint;
+        animator = null;
+        nameText = null;
         if (TryGetComponent(out PlayerEffectPresenter effects))
             effects.SetVisual(visual);
 
@@ -155,6 +159,26 @@ public partial class RemotePlayerSync : MonoBehaviour
         }
         if (IsDead)
             SetDeathCollidersDisabled(true);
+
+        if (overhead != null) overhead.BindModel(animator, overheadFallbackOffset);
+        RefreshNickname();
+    }
+
+    internal void BindOverhead(PlayerOverheadPresenter presenter, Vector3 fallbackOffset)
+    {
+        overhead = presenter;
+        overheadFallbackOffset = fallbackOffset;
+        overhead.BindModel(animator, fallbackOffset);
+        RefreshNickname();
+    }
+
+    private void RefreshNickname()
+    {
+        if (overhead != null) overhead.SetNickname(displayName);
+        if (nameText == null) return;
+
+        if (overhead != null) nameText.enabled = false;
+        else nameText.text = displayName;
     }
 
     public void Init(long remoteCharacterDbId, string remoteCharacterId, string remoteDisplayName)
@@ -181,10 +205,7 @@ public partial class RemotePlayerSync : MonoBehaviour
             PlayerDeathAnimation.SetDead(animator, false);
         }
 
-        if (nameText != null)
-        {
-            nameText.text = displayName;
-        }
+        RefreshNickname();
 
         gameObject.name = "RemotePlayer_" + characterDbId;
     }
@@ -210,6 +231,11 @@ public partial class RemotePlayerSync : MonoBehaviour
         if (!initialized)
         {
             Init(state.characterDbId, state.characterId, state.nickname);
+        }
+        else if (!string.IsNullOrWhiteSpace(state.nickname) && state.nickname != displayName)
+        {
+            displayName = state.nickname;
+            RefreshNickname();
         }
 
         lastServerTick = orderingTick > 0 ? orderingTick : lastServerTick;

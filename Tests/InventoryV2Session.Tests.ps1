@@ -23,6 +23,10 @@ $sources = "#define DEVELOPMENT_BUILD`n" + ($usings -join "`n") + "`n" +
 
 $stubs = @'
 public class NetMessageBase { public string msgId; public string type; }
+public sealed class GameSession
+{
+    public bool TryUseTeleportStone(InventoryV2ItemUseRequestDto request) => false;
+}
 public sealed class AttributeSnapshotFinal
 {
     public int maxHp, attack, defense, magicAttack, magicDefense, critRateBps, critDamageBps;
@@ -87,6 +91,7 @@ namespace Game.PlayerTrade.Protocol
         public long stackId;
         public string itemId;
         public int count;
+        public int remainingUses;
         public bool isBound;
         public string itemInstanceId;
         public string equipmentId;
@@ -432,6 +437,7 @@ namespace Game.Inventory.Presentation.V2
         private readonly Game.Inventory.Integration.V2.InventoryBagLocalController bag;
         public event System.Action<int, int, string> UnequipRequested;
         public event System.Action<string> StackDoubleClicked;
+        public event System.Action<string> SlotRightClicked;
         public event System.Action<string> WorldDropOffered;
         public InventoryBagGridPresenter(Game.Inventory.Integration.V2.InventoryBagLocalController controller,
             Game.Inventory.InventoryPanelView panel, Game.Items.ItemDefinitionTable items)
@@ -442,6 +448,7 @@ namespace Game.Inventory.Presentation.V2
         public void TriggerUnequip(int slot, int index, string identity) =>
             UnequipRequested?.Invoke(slot, index, identity);
         public void TriggerDoubleClick(string identity) => StackDoubleClicked?.Invoke(identity);
+        public void TriggerRightClick(string identity) => SlotRightClicked?.Invoke(identity);
         public void TriggerWorldDrop(string identity) => WorldDropOffered?.Invoke(identity);
         public string BagAt(int index) => bag.Layout.GetIdentity(index);
         public Game.Inventory.Model.V2.InventoryBagLayout CurrentLayout => bag.Layout;
@@ -481,6 +488,7 @@ namespace Game.Inventory.Presentation.V2
         public bool Pending;
         public event System.Action<string, int> EquipRequested;
         public event System.Action<int, int, string> MoveRequested;
+        public event System.Action<int, string> UnequipRequested;
         public static bool TryCreate(UnityEngine.Transform root, Game.Items.ItemDefinitionTable catalog,
             out InventoryEquipmentPanelView panel, out string error)
         {
@@ -491,6 +499,7 @@ namespace Game.Inventory.Presentation.V2
         public void TriggerEquip(string identity, int slot) => EquipRequested?.Invoke(identity, slot);
         public void TriggerMove(int source, int target, string identity) =>
             MoveRequested?.Invoke(source, target, identity);
+        public void TriggerUnequip(int slot, string identity) => UnequipRequested?.Invoke(slot, identity);
         public void Render(Game.Inventory.Model.V2.InventoryOwnershipSnapshot snapshot)
         {
             LastRendered = snapshot;
@@ -501,6 +510,7 @@ namespace Game.Inventory.Presentation.V2
             }
         }
         public void Clear() => LastRendered = null;
+        public bool HasSlot(int code) => code >= 1 && code <= InventoryV2Protocol.EquipmentSlotCount;
         public void SetPending(bool value) => Pending = value;
         public void Dispose() { }
     }
@@ -753,8 +763,46 @@ Assert-True ((Get-SlotCode $ringA) -eq 0 -and (Get-SlotCode $ringB) -eq 5 -and
 Assert-True ($script:equipmentStatUpdates.Count -eq 2 -and $script:equipmentStatUpdates[1].Stats.currentHp -eq 290 -and
     $script:equipmentStatUpdates[1].Stats.final.maxHp -eq 290) 'Successful unequip must forward the clamped HP pair in the full snapshot.'
 if ($EquipmentOnly) {
+    $equipmentView.TriggerUnequip(5, "e:$ringB")
+    $quickRequest = $network.Sent[-1] | ConvertFrom-Json
+    Assert-True ($quickRequest.msgId -eq 'equipment_unequip' -and
+        $quickRequest.equipmentOperationSessionId -eq $equipmentSessionId -and
+        $quickRequest.slotCode -eq 5 -and $equipmentView.Pending -and
+        (Get-SlotCode $ringB) -eq 5 -and $null -eq $bagView.BagAt(0)) `
+        'Right-click unequip must use the equipment protocol and wait for the server.'
+    $sentDuringUnequip = $network.Sent.Count
+    $equipmentView.TriggerUnequip(5, "e:$ringB")
+    $bagView.TriggerUnequip(5, 2, "e:$ringB")
+    Assert-True ($network.Sent.Count -eq $sentDuringUnequip) `
+        'Drag and right-click unequip must share the pending operation lock.'
+    Send-EquipmentResult $quickRequest.requestSequence 'unequip' $false 12 5 @() 'equipment_inventory_full'
+    Assert-True (-not $equipmentView.Pending -and (Get-SlotCode $ringB) -eq 5 -and
+        $null -eq $bagView.BagAt(0)) 'A full bag must preserve the equipped item and bag placement.'
+    $equipmentView.TriggerUnequip(5, "e:$ringB")
+    $retry = $network.Sent[-1] | ConvertFrom-Json
+    Send-EquipmentResult $retry.requestSequence 'unequip' $true 13 6 @((Ring-Change $ringB 0))
+    Assert-True (-not $equipmentView.Pending -and (Get-SlotCode $ringB) -eq 0 -and
+        $bagView.BagAt(0) -eq "e:$ringB" -and $bagView.BagAt(4) -eq "e:$ringA") `
+        'Right-click unequip must fill the first empty slot without moving the previous drag item.'
+    $sentBeforeQuickEquip = $network.Sent.Count
+    $bagView.TriggerRightClick('s:17')
+    Assert-True ($network.Sent.Count -eq $sentBeforeQuickEquip) 'Right-clicking a stack must not send a request.'
+    $bagView.TriggerRightClick("e:$ringB")
+    $quickEquip = $network.Sent[-1] | ConvertFrom-Json
+    Assert-True ($quickEquip.msgId -eq 'equipment_equip' -and $quickEquip.itemInstanceId -eq $ringB -and
+        $quickEquip.targetSlotCode -eq 5 -and $equipmentView.Pending -and $bagView.BagAt(0) -eq "e:$ringB") `
+        'Bag right-click must use the existing equip request and keep the item in the bag until confirmed.'
+    Send-EquipmentResult $quickEquip.requestSequence 'equip' $true 14 7 @((Ring-Change $ringB 5))
+    $bagView.TriggerRightClick("e:$ringA")
+    $quickEquip = $network.Sent[-1] | ConvertFrom-Json
+    Assert-True ($quickEquip.msgId -eq 'equipment_equip' -and $quickEquip.itemInstanceId -eq $ringA -and
+        $quickEquip.targetSlotCode -eq 6) 'Right-click must prefer a free matching slot over replacing equipment.'
+    Send-EquipmentResult $quickEquip.requestSequence 'equip' $true 15 8 @((Ring-Change $ringA 6))
+    Assert-True ((Get-SlotCode $ringB) -eq 5 -and (Get-SlotCode $ringA) -eq 6 -and
+        $null -eq $bagView.BagAt(0) -and $null -eq $bagView.BagAt(4)) `
+        'Confirmed quick equip must remove equipped items from the bag layout.'
     $session.Dispose()
-    Write-Output 'PASS: equipment forwards full character stats exactly once and supports an older result format.'
+    Write-Output 'PASS: equipment stats, drag and right-click unequip, full-bag rejection and bag right-click equip.'
     return
 }
 

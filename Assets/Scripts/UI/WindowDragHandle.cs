@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -21,7 +22,7 @@ namespace Game.UI
             ResetDrag();
             GameObject pressed = eventData?.pointerPressRaycast.gameObject;
             if (eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragWindow, eventData)
                 || pressed == null || !pressed.transform.IsChildOf(transform)
                 || pressed.GetComponentInParent<Selectable>() != null)
                 return;
@@ -57,7 +58,7 @@ namespace Game.UI
         public void OnDrag(PointerEventData eventData)
         {
             if (!dragging || eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragWindow, eventData)
                 || !TryGetPointerPosition(eventData, out Vector2 pointer))
                 return;
 

@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -21,7 +22,7 @@ namespace Game.Inventory.Presentation.V2
 
         public void OnBeginDrag(PointerEventData eventData)
         {
-            if (eventData == null || eventData.button != PointerEventData.InputButton.Right
+            if (eventData == null || !GamePointerInput.MatchesUi(GameInputAction.DragScrollBag, eventData)
                 || scrollRect == null)
                 return;
 
@@ -41,7 +42,7 @@ namespace Game.Inventory.Presentation.V2
         public void OnDrag(PointerEventData eventData)
         {
             if (!dragging || eventData == null
-                || eventData.button != PointerEventData.InputButton.Right
+                || !GamePointerInput.MatchesUi(GameInputAction.DragScrollBag, eventData)
                 || eventData.pointerId != pointerId || scrollRect == null
                 || !scrollRect.IsActive() || scrollRect.content == null)
                 return;
@@ -62,7 +63,7 @@ namespace Game.Inventory.Presentation.V2
 
         public void OnEndDrag(PointerEventData eventData)
         {
-            if (eventData != null && eventData.button == PointerEventData.InputButton.Right
+            if (eventData != null && GamePointerInput.MatchesUi(GameInputAction.DragScrollBag, eventData)
                 && eventData.pointerId == pointerId)
                 dragging = false;
         }

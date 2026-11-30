@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using Game.Cultivation.Runtime;
 using Game.Inventory;
 using Game.UI.Notice;
@@ -41,7 +42,7 @@ namespace Game.Cultivation.Presentation
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.C) && !GameplayUiInputGuard.BlocksWindowShortcuts)
+            if (GameKeyboardInput.WasPressed(GameInputAction.Cultivation) && !GameplayUiInputGuard.BlocksWindowShortcuts)
                 Toggle();
         }
 

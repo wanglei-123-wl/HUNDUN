@@ -31,11 +31,20 @@ public sealed class LootClickBridge {
         return lootUnderPointer;
     }
 }
+public enum GameInputAction { OpenTeleporter, PickUpLoot }
+public static class GamePointerInput
+{
+    public static bool PressedInWorld(GameInputAction action) => Input.GetMouseButtonDown(1);
+}
 public sealed class MapTeleporterInteraction {
     private LootClickBridge lootClickBridge;
     public LootClickBridge bridge = new LootClickBridge();
     private T FindObjectOfType<T>() where T : class => bridge as T;
-    public bool ReadPointer(out Vector2 position) => TryGetPointer(out position);
+    public bool ReadPointer(out Vector2 position)
+    {
+        position = default;
+        return GamePointerInput.PressedInWorld(GameInputAction.OpenTeleporter) && TryGetPointer(out position);
+    }
 __POINTER_METHOD__
 }
 '@

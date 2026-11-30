@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -382,7 +383,7 @@ namespace Game.Alchemy.Presentation
             AlchemyTaskDto task = runtime?.Snapshot?.currentTask;
             GameObject pressed = eventData?.pointerPressRaycast.gameObject;
             if (eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragItem, eventData)
                 || pressed == null || task == null || task.status != "ready"
                 || string.IsNullOrWhiteSpace(task.taskId)
                 || !runtime.IsSessionActive || !runtime.IsSnapshotCurrent

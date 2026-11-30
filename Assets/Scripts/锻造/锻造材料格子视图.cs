@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using System;
 using Game.Inventory.Presentation.V2;
 using TMPro;
@@ -54,14 +55,14 @@ namespace Game.Forging.Presentation
         public void OnPointerClick(PointerEventData eventData)
         {
             if (eventData != null
-                && eventData.button == PointerEventData.InputButton.Right)
+                && GamePointerInput.MatchesUi(GameInputAction.RemoveMaterial, eventData))
                 RemoveRequested?.Invoke(Identity);
         }
 
         public void OnBeginDrag(PointerEventData eventData)
         {
             if (eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragItem, eventData)
                 || Identity == null
                 || !InventoryDragPreview.TryCreate(this, "拖拽锻造材料",
                     out preview, out previewCanvas))

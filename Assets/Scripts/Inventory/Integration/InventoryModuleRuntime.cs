@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using Game.Items;
 using Game.Client.BattleSync;
 using Game.Client.BattleSync.Protocol;
@@ -29,7 +30,6 @@ namespace Game.Inventory
 
         [Header("Input")]
         [SerializeField] private bool enableKeyboardToggle = true;
-        [SerializeField] private KeyCode toggleKey = KeyCode.B;
 
         private InventoryV2Session v2Session;
         private QuickbarSession quickbarSession;
@@ -76,7 +76,7 @@ namespace Game.Inventory
 
             if (enableKeyboardToggle
                 && v2Session != null
-                && Input.GetKeyDown(toggleKey)
+                && GameKeyboardInput.WasPressed(GameInputAction.Inventory)
                 && !GameplayUiInputGuard.BlocksWindowShortcuts)
             {
                 Toggle();

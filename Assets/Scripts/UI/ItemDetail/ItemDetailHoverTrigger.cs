@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using System;
 using Game.Items;
 using UnityEngine;
@@ -72,7 +73,7 @@ namespace Game.UI.ItemDetail
             if (eventData == null)
                 return;
 
-            if (eventData.button == PointerEventData.InputButton.Left
+            if (GamePointerInput.MatchesUi(GameInputAction.ItemDetail, eventData)
                 && eventData.clickCount == 1)
                 ShowClickedDetail(eventData.position);
 

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 public sealed class RemotePlayerHealthBarPresenter : MonoBehaviour
 {
     [SerializeField] private Image fillImage;
-    [SerializeField] private Canvas worldCanvas;
+    [SerializeField] private Image backgroundImage;
 
     private CombatStateStore stateStore;
     private CombatEntityKey entityKey;
@@ -92,22 +92,23 @@ public sealed class RemotePlayerHealthBarPresenter : MonoBehaviour
 
     private void ResolveViewReferences()
     {
-        if (worldCanvas == null) worldCanvas = GetComponentInChildren<Canvas>(true);
-        if (fillImage != null) return;
-
-        Image[] images = GetComponentsInChildren<Image>(true);
-        for (int index = 0; index < images.Length; index++)
+        if (fillImage == null)
         {
-            if (images[index] != null && images[index].type == Image.Type.Filled)
+            foreach (Image image in GetComponentsInChildren<Image>(true))
             {
-                fillImage = images[index];
-                return;
+                if (image.type != Image.Type.Filled) continue;
+                fillImage = image;
+                break;
             }
         }
+
+        if (backgroundImage == null && fillImage != null && fillImage.transform.parent != null)
+            backgroundImage = fillImage.transform.parent.GetComponent<Image>();
     }
 
     private void SetVisible(bool visible)
     {
-        if (worldCanvas != null) worldCanvas.enabled = visible;
+        if (fillImage != null) fillImage.enabled = visible;
+        if (backgroundImage != null) backgroundImage.enabled = visible;
     }
 }

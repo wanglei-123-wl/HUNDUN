@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using System;
 using System.Globalization;
 using TMPro;
@@ -83,7 +84,7 @@ namespace Game.Alchemy.Presentation
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (GameKeyboardInput.TryConsumeBack())
                 Hide();
         }
 

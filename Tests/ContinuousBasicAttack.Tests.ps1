@@ -26,6 +26,7 @@ $methods = @(
     (Read-Block $input 'private void RecordBasicAttackRequest(')
     (Read-Block $input 'private bool CanRepeatBasicAttack(')
     (Read-Block $input 'private PlayerInputFrame CreateInputFrame(')
+    (Read-Block $input 'private PlayerInputKeys WithAutoForward(')
     (Read-Block $input 'private static bool HasDirectionalInput(')
     (Read-Block $input 'private static bool HasBothMouseButtons(')
     (Read-Block $input 'private bool IsMovingForBasicAttack(')
@@ -63,7 +64,9 @@ public static class GameplayUiInputGuard
 public sealed class ThirdPersonCameraFollow
 {
     public bool CharacterLookActive;
-    public float ReadMovementYaw() => 0;
+    public float MovementYaw;
+    public float mouseDragThreshold = 4f;
+    public float ReadMovementYaw() => MovementYaw;
 }
 public sealed class LocalPlayerCombatController
 {
@@ -93,6 +96,7 @@ public sealed class ContinuousAttackInputHarness
     private long repeatingAttackConnectionEpoch;
     private string repeatingAttackSceneSessionId;
     private bool pendingMouseLeftDown, pendingJumpPressed;
+    private bool autoForwardEnabled, attackAfterAutoForward;
     private long clientTick;
     private PlayerInputKeys rollDirection;
     private float rollCameraYaw;

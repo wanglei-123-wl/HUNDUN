@@ -18,6 +18,14 @@ if ($scene -notmatch
 }
 
 $stubs = @'
+public enum GameInputAction { PickUpLoot }
+public static class GamePointerInput
+{
+    public static bool ClickedInWorld(GameInputAction action) =>
+        UnityEngine.Input.GetMouseButtonDown(1) || UnityEngine.Input.GetMouseButtonDown(2);
+    public static bool PressedInWorld(GameInputAction action) => ClickedInWorld(action);
+    public static bool HeldInWorld(GameInputAction action) => false;
+}
 namespace UnityEngine
 {
     [System.AttributeUsage(System.AttributeTargets.Class)]

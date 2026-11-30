@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using System;
 using System.Globalization;
 using Game.Cultivation.Protocol;
@@ -185,7 +186,7 @@ namespace Game.Cultivation.Presentation
         public void OnBeginDrag(PointerEventData eventData)
         {
             if (eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragItem, eventData)
                 || materialIcon == null || materialIcon.sprite == null
                 || selectedIdentity == null
                 || !TryFindSelectedStack(inventory != null

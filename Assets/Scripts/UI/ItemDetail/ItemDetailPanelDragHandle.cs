@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -22,9 +23,9 @@ namespace Game.UI.ItemDetail
             if (eventData == null || panel == null || !panel.IsVisible)
                 return;
 
-            if (eventData.button == PointerEventData.InputButton.Right)
+            if (GamePointerInput.MatchesUi(GameInputAction.CloseItemDetail, eventData))
                 panel.RequestClose();
-            else if (eventData.button == PointerEventData.InputButton.Left)
+            else if (GamePointerInput.MatchesUi(GameInputAction.InterfaceClick, eventData))
                 panel.transform.SetAsLastSibling();
         }
 
@@ -32,7 +33,7 @@ namespace Game.UI.ItemDetail
         {
             dragging = false;
             if (eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragWindow, eventData)
                 || panel == null || !panel.IsVisible
                 || !TryGetPointerPosition(eventData, out Vector2 pointer))
                 return;
@@ -45,7 +46,7 @@ namespace Game.UI.ItemDetail
         public void OnDrag(PointerEventData eventData)
         {
             if (!dragging || eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragWindow, eventData)
                 || panel == null || !panel.IsVisible
                 || !TryGetPointerPosition(eventData, out Vector2 pointer))
                 return;

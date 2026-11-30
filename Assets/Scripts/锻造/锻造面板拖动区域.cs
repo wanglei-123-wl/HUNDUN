@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -16,7 +17,7 @@ namespace Game.Forging.Presentation
         {
             dragging = false;
             if (eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragWindow, eventData)
                 || eventData.pointerPressRaycast.gameObject != gameObject
                 || panel == null || !panel.gameObject.activeInHierarchy
                 || !TryGetPointerPosition(eventData, out Vector2 pointer))
@@ -29,7 +30,7 @@ namespace Game.Forging.Presentation
         public void OnDrag(PointerEventData eventData)
         {
             if (!dragging || eventData == null
-                || eventData.button != PointerEventData.InputButton.Left
+                || !GamePointerInput.MatchesUi(GameInputAction.DragWindow, eventData)
                 || panel == null || !panel.gameObject.activeInHierarchy
                 || !TryGetPointerPosition(eventData, out Vector2 pointer))
                 return;

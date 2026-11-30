@@ -1,3 +1,4 @@
+using Game.InputSettings;
 using System;
 using System.Collections.Generic;
 using Game.Items;
@@ -48,7 +49,7 @@ namespace Game.UI.ItemDetail
 
         private void Update()
         {
-            if (openPanels.Count > 0 && Input.GetKeyDown(KeyCode.Escape))
+            if (openPanels.Count > 0 && GameKeyboardInput.TryConsumeBack())
                 HideAll();
         }
 
