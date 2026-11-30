@@ -2,7 +2,7 @@
 
 当前配套资源与代码装载方式见 [Stage3.md](Stage3.md)。第二阶段历史实现及验证见 [Stage2.md](Stage2.md)；其启动后直接装载 DLL 的方式已由第三阶段受控执行进程替代，以保留完整业务序列化数据。以下保留第一阶段的边界与检查存档。
 
-发布工具与旧版本自动清理规则见[第四阶段](Stage4.md)，默认配置见 [RetentionPolicy.json](RetentionPolicy.json)。第四阶段工具实现与本地隔离验收已完成，清理已接入新渠道发布工具；真实云端尚未部署，未触及旧渠道和游戏后端。下一阶段为实际窗口交接及联机玩法回归，正式基础客户端安装包尚未构建。
+资源服务器上的新热更渠道已初始化。日常发布使用 `Push-HotUpdateRelease.ps1` 和构建机上的专用 SSH 发布密钥。操作流程见[第四阶段](Stage4.md)，保留规则见 [RetentionPolicy.json](RetentionPolicy.json)。
 
 ## 第一阶段历史记录
 

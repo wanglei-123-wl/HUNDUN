@@ -2,6 +2,7 @@
 import ctypes
 import hashlib
 import json
+import os
 import shutil
 import struct
 import subprocess
@@ -13,7 +14,8 @@ artifact = Path(sys.argv[1])
 report = json.loads((artifact / 'build-report.json').read_text(encoding='utf-8-sig'))
 assert report['status'] == 'succeeded', 'A successful native Windows build is required'
 delivered = Path(report['outputDirectory'])
-assert delivered.parent == Path(r'F:\游戏项目')
+output_root = Path(os.environ.get('QIDAO_CLIENT_OUTPUT_ROOT', r'F:\游戏项目'))
+assert output_root.is_absolute() and delivered.parent == output_root, 'Unexpected client output directory'
 source = artifact / 'InstallerPayload'
 assert not source.exists(), 'Refusing to reuse an installer payload snapshot'
 source.mkdir()
@@ -86,7 +88,10 @@ output = artifact / 'Installer-final'
 output.mkdir(exist_ok=True)
 stamp = delivered.name.removeprefix('齐道客户端_')
 compiler = Path(r'C:\QiDaoBuild\Tools\InnoSetup\ISCC.exe')
+template = Path(__file__).resolve().with_name('QiDao.iss')
 script = artifact / 'QiDao.iss'
+shutil.copyfile(template, script)
+shutil.copyfile(template.with_name('ChineseSimplified.isl'), artifact / 'ChineseSimplified.isl')
 command = [str(compiler), '/Qp', '/DClientSource=' + str(source), '/DInstallerOutput=' + str(output), '/DGameIcon=' + str(icon), '/DBuildStamp=' + stamp, '/DAppVersionNumber=' + report['appVersion'], str(script)]
 completed = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 (artifact / 'installer-compile.log').write_bytes(completed.stdout)
@@ -104,7 +109,7 @@ assert hashlib.sha256(destination.read_bytes()).hexdigest() == expected == hashl
 result = dict(status='succeeded', installerPath=str(destination), bytes=destination.stat().st_size,
               sha256=expected, iconPath=str(icon), iconSizesCount=count,
               clientBuildReport=str(artifact / 'build-report.json'), compiler=str(compiler), appVersion=report['appVersion'], payloadDirectory=str(source),
-              appId='{D226AB43-70DE-446D-B94B-BE2F22C23584}', cacheDeletionRulesPresent=False,
+              appId='{D226AB43-70DE-446D-B94B-BE2F22C23584}', cacheDeletionRulesPresent=True, installerScriptSha256=hashlib.sha256(script.read_bytes()).hexdigest(),
               defaultDesktopShortcut=True, installerLanguage='Simplified Chinese', installationTested=False, gameLoginTested=False)
 (artifact / 'installer-report.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
 print(json.dumps(result, ensure_ascii=False))

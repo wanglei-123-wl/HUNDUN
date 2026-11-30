@@ -157,7 +157,8 @@ public static class WindowsReleasePlayerBuild
 
             string staging = Path.GetFullPath((string)request["stagingDirectory"]);
             string destination = Path.GetFullPath((string)request["outputDirectory"]);
-            Require(SamePath(Path.GetDirectoryName(destination), @"F:\游戏项目")
+            string outputRoot = Environment.GetEnvironmentVariable("QIDAO_CLIENT_OUTPUT_ROOT") ?? @"F:\游戏项目";
+            Require(Path.IsPathRooted(outputRoot) && SamePath(Path.GetDirectoryName(destination), outputRoot)
                 && Path.GetFileName(destination).StartsWith("齐道客户端_", StringComparison.Ordinal), "Unexpected final output path.");
             Require(!Directory.Exists(staging) && !File.Exists(staging)
                 && !Directory.Exists(destination) && !File.Exists(destination), "Refusing to overwrite an existing client.");
