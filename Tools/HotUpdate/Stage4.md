@@ -1,6 +1,6 @@
 # 第四阶段范围补充：发布工具与旧版本清理
 
-状态：第四阶段工具实现与本地隔离验收已完成。自动清理已接入新渠道发布成功后的流程，正式云端尚未部署这些工具，未切换线上版本，也未删除服务器文件。第三阶段验收产物及结果保持不变。
+2026-11-28 已初始化生产热更渠道，配置专用发布账号并验证 SSH 连接。基础客户端 0.1.4 候选对应的首个热更包已通过本地验签，等待首次推送。
 
 验收来源：[stage4-summary.json](../../Build/HotUpdateMigration/Stage4/stage4-summary.json)。发布工具测试通过 24 项，既有相关回归通过 12 组，原生客户端通过 18 个配套异常/恢复用例及 2 个完整游戏资源用例。实际 Windows PowerShell 构建命令、完整资源包暂存与缺少正式客户端凭证时禁止上线均已验证；受保护的 1830 个序列化资源文件未变化。Linux 特有权限/锁及真实云端 HTTP 配置尚未现场验证。
 
@@ -45,7 +45,7 @@
 
 ## 验收要求
 
-验收覆盖当前版本保护、回退顺序、刚下线但首次发布时间很早的版本、快速连续发布超过保留数量、共享资源引用、兼容渠道隔离、活动上传和中断恢复、未知目录保护、清理与发布竞争、磁盘不足、路径越界及符号链接、重复执行。正式云端部署和现场检查仍需按下面的流程进行。
+验收覆盖当前版本保护、回退顺序、刚下线但首次发布时间很早的版本、快速连续发布超过保留数量、共享资源引用、兼容渠道隔离、活动上传和中断恢复、未知目录保护、清理与发布竞争、磁盘不足、路径越界及符号链接、重复执行。
 
 ## 工具及调用入口
 
@@ -54,6 +54,8 @@
 | 命令 | 功能 |
 | --- | --- |
 | `Build-HotUpdateRelease.ps1` | 在专用隔离 Unity 工程同步源码并编译代码；按需重建资源；生成完整配套 Package。构建路径限制为 C:/QiDaoBuild 下的专用目录，禁止使用密钥目录。 |
+| `Install-HotUpdatePublisher.ps1` | 配置构建机专用 SSH 密钥、设置资源服务器的发布账号与下载路径。安装时使用管理员访问。 |
+| `Push-HotUpdateRelease.ps1` | 从构建机检查状态、验签、差量上传、正式发布，并比对公网签名指针。 |
 | `Initialize-HotUpdateServer.ps1` | 首次创建独立渠道的私有注册表和公共目录；服务器工具存入其完整哈希对应的目录，不覆盖正在运行的旧工具。`-UpdateToolsOnly` 只安装匹配工具版本，不重置信任配置和历史记录。 |
 | `Upload-HotUpdateRelease.ps1` | 校验签名和本地全部文件；服务器比对已有内容哈希后，仅传缺少的数据；支持再次执行。暂存成功不切换线上。 |
 | `Publish-HotUpdateRelease.ps1` | 检查正式配套基础客户端凭证、递增序号与完整目录；原子替换签名指针，通过 HTTP 逐个复核公开文件，再自动执行清理。公开验证失败时恢复旧指针与注册表。 |
@@ -79,19 +81,25 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "F:\游戏项目\HUNDUN\
 
 只改代码且类型数据库兼容时，省略 `-RebuildResources`，通过 `-ResourceBuildReport <之前已校验的资源报告路径>` 复用资源。兼容校验失败需重建资源，不能跳过检查。首次创建隔离工程可能需要较大的本地磁盘空间，脚本会先估算新增复制量。
 
-### 服务器一次性准备
+### 重建资源服务器
+
+构建机生成部署包后，通过云控制台上传到资源服务器的 `/root/qidao-hotupdate-publisher.tar`。部署包包含发布账号的 SSH 公钥、生产发布验签公钥、保留策略和工具。
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "F:\游戏项目\HUNDUN\Tools\HotUpdate\Initialize-HotUpdateServer.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'E:\UIgame\HUNDUN\Tools\HotUpdate\Install-HotUpdatePublisher.ps1' -PrepareOnly
 ```
 
-默认只创建 `/srv/hundun-hotupdate/windows-mono-v1`、对应的哈希工具目录及 `/srv/hundun-resources/client-hotupdate/windows-mono-v1`，不修改游戏后端。它不会擅自修改现有 HTTP 服务配置。需要确认公共地址确实服务该目录；如果现有服务是 nginx，可审查合并 `nginx-hotupdate.location.conf`，通过 nginx -t 后再自行安排 reload。当前尚未在真实云端安装或验证此配置。
+```bash
+d=$(mktemp -d /root/qidao-hotupdate-install.XXXXXXXX)
+tar -xf /root/qidao-hotupdate-publisher.tar -C "$d" && bash "$d/install-publisher.sh"
+```
 
-### 暂存与发布示例
+专用 SSH 凭证用于本渠道的状态查询、上传、发布和清理预演。服务器管理员负责安装新工具哈希版本。需要手动固定版本或执行清理时，服务器管理员以 `qidao-release` 的系统身份运行存储工具，确保发布账号继续拥有运行状态文件。
+
+### 日常推送
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "F:\游戏项目\HUNDUN\Tools\HotUpdate\Upload-HotUpdateRelease.ps1" -ReleaseDirectory "<Build-HotUpdateRelease 输出目录>"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "F:\游戏项目\HUNDUN\Tools\HotUpdate\Publish-HotUpdateRelease.ps1" -ReleaseId "<已暂存的发布ID>"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'E:\UIgame\HUNDUN\Tools\HotUpdate\Push-HotUpdateRelease.ps1' -ReleaseDirectory '<Build-HotUpdateRelease 输出目录>'
 ```
 
 只有 `Publish` 才切换新渠道。所有内容与旧 `/StandaloneWindows64` 渠道分开。事务记录支持中途退出后在下一次写操作恢复；只读查询与清理预演遇到未完成事务会报告或拒绝继续，不偷偷改线上状态。成功发布后的清理失败单独报告，不把已经成功的发布误报为已回退。

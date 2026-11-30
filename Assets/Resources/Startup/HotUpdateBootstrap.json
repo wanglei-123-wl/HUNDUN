@@ -1,6 +1,6 @@
 {
   "manifestUrl": "http://47.93.78.106:18761/client-hotupdate/windows-mono-v1/current.json",
-  "publicKeyXml": "<RSAKeyValue><Modulus>nznKLuK/hq1r8WiBj9UF5BFRoa6BACiBG6w7uk8hWkympRMmpRdcBN6N5iWS1P93KGyQ3FojsoKJ68yv/lAhvPKcwdesaU+t8qqiGFOT1D6vK93jrtCo6tTbIsjR43u1Uw1buzUpWsQdzxdnHdFszHCbTlflXRokUNoOrSJQm/4yMtTOXB2tZZMXFN3Q48ILD777F8cRJakBRoQRPOeyGBKJRWWTckMXchDCAuT14hNwGfwG0Kdzzxshect9asvJc5iDNbBlvJK4jk4K/VPnb7b1seqMAgoDOtl7tlBwPzUN99VlUhtkbiq18f8Y0preUn4Ghtj6pjhojJ91CMu/PQ==</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>",
+  "publicKeyXml": "<RSAKeyValue><Modulus>xlAbA3SBuSZ8gUZGJ884yFCC3ZyUIedtIcVaPaD+KucmAZKKk0vqRKvvI5tubcBJ1m+ChVELnI0r3URYRifeM3C0sVz4xNgKBYWqkX2036opVW6pZDVrQ3g7+kgExxTn2dr6UQyjRo+3j3gYzZ/LqwfxhwK0ZFZtqtJKLJYXpFl2e2H+VO5hiOi1DO82G96VOMarNuY8mk/RlDYZrCXqZuGbZVQgdK3ULC17frS/4b4XvljdtpNItx7/qWhnjmlJHKqEDzeVAvlExro3H6boZRV/A9YDqs6zt4Uins3IXp9hB93u1i+XUOZb2wfjYFXLXPBrGPFD59tPWTV3eiC6w/y/KqkDodU/zSFj4ifb4QtS4ll3AEjg8J5Pq6tC9nxPmxPcy4KD1S8b2kjNRTzpAfl68ISj398zZQlsGI/4p/GgJlOSPWF3+mG9UzPz2Tocrd/3t4hBeTfyeSVlFH0eX6yVspi4AlVqJB66eX5JVFiMMvf3ftbA88GhrK0LpPbN</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>",
   "bootstrapApiVersion": 1,
   "unityVersion": "2022.3.62f1",
   "maxCodeBytes": 67108864,
