@@ -150,6 +150,13 @@ namespace Game.InputSettings
                     loaded.Add(address, entry.binding);
                 }
 
+                var inspectionSlot = (GameInputAction.MonsterInspection, 0);
+                InputActionDefinition inspection = InputActionCatalog.Get(GameInputAction.MonsterInspection);
+                // Leave the new shortcut unbound if an existing custom binding already uses R.
+                if (!loaded.ContainsKey(inspectionSlot) && loaded.Any(entry => Conflicts(
+                    inspection, inspection.Defaults[0], InputActionCatalog.Get(entry.Key.Action), entry.Value)))
+                    loaded.Add(inspectionSlot, default);
+
                 if (!Validate(loaded, out string error))
                 {
                     var settingsShortcut = (GameInputAction.OpenSettings, 0);

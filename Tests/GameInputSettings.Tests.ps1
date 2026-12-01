@@ -19,7 +19,7 @@ namespace UnityEngine
 {
     public enum KeyCode
     {
-        None, W, A, S, D, Q, E, B, C, X, Z, V, R, H, I, K,
+        None, W, A, S, D, Q, E, B, C, X, Z, V, R, H, I, K, G,
         Return, KeypadEnter, Space, Escape, Home, F10, Tab, P,
         UpArrow, DownArrow, LeftArrow, RightArrow,
         LeftShift, RightShift, LeftControl, RightControl, LeftAlt, RightAlt,
@@ -171,9 +171,12 @@ namespace Game.InputSettings
                 "B must report Backpack as the conflicting action.");
             Check(!File.Exists(path) && settings.GetBinding(GameInputAction.Meditate, 0).key == KeyCode.Q,
                 "Rejecting a conflict must preserve both the active binding and disk.");
-            Check(settings.TrySetBinding(GameInputAction.Meditate, 0, InputBinding.ForKey(KeyCode.R), out error), error);
-            Check(new GameInputSettings(path).GetBinding(GameInputAction.Meditate, 0).DisplayName == "R",
-                "Changing Q to R must persist with the new label.");
+            Check(settings.GetBinding(GameInputAction.MonsterInspection, 0).key == KeyCode.R
+                && !settings.TrySetBinding(GameInputAction.Meditate, 0, InputBinding.ForKey(KeyCode.R), out error)
+                && error.Contains("怪物探查"), "The default R shortcut must report inspection conflicts.");
+            Check(settings.TrySetBinding(GameInputAction.Meditate, 0, InputBinding.ForKey(KeyCode.G), out error), error);
+            Check(new GameInputSettings(path).GetBinding(GameInputAction.Meditate, 0).DisplayName == "G",
+                "Changing Q to G must persist with the new label.");
 
             Check(settings.TrySetBinding(GameInputAction.MoveForward, 0, InputBinding.ForKey(KeyCode.I), out error), error);
             Check(settings.GetBinding(GameInputAction.RollForward, 0).key == KeyCode.I,
@@ -211,13 +214,19 @@ namespace Game.InputSettings
             File.WriteAllText(legacyPath, JsonUtility.ToJson(new
             {
                 version = 1,
-                bindings = new[] { new { action = "Inventory", slot = 0, binding = InputBinding.ForKey(KeyCode.P) } }
+                bindings = new[]
+                {
+                    new { action = "Inventory", slot = 0, binding = InputBinding.ForKey(KeyCode.P) },
+                    new { action = "Meditate", slot = 0, binding = InputBinding.ForKey(KeyCode.R) }
+                }
             }, true));
             var legacy = new GameInputSettings(legacyPath);
             Check(legacy.LoadWarning == null
                 && legacy.GetBinding(GameInputAction.Inventory, 0).key == KeyCode.P
-                && legacy.GetBinding(GameInputAction.OpenSettings, 0).key == KeyCode.F10,
-                "A previously customized P binding must survive the default shortcut change.");
+                && legacy.GetBinding(GameInputAction.OpenSettings, 0).key == KeyCode.F10
+                && legacy.GetBinding(GameInputAction.Meditate, 0).key == KeyCode.R
+                && !legacy.GetBinding(GameInputAction.MonsterInspection, 0).IsBound,
+                "Previously customized P and R bindings must survive new shortcut defaults.");
 
             File.WriteAllText(path, "{invalid json");
             var recovered = new GameInputSettings(path);
@@ -228,7 +237,7 @@ namespace Game.InputSettings
             Check(new GameInputSettings(path).LoadWarning == null, "Restore Defaults must write a readable configuration.");
 
             var unavailable = new GameInputSettings(Path.Combine(path, "invalid-settings-path.json"));
-            Check(!unavailable.TrySetBinding(GameInputAction.Meditate, 0, InputBinding.ForKey(KeyCode.R), out error)
+            Check(!unavailable.TrySetBinding(GameInputAction.Meditate, 0, InputBinding.ForKey(KeyCode.G), out error)
                 && unavailable.GetBinding(GameInputAction.Meditate, 0).key == KeyCode.Q,
                 "A failed write must leave the active settings intact.");
 
@@ -253,17 +262,23 @@ namespace Game.InputSettings
             GameKeyboardInput.SetSettingsOpen(false);
             Input.Frame(release: KeyCode.P);
 
+            Input.Frame(press: KeyCode.R);
+            Check(GameKeyboardInput.WasPressed(GameInputAction.MonsterInspection), "R must trigger monster inspection.");
+            Input.Frame();
+            Check(!GameKeyboardInput.WasPressed(GameInputAction.MonsterInspection), "Holding R must avoid repeated toggles.");
+            Input.Frame(release: KeyCode.R);
+
             Input.Frame(press: KeyCode.Q);
             Check(GameKeyboardInput.WasPressed(GameInputAction.Meditate), "Default Q must trigger meditation.");
-            Check(settings.TrySetBinding(GameInputAction.Meditate, 0, InputBinding.ForKey(KeyCode.R), out string error), error);
+            Check(settings.TrySetBinding(GameInputAction.Meditate, 0, InputBinding.ForKey(KeyCode.G), out string error), error);
             Input.Frame(press: KeyCode.Q, release: KeyCode.Q);
             Check(!GameKeyboardInput.WasPressed(GameInputAction.Meditate), "The old key must stop triggering the action.");
-            Input.Frame(press: KeyCode.R);
+            Input.Frame(press: KeyCode.G);
             Check(GameKeyboardInput.WasPressed(GameInputAction.Meditate), "The edited setting must apply immediately.");
 
             GameKeyboardInput.SetSettingsOpen(true);
             GameKeyboardInput.CapturingBinding = true;
-            Input.Frame(press: KeyCode.B, release: KeyCode.R);
+            Input.Frame(press: KeyCode.B, release: KeyCode.G);
             KeyCode modifier = KeyCode.None;
             Check(GameKeyboardInput.OwnsWorldKeyboard && !GameKeyboardInput.WasPressed(GameInputAction.Inventory)
                 && GameKeyboardInput.TryReadCandidate(ref modifier, out InputBinding candidate) && candidate.key == KeyCode.B,

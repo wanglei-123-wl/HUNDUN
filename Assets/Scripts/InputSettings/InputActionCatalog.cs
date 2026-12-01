@@ -18,7 +18,8 @@ namespace Game.InputSettings
         ItemDetail, DragItem, UseBagItem, EquipBagItem, UnequipWornItem, DragScrollBag,
         RemoveMaterial, CloseItemDetail, UseQuickbar, ScrollInterfaceUp, ScrollInterfaceDown,
         MapCameraPanUp, MapCameraPanLeft, MapCameraPanDown, MapCameraPanRight,
-        MapCameraFast, MapCameraReset, MapCameraOrbit, MapCameraZoomIn, MapCameraZoomOut
+        MapCameraFast, MapCameraReset, MapCameraOrbit, MapCameraZoomIn, MapCameraZoomOut,
+        MonsterInspection
     }
 
     public enum InputGesture
@@ -125,6 +126,7 @@ namespace Game.InputSettings
             Shortcut(GameInputAction.Alchemy, "炼丹", KeyCode.X),
             Shortcut(GameInputAction.Forging, "锻造", KeyCode.Z),
             Shortcut(GameInputAction.Market, "玩家市场", KeyCode.V),
+            Shortcut(GameInputAction.MonsterInspection, "怪物探查", KeyCode.R),
             Define(GameInputAction.BackOrMenu, Interface, "返回或系统菜单",
                 InputContext.Shortcut | InputContext.MenuNavigation, InputGesture.Press, KeyCode.Escape),
             Shortcut(GameInputAction.OpenSettings, "打开设置", KeyCode.P),
