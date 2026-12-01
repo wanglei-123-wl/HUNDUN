@@ -11042,7 +11042,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u602A\u7269\u540D\u79F0"
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e73af7cefd86226449d7c1ddcb0273e6, type: 2}
   m_sharedMaterial: {fileID: -5878913015649278362, guid: e73af7cefd86226449d7c1ddcb0273e6, type: 2}
@@ -16123,7 +16123,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 100%
+  m_text: --
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e73af7cefd86226449d7c1ddcb0273e6, type: 2}
   m_sharedMaterial: {fileID: -5878913015649278362, guid: e73af7cefd86226449d7c1ddcb0273e6, type: 2}
@@ -18127,6 +18127,7 @@ MonoBehaviour:
   session: {fileID: 2108349142}
   currentRealmText: {fileID: 426218465}
   nextRealmText: {fileID: 944717356}
+  breakthroughRateText: {fileID: 772935434}
 --- !u!1 &935523830
 GameObject:
   m_ObjectHideFlags: 0

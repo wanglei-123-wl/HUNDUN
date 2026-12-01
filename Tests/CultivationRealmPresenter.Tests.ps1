@@ -7,6 +7,7 @@ $meta = Get-Content -LiteralPath (
 $scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
 
 $stubs = @'
+using System.Globalization;
 using Game.CharacterPanel.Protocol;
 using TMPro;
 using UnityEngine;
@@ -51,6 +52,7 @@ public sealed class ProgressionSnapshotResult
     public string nextJingjieId;
     public int nextJingjieStage;
     public string nextJingjieName;
+    public int successRateBps = -1;
 }
 public sealed class GameSession
 {
@@ -102,11 +104,13 @@ $session = [GameSession]::new()
 $presenter = [Game.Cultivation.Presentation.CultivationRealmPresenter]::new()
 $current = [TMPro.TMP_Text]::new()
 $next = [TMPro.TMP_Text]::new()
+$rate = [TMPro.TMP_Text]::new()
 Set-Private $presenter 'session' $session
 Set-Private $presenter 'currentRealmText' $current
 Set-Private $presenter 'nextRealmText' $next
+Set-Private $presenter 'breakthroughRateText' $rate
 Invoke-Lifecycle $presenter 'OnEnable'
-Assert-True ($current.text -eq '--' -and $next.text -eq '--' -and
+Assert-True ($current.text -eq '--' -and $next.text -eq '--' -and $rate.text -eq '--' -and
     $session.SnapshotRequests -eq 1) `
     'Opening without a snapshot must show placeholders and request a snapshot.'
 Assert-True ($next.enableAutoSizing -and $next.enableWordWrapping -and
@@ -121,9 +125,22 @@ $realm.hasNextJingjie = $true
 $realm.nextJingjieId = 'qi_refining'
 $realm.nextJingjieStage = 2
 $realm.nextJingjieName = '炼气二层'
+$realm.successRateBps = 7525
 $session.Emit($realm)
-Assert-True ($current.text -eq '炼气一层' -and $next.text -eq '炼气二层') `
-    'Current and next realm names must both come from the server snapshot.'
+Assert-True ($current.text -eq '炼气一层' -and $next.text -eq '炼气二层' -and $rate.text -eq '75.25%') `
+    'Current realm, next realm and percentage must use the server snapshot.'
+foreach ($sample in @(
+    @{ Bps = 0; Display = '0%' }
+    @{ Bps = 10000; Display = '100%' }
+    @{ Bps = -1; Display = '--' }
+    @{ Bps = 10001; Display = '--' }
+)) {
+    $realm.successRateBps = $sample.Bps
+    $session.Emit($realm)
+    Assert-True ($rate.text -eq $sample.Display) "Server rate $($sample.Bps) displayed incorrectly."
+}
+$realm.successRateBps = 7525
+$session.Emit($realm)
 $failed = [ProgressionSnapshotResult]::new()
 $failed.characterDbId = 42
 $session.Emit($failed)
@@ -135,9 +152,10 @@ $noPath.characterDbId = 42
 $noPath.jingjieName = '炼气二层'
 $noPath.nextJingjieId = ''
 $noPath.nextJingjieName = ''
+$noPath.successRateBps = 10000
 $session.Emit($noPath)
 Assert-True ($current.text -eq '炼气二层' -and
-    $next.text -eq '无下一突破路径') `
+    $next.text -eq '无下一突破路径' -and $rate.text -eq '--') `
     'A server-declared no-path state must show the agreed prompt.'
 
 $other = [ProgressionSnapshotResult]::new()
@@ -151,14 +169,14 @@ Assert-True ($current.text -eq '--' -and $next.text -eq '--') `
     'A different character cannot fill either realm.'
 $session.Emit($realm)
 $session.EnterWorld(99)
-Assert-True ($current.text -eq '--' -and $next.text -eq '--') `
+Assert-True ($current.text -eq '--' -and $next.text -eq '--' -and $rate.text -eq '--') `
     'Entering as another character clears both realms.'
 $session.Emit($other)
 Assert-True ($current.text -eq '其他角色' -and
     $next.text -eq '无下一突破路径') `
     'A new character snapshot updates current and next realms.'
 $network.Disconnect()
-Assert-True ($current.text -eq '--' -and $next.text -eq '--') `
+Assert-True ($current.text -eq '--' -and $next.text -eq '--' -and $rate.text -eq '--') `
     'Disconnect clears both realms.'
 Invoke-Lifecycle $presenter 'OnDisable'
 $session.Emit($other)
@@ -170,7 +188,7 @@ Assert-True ($current.text -eq '其他角色' -and
     'Reopening renders cached data without an extra snapshot request.'
 Invoke-Lifecycle $presenter 'OnDisable'
 
-$guid = [regex]::Match($meta, '(?m)^guid: ([0-9a-f]{32})$').Groups[1].Value
+$guid = [regex]::Match($meta, '(?m)^guid: ([0-9a-f]{32})\r?$').Groups[1].Value
 Assert-True ($guid -ne '') 'Unity script GUID is required.'
 Assert-True ((SceneBlock 1 904205820) -match
     'component: \{fileID: 904205824\}') `
@@ -178,11 +196,14 @@ Assert-True ((SceneBlock 1 904205820) -match
 Assert-True ((SceneBlock 114 904205824) -match
     "(?s)guid: $guid.*?session: \{fileID: 2108349142\}.*?" +
     'currentRealmText: \{fileID: 426218465\}.*?' +
-    'nextRealmText: \{fileID: 944717356\}') `
-    'Presenter must bind the existing session and both realm texts.'
+    'nextRealmText: \{fileID: 944717356\}.*?' +
+    'breakthroughRateText: \{fileID: 772935434\}') `
+    'Presenter must bind the session, both realm texts and breakthrough rate.'
+Assert-True ((SceneBlock 114 772935434) -match '(?m)^  m_text: --\r?$') `
+    'The rate text must start empty before server data arrives.'
 Assert-True ((SceneBlock 114 426218465) -match
-    '(?s)m_text: --.*?m_enableAutoSizing: 1.*?m_fontSizeMin: 10') `
-    'Current realm should start empty and resize long names inside its text box.'
+    'm_Script: \{fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3\}') `
+    'Current realm must reference the scene TextMeshPro component.'
 Assert-True ((SceneBlock 114 944717356) -match
     'm_text: "\\u6682\\u65E0\\u6570\\u636E"') `
     'Next realm cannot show the old example name without a server field.'

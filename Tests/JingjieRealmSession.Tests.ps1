@@ -53,6 +53,15 @@ namespace UnityEngine {
         private static readonly JsonSerializerOptions Options = new() { IncludeFields = true };
         public static string ToJson(object value) => JsonSerializer.Serialize(value, value.GetType(), Options);
         public static T FromJson<T>(string json) => JsonSerializer.Deserialize<T>(json, Options);
+        public static void FromJsonOverwrite(string json, object target)
+        {
+            using var document = JsonDocument.Parse(json);
+            foreach (var field in target.GetType().GetFields())
+            {
+                if (!field.IsStatic && document.RootElement.TryGetProperty(field.Name, out var value))
+                    field.SetValue(target, JsonSerializer.Deserialize(value.GetRawText(), field.FieldType, Options));
+            }
+        }
     }
 }
 public sealed class NetworkManager {
@@ -100,7 +109,7 @@ Add-Type -TypeDefinition $source -IgnoreWarnings | Out-Null
 function Assert-True($condition, [string]$message) {
     if (-not $condition) { throw $message }
 }
-function Snapshot([long]$sequence, [int]$stage, [int]$maxMp) {
+function Snapshot([long]$sequence, [int]$stage, [int]$maxMp, [int]$rate = 7525) {
     $result = [ProgressionSnapshotResult]::new()
     $result.success = $true
     $result.requestSequence = $sequence
@@ -112,6 +121,7 @@ function Snapshot([long]$sequence, [int]$stage, [int]$maxMp) {
     $result.nextJingjieId = 'qi'
     $result.nextJingjieStage = $stage + 1
     $result.nextJingjieName = "炼气 $($stage + 1) 层"
+    $result.successRateBps = $rate
     $result.currentMp = 160
     $result.maxMp = $maxMp
     $result.jingjieExp = 1000 - $stage * 40
@@ -165,17 +175,19 @@ Assert-True ($owner.LocalAttributeSnapshot.final.attack -eq 110 -and $owner.Pend
 
 $owner.RequestProgressionSnapshot()
 $owner.ReceiveProgression([UnityEngine.JsonUtility]::ToJson((Snapshot 1 1 200)))
+Assert-True ($owner.LocalProgressionSnapshot.successRateBps -eq 7525) 'The growth reply must store the server breakthrough rate.'
 [UnityEngine.Time]::unscaledTime = 1.1
 $owner.RequestProgressionSnapshot()
 $owner.ReconcileJingjieBreakthrough((Breakthrough 2 1000))
 $owner.Flush()
 Assert-True ($owner.PendingProgression -eq 2 -and $owner.LocalProgressionSnapshot.jingjieStage -eq 2) 'Keep one request in flight while applying successful cultivation immediately.'
+Assert-True ($owner.LocalProgressionSnapshot.successRateBps -eq [ProgressionSnapshotResult]::UnknownSuccessRateBps) 'A breakthrough must invalidate the previous path rate.'
 $owner.ReceiveProgression([UnityEngine.JsonUtility]::ToJson((Snapshot 2 1 200)))
 $owner.Flush()
 Assert-True ($owner.PendingProgression -eq 3 -and $owner.LocalProgressionSnapshot.jingjieStage -eq 2) 'Ignore superseded growth reply and refresh without the 1s interval.'
 $owner.ReceiveAttribute((Attributes 0 3 4 1001 120))
-$owner.ReceiveProgression([UnityEngine.JsonUtility]::ToJson((Snapshot 3 2 250)))
-Assert-True ($owner.LocalProgressionSnapshot.maxMp -eq 250) 'First breakthrough updates the mana cap.'
+$owner.ReceiveProgression([UnityEngine.JsonUtility]::ToJson((Snapshot 3 2 250 4321)))
+Assert-True ($owner.LocalProgressionSnapshot.maxMp -eq 250 -and $owner.LocalProgressionSnapshot.successRateBps -eq 4321) 'The new growth snapshot updates the mana cap and current path rate.'
 
 for ($stage = 3; $stage -le 6; $stage++) {
     [UnityEngine.Time]::unscaledTime += 0.02
@@ -230,6 +242,12 @@ Assert-True ($owner.LocalProgressionSnapshot.jingjieStage -eq 7) 'A failed reque
 $owner.Reset()
 Assert-True ($null -eq $owner.LocalAttributeSnapshot -and $null -eq $owner.LocalProgressionSnapshot -and
     $owner.PendingAttribute -eq 0 -and $owner.PendingProgression -eq 0) 'A new session clears caches and pending requests.'
+
+$legacy = [UnityEngine.JsonUtility]::ToJson((Snapshot 1 1 200)) | ConvertFrom-Json -AsHashtable
+$legacy.Remove('successRateBps') | Out-Null
+$owner.RequestProgressionSnapshot()
+$owner.ReceiveProgression(($legacy | ConvertTo-Json -Compress))
+Assert-True ($owner.LocalProgressionSnapshot.successRateBps -eq [ProgressionSnapshotResult]::UnknownSuccessRateBps) 'An omitted rate from an older server must remain unknown.'
 Write-Output 'PASS: breakthrough attributes, consecutive realm growth, mana ordering and repair.'
 
 $equipmentOwner = [GameSession]::new()

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Game.CharacterPanel.Protocol;
 using TMPro;
 using UnityEngine;
@@ -10,6 +11,7 @@ namespace Game.Cultivation.Presentation
         [SerializeField] private GameSession session;
         [SerializeField] private TMP_Text currentRealmText;
         [SerializeField] private TMP_Text nextRealmText;
+        [SerializeField] private TMP_Text breakthroughRateText;
 
         private NetworkManager network;
 
@@ -72,6 +74,8 @@ namespace Game.Cultivation.Presentation
                     currentRealmText.text = "--";
                 if (nextRealmText != null)
                     nextRealmText.text = "--";
+                if (breakthroughRateText != null)
+                    breakthroughRateText.text = "--";
                 return;
             }
 
@@ -86,6 +90,13 @@ namespace Game.Cultivation.Presentation
             if (nextRealmText != null)
                 nextRealmText.text = result.hasNextJingjie
                     ? result.nextJingjieName : "无下一突破路径";
+            if (breakthroughRateText != null)
+            {
+                int rate = result.successRateBps;
+                breakthroughRateText.text = result.hasNextJingjie && rate >= 0 && rate <= 10000
+                    ? (rate / 100m).ToString("0.##", CultureInfo.InvariantCulture) + "%"
+                    : "--";
+            }
         }
     }
 }

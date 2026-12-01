@@ -1589,6 +1589,7 @@ public partial class GameSession : MonoBehaviour
             LocalProgressionSnapshot.nextJingjieId = result.nextJingjieId;
             LocalProgressionSnapshot.nextJingjieStage = result.nextJingjieStage;
             LocalProgressionSnapshot.nextJingjieName = result.nextJingjieName;
+            LocalProgressionSnapshot.successRateBps = ProgressionSnapshotResult.UnknownSuccessRateBps;
             LocalProgressionSnapshot.jingjieExp = result.jingjieExp;
             LocalProgressionSnapshot.requiredJingjieExp = result.requiredJingjieExp;
             LocalProgressionSnapshot.totalJingjieExp = result.totalJingjieExp;
@@ -1732,11 +1733,12 @@ public partial class GameSession : MonoBehaviour
 
     private void HandleProgressionSnapshotResult(string json)
     {
-        ProgressionSnapshotResult result;
-        try { result = JsonUtility.FromJson<ProgressionSnapshotResult>(json); }
+        // Preserve the unknown rate when an older server omits the optional field.
+        var result = new ProgressionSnapshotResult();
+        try { JsonUtility.FromJsonOverwrite(json, result); }
         catch (System.Exception) { return; }
 
-        if (result == null || !sessionStarted || !gameSessionAccepted || returningToLogin
+        if (!sessionStarted || !gameSessionAccepted || returningToLogin
             || pendingProgressionSnapshotSequence == 0)
             return;
         if (result.requestSequence != pendingProgressionSnapshotSequence)

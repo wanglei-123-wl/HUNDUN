@@ -138,6 +138,8 @@ public sealed class ProgressionSnapshotRequest : NetMessageBase
 [Serializable]
 public sealed class ProgressionSnapshotResult : NetMessageBase
 {
+    public const int UnknownSuccessRateBps = -1;
+
     public long requestSequence;
     public bool success;
     public long characterDbId;
@@ -151,6 +153,7 @@ public sealed class ProgressionSnapshotResult : NetMessageBase
     public string nextJingjieId;
     public int nextJingjieStage;
     public string nextJingjieName;
+    public int successRateBps = UnknownSuccessRateBps;
     public long jingjieExp;
     public long requiredJingjieExp;
     public long totalJingjieExp;
