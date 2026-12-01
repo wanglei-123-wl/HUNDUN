@@ -34,6 +34,23 @@ namespace Game.Inventory.Presentation.V2
             return text.ToString();
         }
 
+        internal static string FormatEquipmentDetail(CultivationItemDefinitionDto item)
+        {
+            var text = new StringBuilder(Format(item));
+            if (!string.IsNullOrWhiteSpace(item.requiredJingjieId))
+            {
+                string realm = item.requiredJingjieId;
+                if (item.requiredJingjieStage > 0)
+                    realm += "（阶段 " + Number(item.requiredJingjieStage) + "）";
+                AppendLine(text, "最低境界", realm);
+            }
+            if (item.requiredAttack > 0)
+                AppendLine(text, "最低自身物理攻击", Number(item.requiredAttack));
+            if (item.requiredMagicAttack > 0)
+                AppendLine(text, "最低自身法术攻击", Number(item.requiredMagicAttack));
+            return text.ToString();
+        }
+
         private static void AppendAttribute(StringBuilder text, CultivationItemAttributeDto attribute)
         {
             if (attribute == null)

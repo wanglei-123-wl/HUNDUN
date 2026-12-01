@@ -26,6 +26,14 @@ namespace Game.UI.ItemDetail
             boundDetail = detail;
         }
 
+        internal void BindLiveDetail(ItemDetailData detail)
+        {
+            detailProvider = null;
+            boundDetail = detail;
+            if (hoverService != null)
+                hoverService.RefreshBoundDetail(this, detail);
+        }
+
         public void Bind(Func<ItemDetailData> provider)
         {
             if (hoverService != null)

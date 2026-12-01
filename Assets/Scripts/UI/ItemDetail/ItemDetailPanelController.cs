@@ -91,6 +91,25 @@ namespace Game.UI.ItemDetail
 #endif
         }
 
+        internal void RefreshDetail(ItemDetailData detail)
+        {
+            if (!IsVisible) return;
+            CurrentDetail = detail;
+            float descriptionPosition = descriptionScroll != null
+                ? descriptionScroll.verticalNormalizedPosition : 1f;
+            float detailPosition = detailScroll != null
+                ? detailScroll.verticalNormalizedPosition : 1f;
+            ApplyDetail(detail);
+            Canvas.ForceUpdateCanvases();
+            FitScrollContent(descriptionScroll, descriptionText);
+            FitScrollContent(detailScroll, detailText);
+            if (descriptionScroll != null)
+                descriptionScroll.verticalNormalizedPosition = Mathf.Clamp01(descriptionPosition);
+            if (detailScroll != null)
+                detailScroll.verticalNormalizedPosition = Mathf.Clamp01(detailPosition);
+            ClampToCanvas();
+        }
+
         public void Hide()
         {
             CurrentDetail = null;

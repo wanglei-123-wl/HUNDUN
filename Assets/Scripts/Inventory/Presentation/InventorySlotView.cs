@@ -165,10 +165,6 @@ namespace Game.Inventory
         public void BindV2(string identity, Sprite icon, int count,
             ItemDefinition definition, bool isPill = false)
         {
-            if (string.IsNullOrWhiteSpace(identity))
-                throw new ArgumentException("Bag identity is required.", nameof(identity));
-            Item = null;
-            V2Identity = identity;
             ItemDetailData detail = ItemDetailDataResolver.FromItem(definition);
             if (isPill && detail != null)
             {
@@ -176,7 +172,22 @@ namespace Game.Inventory
                 detail.CategoryLabel = ItemDetailCategoryResolver.GetLabel(
                     ItemDetailCategory.Pill);
             }
-            BindDetail(detail);
+            BindV2Detail(identity, icon, count, detail, refreshVisible: false);
+        }
+
+        internal void BindV2Equipment(string identity, ItemDetailData detail)
+        {
+            BindV2Detail(identity, detail.Icon, 1, detail, refreshVisible: true);
+        }
+
+        private void BindV2Detail(string identity, Sprite icon, int count,
+            ItemDetailData detail, bool refreshVisible)
+        {
+            if (string.IsNullOrWhiteSpace(identity))
+                throw new ArgumentException("Bag identity is required.", nameof(identity));
+            Item = null;
+            V2Identity = identity;
+            BindDetail(detail, refreshVisible);
             if (itemIcon != null)
             {
                 itemIcon.sprite = icon;
@@ -191,7 +202,7 @@ namespace Game.Inventory
             SetInteractable(true);
         }
 
-        private void BindDetail(ItemDetailData detail)
+        private void BindDetail(ItemDetailData detail, bool refreshVisible = false)
         {
             BoundDetail = detail;
             if (detailHoverTrigger == null)
@@ -199,6 +210,8 @@ namespace Game.Inventory
 
             if (detail == null || !detail.IsValid)
                 detailHoverTrigger.ClearBinding();
+            else if (refreshVisible)
+                detailHoverTrigger.BindLiveDetail(detail);
             else
                 detailHoverTrigger.Bind(detail);
         }

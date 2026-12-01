@@ -264,6 +264,11 @@ namespace Game.UI.ItemDetail
             IsVisible = true;
         }
 
+        internal void RefreshDetail(Game.Items.ItemDetailData detail)
+        {
+            CurrentDetail = detail;
+        }
+
         public void Hide()
         {
             CurrentDetail = null;
@@ -364,6 +369,13 @@ Assert-True ($windows.Count -eq 5 -and $panels.Count -eq 5 -and
 $manager.HideIfDetailChanged($triggers[5], $details[5])
 Assert-True ($windows.Count -eq 5) `
     'Rebinding the same item must keep its open panel.'
+$updated = [Game.Items.ItemDetailData]::new()
+$updated.Identity = $details[5].Identity
+$refresh = $manager.GetType().GetMethod('RefreshBoundDetail', $flags)
+$refresh.Invoke($manager, @($triggers[5], $updated)) | Out-Null
+Assert-True ($windows.Count -eq 5 -and $original.IsVisible -and
+    [object]::ReferenceEquals($original.CurrentDetail, $updated)) `
+    'An updated detail must replace the visible data without reopening the same panel.'
 $replacement = [Game.Items.ItemDetailData]::new()
 $replacement.Identity = 'item-replaced'
 $manager.HideIfDetailChanged($triggers[5], $replacement)

@@ -848,12 +848,14 @@ namespace Game.Inventory.Integration.V2
 
         public void Tick()
         {
+            var directory = CultivationSessionRuntime.Instance;
             CultivationItemCatalogResultDto currentCatalog =
-                CultivationSessionRuntime.Instance?.ItemCatalog;
+                directory?.IsItemCatalogReady == true ? directory.ItemCatalog : null;
             if (!ReferenceEquals(presentedItemCatalog, currentCatalog))
             {
                 presentedItemCatalog = currentCatalog;
                 presenter.RefreshCatalog();
+                equipmentPanel?.RefreshCatalog(snapshot);
             }
             if (pendingWorldDrop != null
                 && Time.unscaledTime - worldDropStartedAt >= RequestTimeoutSeconds)

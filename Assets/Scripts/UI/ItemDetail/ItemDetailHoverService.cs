@@ -136,6 +136,13 @@ namespace Game.UI.ItemDetail
                 HideIfDetailChanged(trigger, provider == null ? null : provider());
         }
 
+        internal void RefreshBoundDetail(ItemDetailHoverTrigger trigger, ItemDetailData detail)
+        {
+            HideIfDetailChanged(trigger, detail);
+            if (trigger != null && openPanels.TryGetValue(trigger, out var panel))
+                panel.RefreshDetail(detail);
+        }
+
         public void HideAll()
         {
             foreach (ItemDetailPanelController panel in openPanels.Values)

@@ -262,6 +262,7 @@ namespace Game.Cultivation.Runtime
         public bool HasPillEffects;
         public string SharedCooldownGroup;
         public bool IsSessionReady = true;
+        public bool IsItemCatalogReady => IsSessionReady && ItemCatalog != null;
         public bool IsConfigurationReady = true;
         public bool HasAcceptedSnapshot = true;
         public Game.Cultivation.Protocol.CultivationItemCatalogResultDto ItemCatalog =
@@ -485,6 +486,7 @@ namespace Game.Inventory.Presentation.V2
         public static InventoryEquipmentPanelView LastCreated;
         public Game.Inventory.Model.V2.InventoryOwnershipSnapshot LastRendered;
         public bool FailNextRender;
+        public void RefreshCatalog(Game.Inventory.Model.V2.InventoryOwnershipSnapshot snapshot) { }
         public bool Pending;
         public event System.Action<string, int> EquipRequested;
         public event System.Action<int, int, string> MoveRequested;
