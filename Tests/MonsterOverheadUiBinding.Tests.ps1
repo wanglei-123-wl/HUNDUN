@@ -34,7 +34,7 @@ foreach ($id in @('7416730709314917101', '3231133542401151988',
         '7310042028829253882', '5044018411097094545')) {
     if ($ids -notcontains $id) { throw "Shared Canvas is missing file ID $id." }
 }
-$guid = [regex]::Match($meta, '(?m)^guid: ([0-9a-f]+)$').Groups[1].Value
+$guid = [regex]::Match($meta, '(?m)^guid: ([0-9a-f]+)\r?$').Groups[1].Value
 if (-not $guid -or -not $prefab.Contains("guid: $guid")) {
     throw 'Shared Canvas does not reference the marker script.'
 }
@@ -46,7 +46,7 @@ foreach ($reference in @(
         throw "Shared Canvas has a missing or incorrect reference: $reference"
     }
 }
-$canvasGuid = [regex]::Match($canvasMeta, '(?m)^guid: ([0-9a-f]+)$').Groups[1].Value
+$canvasGuid = [regex]::Match($canvasMeta, '(?m)^guid: ([0-9a-f]+)\r?$').Groups[1].Value
 foreach ($monsterPrefab in @($dragon, $turtle)) {
     if (-not $monsterPrefab.Contains("m_SourcePrefab: {fileID: 100100000, guid: $canvasGuid")) {
         throw 'A monster prefab does not contain the marked shared Canvas.'
@@ -65,7 +65,7 @@ if (-not $prefab.Contains('m_text: "\u523A\u9F9F"') -or
 $catalog = Get-Content (Join-Path $root 'Assets/Data/Monsters/怪物总表.asset') -Raw
 $catalogGuid = [regex]::Match(
     (Get-Content (Join-Path $root 'Assets/Data/Monsters/怪物总表.asset.meta') -Raw),
-    '(?m)^guid: ([0-9a-f]+)$').Groups[1].Value
+    '(?m)^guid: ([0-9a-f]+)\r?$').Groups[1].Value
 if (-not $scene.Contains("monsterCatalog: {fileID: 11400000, guid: $catalogGuid, type: 2}")) {
     throw 'Scene monster manager no longer references the monster catalog.'
 }
@@ -75,7 +75,7 @@ foreach ($mapping in @(
     $asset = Get-Content (Join-Path $root "Assets/Data/Monsters/$($mapping.Id).asset") -Raw
     $assetGuid = [regex]::Match(
         (Get-Content (Join-Path $root "Assets/Data/Monsters/$($mapping.Id).asset.meta") -Raw),
-        '(?m)^guid: ([0-9a-f]+)$').Groups[1].Value
+        '(?m)^guid: ([0-9a-f]+)\r?$').Groups[1].Value
     if (-not $catalog.Contains("guid: $assetGuid, type: 2") -or
         -not $asset.Contains("id: $($mapping.Id)") -or
         -not $asset.Contains("guid: $($mapping.PrefabGuid), type: 3")) {
@@ -94,18 +94,34 @@ namespace UnityEngine
 {
     [AttributeUsage(AttributeTargets.Class)]
     public sealed class DisallowMultipleComponent : Attribute {}
+    [AttributeUsage(AttributeTargets.Class)]
+    public sealed class DefaultExecutionOrder : Attribute { public DefaultExecutionOrder(int order) {} }
     [AttributeUsage(AttributeTargets.Field)]
     public sealed class SerializeField : Attribute {}
+    public struct Vector3
+    {
+        public float x, y, z;
+        public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
+    }
+    public struct Vector2 { public float x, y; }
+    public sealed class Transform
+    {
+        public Vector3 position, localPosition;
+        public Vector3 localScale = new Vector3(1, 1, 1);
+    }
     public sealed class GameObject
     {
+        public Transform transform = new Transform();
         public bool activeSelf = true;
         public void SetActive(bool active) { activeSelf = active; }
     }
     public class MonoBehaviour
     {
         public GameObject gameObject = new GameObject();
+        public Transform transform => gameObject.transform;
         public object[] descendants = Array.Empty<object>();
         public MonsterNetworkView networkView;
+        protected static void Destroy(GameObject view) {}
         protected T GetComponent<T>() where T : class => networkView as T;
         protected T GetComponentInParent<T>() where T : class => null;
         protected T[] GetComponentsInChildren<T>(bool includeInactive) where T : class
@@ -146,6 +162,28 @@ public sealed class MonsterNetworkView
         OnHealthChanged?.Invoke(current, max);
     }
 }
+public sealed class MonsterNameplateLayer
+{
+    public static MonsterNameplateLayer Active;
+    public MonsterOverheadUiReferences Plate;
+    public int Created;
+    public bool InView = true;
+
+    public bool TryProject(Vector3 anchor, out Vector2 position)
+    {
+        position = new Vector2 { x = anchor.x, y = anchor.y };
+        return InView;
+    }
+
+    public MonsterOverheadUiReferences CreateNameplate(MonsterOverheadUiReferences source)
+    {
+        Created++;
+        Plate.FillImage.fillAmount = source.FillImage.fillAmount;
+        Plate.HealthText.text = source.HealthText.text;
+        Plate.MonsterNameText.text = source.MonsterNameText.text;
+        return Plate;
+    }
+}
 '@
 $markerSource = [regex]::Replace($marker, '(?m)^using .+;\r?\n', '')
 $presenterSource = [regex]::Replace($presenter, '(?m)^using .+;\r?\n', '')
@@ -156,10 +194,10 @@ function Set-Field($target, [string]$name, $value) {
         [System.Reflection.BindingFlags]'Instance,NonPublic')
     $field.SetValue($target, $value)
 }
-function Invoke-Lifecycle($target, [string]$name) {
+function Invoke-Lifecycle($target, [string]$name, [object[]]$arguments = @()) {
     $method = $target.GetType().GetMethod($name,
         [System.Reflection.BindingFlags]'Instance,NonPublic')
-    $method.Invoke($target, @()) | Out-Null
+    $method.Invoke($target, $arguments) | Out-Null
 }
 
 $ui = [MonsterOverheadUiReferences]::new()
@@ -182,11 +220,28 @@ if ($ui.gameObject.activeSelf -or -not $oldRoot.activeSelf) {
 }
 Invoke-Lifecycle $presenterInstance 'OnEnable'
 $presenterInstance.networkView.SetHealth(25, 100)
-if (-not $ui.gameObject.activeSelf -or $fill.fillAmount -ne 0.25 -or
+if ($ui.gameObject.activeSelf -or $fill.fillAmount -ne 0.25 -or
     $health.text -ne '25 / 100' -or $name.text -ne 'local name') {
-    throw 'Health updates must use the discovered controls without overwriting the name.'
+    throw 'Unselected monsters must keep updated health and name bindings while hidden.'
 }
+
+$overheadTransform = $ui.gameObject.transform
+$baseScale = [UnityEngine.Vector3]::new(2, 3, 4)
+$overheadTransform.localScale = $baseScale
+Invoke-Lifecycle $presenterInstance 'SetSelected' @($true)
+Invoke-Lifecycle $presenterInstance 'SetSelected' @($true)
+if (-not $ui.gameObject.activeSelf -or -not $overheadTransform.localScale.Equals($baseScale)) {
+    throw 'Selection must show the world overhead at its authored scale.'
+}
+Invoke-Lifecycle $presenterInstance 'SetSelected' @($false)
+if ($ui.gameObject.activeSelf -or -not $overheadTransform.localScale.Equals($baseScale)) {
+    throw 'Deselecting must immediately hide the world overhead at its authored scale.'
+}
+Invoke-Lifecycle $presenterInstance 'SetSelected' @($true)
 Invoke-Lifecycle $presenterInstance 'OnDisable'
+if ($ui.gameObject.activeSelf -or -not $overheadTransform.localScale.Equals($baseScale)) {
+    throw 'Disabling the presenter must hide the world overhead at its authored scale.'
+}
 
 $replacement = [MonsterOverheadUiReferences]::new()
 $replacementFill = [UnityEngine.UI.Image]::new()
@@ -198,11 +253,57 @@ Set-Field $replacement 'healthText' $replacementHealth
 Set-Field $replacement 'monsterNameText' $replacementName
 $presenterInstance.descendants = @($replacement)
 Invoke-Lifecycle $presenterInstance 'OnEnable'
-if (-not $replacement.gameObject.activeSelf -or $replacementFill.fillAmount -ne 0.25 -or
+if ($replacement.gameObject.activeSelf -or $replacementFill.fillAmount -ne 0.25 -or
     $replacementHealth.text -ne '25 / 100' -or $replacementName.text -ne 'replacement name') {
-    throw 'Reattached Canvas must bind and render current health without manual field assignment.'
+    throw 'Reattached Canvas must bind current health and remain hidden until selection.'
 }
+
+$screen = [MonsterOverheadUiReferences]::new()
+$screen.Root.SetActive($false)
+$screen.transform.localScale = $baseScale
+Set-Field $screen 'fillImage' ([UnityEngine.UI.Image]::new())
+Set-Field $screen 'healthText' ([TMPro.TMP_Text]::new())
+Set-Field $screen 'monsterNameText' ([TMPro.TMP_Text]::new())
+$layer = [MonsterNameplateLayer]::new()
+$layer.Plate = $screen
+[MonsterNameplateLayer]::Active = $layer
+Invoke-Lifecycle $presenterInstance 'LateUpdate'
+if ($layer.Created -ne 0 -or $replacement.Root.activeSelf) {
+    throw 'An unselected monster must not create a screen nameplate or show the world fallback.'
+}
+Invoke-Lifecycle $presenterInstance 'SetSelected' @($true)
+Invoke-Lifecycle $presenterInstance 'LateUpdate'
+if ($layer.Created -ne 1 -or -not $screen.Root.activeSelf -or $replacement.Root.activeSelf -or
+    -not $screen.transform.localScale.Equals($baseScale) -or $screen.MonsterNameText.text -ne 'replacement name' -or
+    $screen.HealthText.text -ne '25 / 100') {
+    throw 'Selection must show the screen nameplate with its name and current health at the configured scale.'
+}
+Invoke-Lifecycle $presenterInstance 'SetSelected' @($false)
+if ($screen.Root.activeSelf) {
+    throw 'Deselecting must immediately hide the screen nameplate.'
+}
+$presenterInstance.networkView.SetHealth(50, 100)
+Invoke-Lifecycle $presenterInstance 'LateUpdate'
+if ($screen.Root.activeSelf -or $replacement.Root.activeSelf) {
+    throw 'Health changes must not bring back an unselected nameplate.'
+}
+Invoke-Lifecycle $presenterInstance 'SetSelected' @($true)
+Invoke-Lifecycle $presenterInstance 'LateUpdate'
+if ($layer.Created -ne 1 -or -not $screen.Root.activeSelf -or $screen.HealthText.text -ne '50 / 100') {
+    throw 'Reselecting must show the current health.'
+}
+$layer.InView = $false
+Invoke-Lifecycle $presenterInstance 'LateUpdate'
+if ($screen.Root.activeSelf) {
+    throw 'The selected screen nameplate must still hide when its anchor is out of view.'
+}
+$layer.InView = $true
+Invoke-Lifecycle $presenterInstance 'LateUpdate'
 Invoke-Lifecycle $presenterInstance 'OnDisable'
+if ($screen.Root.activeSelf) {
+    throw 'Disabling must hide the screen nameplate.'
+}
+[MonsterNameplateLayer]::Active = $null
 
 $legacy = [MonsterHealthBarPresenter]::new()
 $legacyRoot = [UnityEngine.GameObject]::new()
@@ -215,9 +316,13 @@ Set-Field $legacy 'healthText' $legacyText
 Invoke-Lifecycle $legacy 'Awake'
 Invoke-Lifecycle $legacy 'OnEnable'
 $legacy.networkView.SetHealth(10, 20)
-if (-not $legacyRoot.activeSelf -or $legacyFill.fillAmount -ne 0.5 -or
+if ($legacyRoot.activeSelf -or $legacyFill.fillAmount -ne 0.5 -or
     $legacyText.text -ne '10 / 20') {
-    throw 'Unmarked legacy Canvas must retain its previous bindings.'
+    throw 'Unmarked legacy Canvas must retain its health bindings and start hidden.'
+}
+Invoke-Lifecycle $legacy 'SetSelected' @($true)
+if (-not $legacyRoot.activeSelf) {
+    throw 'Selection must show the unmarked legacy Canvas.'
 }
 Invoke-Lifecycle $legacy 'OnDisable'
 
@@ -237,4 +342,4 @@ if (-not ([UnityEngine.Debug]::Errors -match 'missing its fill')) {
     throw 'An incomplete marker must report missing UI references.'
 }
 
-Write-Output 'PASS: monster prefabs, catalog wiring, replacement auto-binding, legacy fallback, and invalid marker errors.'
+Write-Output 'PASS: monster prefabs, catalog wiring, selected-only world and screen nameplates, and legacy fallback.'

@@ -2570,7 +2570,7 @@ public partial class GameSession : MonoBehaviour
         Transform cameraFollowTarget = localCharacterVisualRoot == null
             ? localPlayerRoot.transform
             : localCharacterVisualRoot;
-        BindCameraFollow(cameraFollowTarget, localPlayerRoot.transform);
+        BindCameraFollow(cameraFollowTarget, localPlayerRoot.transform, currentVisual, boundAnimator);
         BindLocalGroundRing(cameraFollowTarget, localPlayerRoot.transform);
     }
 
@@ -2615,7 +2615,7 @@ public partial class GameSession : MonoBehaviour
         localGroundRing.SetGroundScene(SceneManager.GetActiveScene());
     }
 
-    private void BindCameraFollow(Transform followTarget, Transform rotationTarget)
+    private void BindCameraFollow(Transform followTarget, Transform rotationTarget, GameObject visual, Animator animator)
     {
         if (followTarget == null || rotationTarget == null)
         {
@@ -2626,6 +2626,7 @@ public partial class GameSession : MonoBehaviour
         if (cameraFollow != null)
         {
             cameraFollow.BindTargets(followTarget, rotationTarget);
+            cameraFollow.BindVisualModel(visual, animator);
         }
     }
 

@@ -74,7 +74,7 @@ public sealed class MonsterTargetingController : MonoBehaviour
     public void ClearTarget()
     {
         if (targetMonster != null)
-            targetMonster.SetSelectionRingVisible(false);
+            targetMonster.SetSelected(false);
         if (targetPlayer != null)
             targetPlayer.SetSelectionRingVisible(false);
 
@@ -143,7 +143,7 @@ public sealed class MonsterTargetingController : MonoBehaviour
         target.TargetTransform.TryGetComponent(out targetMonster);
         target.TargetTransform.TryGetComponent(out targetPlayer);
         if (targetMonster != null)
-            targetMonster.SetSelectionRingVisible(true);
+            targetMonster.SetSelected(true);
         if (targetPlayer != null)
             targetPlayer.SetSelectionRingVisible(true);
     }

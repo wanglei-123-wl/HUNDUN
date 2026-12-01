@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+[DefaultExecutionOrder(100)]
 [DisallowMultipleComponent]
 public sealed class MonsterHealthBarPresenter : MonoBehaviour
 {
@@ -12,6 +13,13 @@ public sealed class MonsterHealthBarPresenter : MonoBehaviour
     [SerializeField] private bool hideWhenDead;
 
     private bool subscribed;
+    private bool isSelected;
+    private bool hasVisibleHealth;
+    private MonsterOverheadUiReferences worldOverhead;
+    private MonsterOverheadUiReferences screenOverhead;
+    private MonsterNameplateLayer screenLayer;
+
+    private bool ShouldShowOverhead => isSelected && hasVisibleHealth;
 
     private void Awake()
     {
@@ -38,7 +46,64 @@ public sealed class MonsterHealthBarPresenter : MonoBehaviour
 
     private void OnDisable()
     {
+        SetSelected(false);
+        RemoveScreenNameplate();
+        screenLayer = null;
         Unsubscribe();
+    }
+
+    private void LateUpdate()
+    {
+        if (worldOverhead == null)
+            return;
+
+        MonsterNameplateLayer layer = MonsterNameplateLayer.Active;
+        if (screenLayer != layer)
+        {
+            RemoveScreenNameplate();
+            screenLayer = layer;
+        }
+
+        SetHealthBarVisible(ShouldShowOverhead && layer == null);
+        if (layer == null)
+            return;
+
+        if (!ShouldShowOverhead || !layer.TryProject(worldOverhead.transform.position, out Vector2 position))
+        {
+            SetScreenNameplateVisible(false);
+            return;
+        }
+
+        if (screenOverhead == null)
+            screenOverhead = layer.CreateNameplate(worldOverhead);
+
+        screenOverhead.transform.localPosition = new Vector3(position.x, position.y, 0f);
+        SetScreenNameplateVisible(true);
+    }
+
+    internal void SetSelected(bool selected)
+    {
+        isSelected = selected;
+        RefreshWorldVisibility();
+
+        if (!selected)
+            SetScreenNameplateVisible(false);
+    }
+
+    private void RemoveScreenNameplate()
+    {
+        if (screenOverhead != null)
+        {
+            screenOverhead.Root.SetActive(false);
+            Destroy(screenOverhead.Root);
+        }
+        screenOverhead = null;
+    }
+
+    private void SetScreenNameplateVisible(bool visible)
+    {
+        if (screenOverhead != null && screenOverhead.Root.activeSelf != visible)
+            screenOverhead.Root.SetActive(visible);
     }
 
     private void HandleHealthChanged(int currentHp, int maxHp)
@@ -48,21 +113,28 @@ public sealed class MonsterHealthBarPresenter : MonoBehaviour
             ? Mathf.Clamp(currentHp, 0, safeMaxHp)
             : 0;
 
+        float fill = safeMaxHp > 0 ? Mathf.Clamp01(safeCurrentHp / (float)safeMaxHp) : 0f;
+        string health = safeCurrentHp + " / " + safeMaxHp;
         if (fillImage != null)
-        {
-            fillImage.fillAmount = safeMaxHp > 0
-                ? Mathf.Clamp01(safeCurrentHp / (float)safeMaxHp)
-                : 0f;
-        }
-
+            fillImage.fillAmount = fill;
         if (healthText != null)
+            healthText.text = health;
+        if (screenOverhead != null)
         {
-            healthText.text = safeCurrentHp + " / " + safeMaxHp;
+            screenOverhead.FillImage.fillAmount = fill;
+            screenOverhead.HealthText.text = health;
         }
 
-        bool visible = safeMaxHp > 0
+        hasVisibleHealth = safeMaxHp > 0
             && (!hideWhenDead || safeCurrentHp > 0);
-        SetHealthBarVisible(visible);
+        RefreshWorldVisibility();
+        if (!ShouldShowOverhead)
+            SetScreenNameplateVisible(false);
+    }
+
+    private void RefreshWorldVisibility()
+    {
+        SetHealthBarVisible(ShouldShowOverhead && (worldOverhead == null || MonsterNameplateLayer.Active == null));
     }
 
     private bool ResolveReferences()
@@ -85,6 +157,7 @@ public sealed class MonsterHealthBarPresenter : MonoBehaviour
             return false;
         }
 
+        worldOverhead = null;
         if (uiReferences.Length == 1)
         {
             MonsterOverheadUiReferences ui = uiReferences[0];
@@ -94,6 +167,7 @@ public sealed class MonsterHealthBarPresenter : MonoBehaviour
                 return false;
             }
 
+            worldOverhead = ui;
             healthBarRoot = ui.Root;
             fillImage = ui.FillImage;
             healthText = ui.HealthText;

@@ -323,7 +323,14 @@ public sealed partial class LocalPlayerInputController
     {
         travelDirection = direction;
         if (direction != Vector3.zero)
+        {
+            // Preserve the rendered pose so LateUpdate can ease into the new heading.
+            LocalPlayerVisualSmoother steeringSmoother = cameraFollow?.CharacterLookActive == true
+                ? visualSmoother : null;
+            steeringSmoother?.BeginLogicStep();
             predictedMotor.SetHeading(facingYaw ?? Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg);
+            steeringSmoother?.EndLogicStep();
+        }
         predictedMotor.SetLocalMotion(direction * MovementSpeed, predictedMotor.Velocity.y, predictedMotor.IsGrounded);
     }
 

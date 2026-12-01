@@ -10,7 +10,6 @@ public class ThirdPersonCameraFollow : MonoBehaviour
     [Header("Position")]
     public Vector3 offset = new Vector3(0f, 0f, -5f);
     public float targetHeight = 1.6f;
-    public float followSmooth = 12f;
 
     [Header("Rotation")]
     public float mouseXSpeed = 3f;
@@ -30,7 +29,7 @@ public class ThirdPersonCameraFollow : MonoBehaviour
 
     [Header("Zoom")]
     public float minDistance = 0.6f;
-    public float maxDistance = 8f;
+    public float maxDistance = 20f;
     public float zoomSpeed = 2f;
     public float zoomSmooth = 12f;
 
@@ -46,6 +45,8 @@ public class ThirdPersonCameraFollow : MonoBehaviour
     private LocalPlayerCombatController combatController;
     private PredictedCharacterMotor movementMotor;
     private LocalPlayerInputController movementInput;
+    private GameObject framingModel;
+    private Vector3? localFramingCenter;
     private float movementYaw;
     private bool hasMovementYaw;
     private bool alignWithForwardMovement;
@@ -86,7 +87,7 @@ public class ThirdPersonCameraFollow : MonoBehaviour
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
 
         float initialDistance = Mathf.Max(0.01f, offset.magnitude);
-        offsetDirection = offset / initialDistance;
+        offsetDirection = offset == Vector3.zero ? Vector3.back : offset.normalized;
         desiredDistance = Mathf.Clamp(initialDistance, minDistance, maxDistance);
         currentDistance = desiredDistance;
 
@@ -224,11 +225,10 @@ public class ThirdPersonCameraFollow : MonoBehaviour
     private void LateUpdate()
     {
         Transform activeFollowTarget = GetFollowTarget();
-        Vector3 basePosition = transform.position - appliedShakeOffset;
         if (activeFollowTarget == null)
         {
             if (appliedShakeOffset != Vector3.zero)
-                transform.position = basePosition;
+                transform.position -= appliedShakeOffset;
             appliedShakeOffset = Vector3.zero;
             attackFacingYaw = null;
             attackAlignVelocity = 0f;
@@ -248,8 +248,6 @@ public class ThirdPersonCameraFollow : MonoBehaviour
         Vector3 velocity = movementMotor == null ? Vector3.zero : movementMotor.Velocity;
         bool moving = velocity.x * velocity.x + velocity.z * velocity.z > 0.0025f;
         bool manualOrbit = leftDragging || rightDragging;
-        Vector3 followPosition = activeFollowTarget.position;
-
         bool uiBlocked = GameplayUiInputGuard.BlocksCameraInput;
         UpdateFacingAlignment(activeRotationTarget, moving, manualOrbit, uiBlocked, automaticallyAvoidingObstacle);
         float scroll = ReadScrollInput();
@@ -260,18 +258,22 @@ public class ThirdPersonCameraFollow : MonoBehaviour
         float unobstructedDistance = Mathf.Lerp(currentDistance, desiredDistance, zoomWeight);
 
         Quaternion orbitRotation = Quaternion.Euler(pitch, yaw, 0f);
-        Vector3 lookPoint = followPosition + Vector3.up * targetHeight;
+        Vector3 lookPoint = framingModel != null && localFramingCenter.HasValue
+            ? framingModel.transform.TransformPoint(localFramingCenter.Value)
+            : activeFollowTarget.position + Vector3.up * targetHeight;
         Vector3 castDirection = orbitRotation * offsetDirection;
+        // Zooming in can leave the smoothed position farther out than the requested distance.
+        float probeDistance = Mathf.Max(desiredDistance, unobstructedDistance);
         float collisionDistance = FindCollisionDistance(
             lookPoint,
             castDirection,
-            desiredDistance,
+            probeDistance,
             activeFollowTarget,
             activeRotationTarget,
             collisionIgnoredTarget
         );
 
-        bool obstructed = collisionDistance < desiredDistance - 0.001f;
+        bool obstructed = collisionDistance < probeDistance - 0.001f;
         if (obstructed)
         {
             // 碰墙时立即拉近，避免平滑插值期间相机仍留在墙外。
@@ -286,23 +288,8 @@ public class ThirdPersonCameraFollow : MonoBehaviour
             );
         }
 
+        // Keep the position on the current orbit ray so fast turns stay centered on the same point.
         Vector3 targetPosition = lookPoint + castDirection * currentDistance;
-        if (!obstructed)
-        {
-            float followWeight = 1f - Mathf.Exp(-followSmooth * Time.unscaledDeltaTime);
-            targetPosition = Vector3.Lerp(basePosition, targetPosition, followWeight);
-            // A smoothed orbit must also keep its path clear while turning.
-            Vector3 followPath = targetPosition - lookPoint;
-            float followDistance = followPath.magnitude;
-            float clearDistance = FindCollisionDistance(lookPoint, followPath,
-                followDistance, activeFollowTarget, activeRotationTarget, collisionIgnoredTarget);
-            if (clearDistance < followDistance)
-            {
-                targetPosition = lookPoint + followPath * (clearDistance / followDistance);
-                currentDistance = Mathf.Min(currentDistance, clearDistance);
-                obstructed = true;
-            }
-        }
 
         appliedShakeOffset = Vector3.zero;
         if (!obstructed && shakeFrame == Time.frameCount && shakeOffset != Vector3.zero)
@@ -315,8 +302,12 @@ public class ThirdPersonCameraFollow : MonoBehaviour
                 appliedShakeOffset = shakeOffset;
         }
 
-        transform.position = targetPosition + appliedShakeOffset;
-        transform.rotation = orbitRotation;
+        Vector3 cameraPosition = targetPosition + appliedShakeOffset;
+        Vector3 viewDirection = lookPoint - cameraPosition;
+        Quaternion cameraRotation = viewDirection.sqrMagnitude > 0.000001f
+            ? Quaternion.LookRotation(viewDirection, orbitRotation * Vector3.up)
+            : orbitRotation;
+        transform.SetPositionAndRotation(cameraPosition, cameraRotation);
     }
 
     public void AddShakeOffset(Vector3 worldOffset)
@@ -352,6 +343,32 @@ public class ThirdPersonCameraFollow : MonoBehaviour
             attackFacingYaw = null;
             attackAlignVelocity = 0f;
         }
+    }
+
+    internal void BindVisualModel(GameObject visual, Animator animator)
+    {
+        if (framingModel == visual && localFramingCenter.HasValue) return;
+        framingModel = visual;
+        localFramingCenter = null;
+        if (visual == null) return;
+
+        // Capture a stable center in model space so bone animation does not shake the camera.
+        if (animator != null && animator.avatar != null && animator.avatar.isValid && animator.isHuman)
+        {
+            Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            if (hips != null)
+            {
+                localFramingCenter = visual.transform.InverseTransformPoint(hips.position);
+                return;
+            }
+        }
+
+        var meshes = PlayerMeshEffect.FindModelMeshes(visual);
+        if (meshes.Count == 0) return;
+        Bounds bounds = meshes[0].Renderer.bounds;
+        for (int i = 1; i < meshes.Count; i++)
+            bounds.Encapsulate(meshes[i].Renderer.bounds);
+        localFramingCenter = visual.transform.InverseTransformPoint(bounds.center);
     }
 
     private float FindCollisionDistance(

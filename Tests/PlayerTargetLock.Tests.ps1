@@ -139,9 +139,14 @@ public class MonsterNetworkView : MonoBehaviour
 {
     public string EntityId;
     public bool Alive = true;
+    public bool OverheadSelected;
     public bool IsTargetable => Alive && isActiveAndEnabled;
     public GameObject SelectionRing = new GameObject();
-    public void SetSelectionRingVisible(bool visible) { SelectionRing.SetActive(visible); }
+    public void SetSelected(bool selected)
+    {
+        SelectionRing.SetActive(selected);
+        OverheadSelected = selected;
+    }
 }
 public class ThirdPersonCameraFollow : MonoBehaviour { public void AlignWithAttackFacing(float yaw) { } }
 public class LootClickBridge : MonoBehaviour { public bool TryGetLootUnderPointer(out object loot) { loot = null; return false; } }
@@ -235,8 +240,21 @@ public static class PlayerTargetLockTests
         Click(input);
         Check(targeting.LockedTarget.EntityType == "monster" && !player.SelectionRing.activeSelf && monster.SelectionRing.activeSelf,
             "Switching from player to monster must hide the old ring and show the new ring.");
+        Check(monster.OverheadSelected, "The locked monster must receive the overhead selection state.");
+        var otherMonster = new MonsterNetworkView { EntityId = "monster_2" };
+        var otherBody = Body(otherMonster); PointAt(otherBody); Click(input);
+        Check(!monster.OverheadSelected && otherMonster.OverheadSelected,
+            "Switching monsters must clear the old overhead selection and select the new one.");
+        Click(input);
+        Check(!otherMonster.OverheadSelected && !targeting.LockedTarget.IsValid,
+            "Clicking the selected monster again must clear its overhead selection.");
+        PointAt(monsterBody); Click(input); monster.Alive = false; Update(targeting);
+        Check(!monster.OverheadSelected && !targeting.LockedTarget.IsValid,
+            "A monster becoming untargetable must clear its overhead selection.");
+        monster.Alive = true; Click(input);
         PointAt(body); Click(input);
-        Check(!monster.SelectionRing.activeSelf && player.SelectionRing.activeSelf, "Switching back to a player must clear the monster ring.");
+        Check(!monster.SelectionRing.activeSelf && !monster.OverheadSelected && player.SelectionRing.activeSelf,
+            "Switching back to a player must clear the monster ring and overhead selection.");
         Click(input);
         Check(!targeting.LockedTarget.IsValid && !player.SelectionRing.activeSelf, "Right clicking the same player again must cancel its lock.");
         Click(input); player.IsDead = true; Update(targeting);
@@ -271,4 +289,4 @@ $sources = (@($targeting, $selection, $harness) -join "`n") -replace '(?m)^using
 $sources = "using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using UnityEngine; using UnityEngine.EventSystems;`n" + $sources
 Add-Type -TypeDefinition $sources -IgnoreWarnings -WarningAction SilentlyContinue
 [PlayerTargetLockTests]::Run()
-Write-Output 'PASS: player right-click locking, cancellation, target switching, attack identity/facing, lifecycle invalidation and input guards.'
+Write-Output 'PASS: right-click locking, monster overhead selection, target switching, attack identity/facing, lifecycle invalidation and input guards.'

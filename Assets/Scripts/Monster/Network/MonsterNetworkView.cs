@@ -30,10 +30,12 @@ public class MonsterNetworkView : MonoBehaviour
         ResolveViewRoot();
     }
 
-    internal void SetSelectionRingVisible(bool visible)
+    internal void SetSelected(bool selected)
     {
         if (SelectionRing != null)
-            SelectionRing.SetActive(visible);
+            SelectionRing.SetActive(selected);
+        if (TryGetComponent(out MonsterHealthBarPresenter healthBar))
+            healthBar.SetSelected(selected);
     }
 
     public void Initialize(MonsterViewState initialState)

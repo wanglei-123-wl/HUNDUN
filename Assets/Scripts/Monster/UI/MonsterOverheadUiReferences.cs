@@ -15,4 +15,11 @@ public sealed class MonsterOverheadUiReferences : MonoBehaviour
     public TMP_Text MonsterNameText => monsterNameText;
     public bool HasRequiredReferences =>
         fillImage != null && healthText != null && monsterNameText != null;
+
+    internal void CopyReferencesFrom(MonsterOverheadUiReferences source)
+    {
+        fillImage = source.fillImage;
+        healthText = source.healthText;
+        monsterNameText = source.monsterNameText;
+    }
 }

@@ -23,7 +23,8 @@ if ($camera -match 'lockedOrbitYaw|UpdateLockedOrbit|ResolveViewRotation|trackMo
 $late = Read-Block $camera 'private void LateUpdate('
 if ($late -notmatch 'UpdateFacingAlignment\(activeRotationTarget, moving, manualOrbit, uiBlocked, automaticallyAvoidingObstacle\)' -or
     $late -notmatch 'movementInput\.IsAutomaticallyAvoidingObstacle' -or
-    $late -notmatch 'transform.rotation = orbitRotation;' -or
+    $late -notmatch 'orbitRotation = Quaternion\.Euler\(pitch, yaw, 0f\)' -or
+    $late -notmatch 'castDirection = orbitRotation \* offsetDirection' -or
     $late -match 'TryGetHorizontalYaw') {
     throw 'The rendered view must use the free orbit and the explicit facing alignment.'
 }
