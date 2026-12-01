@@ -285,6 +285,11 @@ public class MonsterSnapshotManager : MonoBehaviour, IMonsterBattleSyncModule, I
         return true;
     }
 
+    internal void RequestInspectionSnapshotRepair(string monsterInstanceId)
+    {
+        if (!string.IsNullOrEmpty(monsterInstanceId)) MonsterSnapshotRepairRequested?.Invoke(monsterInstanceId);
+    }
+
     public bool TryPlayAttack(string monsterInstanceId, long actionSequence, long eventId, long serverTick = 0)
     {
         if (string.IsNullOrEmpty(monsterInstanceId)
@@ -679,6 +684,7 @@ public class MonsterSnapshotManager : MonoBehaviour, IMonsterBattleSyncModule, I
                 return null;
         }
 
+        if (spawnGeneration.HasValue) entry.networkView.BindSpawnGeneration(spawnGeneration.Value);
         ApplyStoredCombatState(item.monsterInstanceId, entry, spawnGeneration);
         if (!created && !IsAttackState(item.state)
             && (interruptedArrival || !string.Equals(entry.lastAiState, item.state, StringComparison.OrdinalIgnoreCase)))

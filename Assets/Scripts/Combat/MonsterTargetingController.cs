@@ -20,6 +20,7 @@ public sealed class MonsterTargetingController : MonoBehaviour
         : default;
 
     public CombatTargetSelection LockedTarget => CurrentTarget;
+    internal long SelectionRevision { get; private set; }
 
     private void LateUpdate()
     {
@@ -73,6 +74,7 @@ public sealed class MonsterTargetingController : MonoBehaviour
 
     public void ClearTarget()
     {
+        if (currentTarget.EntityId != null) SelectionRevision++;
         if (targetMonster != null)
             targetMonster.SetSelected(false);
         if (targetPlayer != null)
@@ -135,11 +137,13 @@ public sealed class MonsterTargetingController : MonoBehaviour
     {
         if (!isActiveAndEnabled || !IsValidTarget(target)) return;
         if (currentTarget.TargetTransform == target.TargetTransform
-            && currentTarget.EntityId == target.EntityId && currentTarget.EntityType == target.EntityType)
+            && currentTarget.EntityId == target.EntityId && currentTarget.EntityType == target.EntityType
+            && currentTarget.SpawnGeneration == target.SpawnGeneration)
             return;
 
         ClearTarget();
         currentTarget = target;
+        SelectionRevision++;
         target.TargetTransform.TryGetComponent(out targetMonster);
         target.TargetTransform.TryGetComponent(out targetPlayer);
         if (targetMonster != null)
@@ -267,7 +271,9 @@ public sealed class MonsterTargetingController : MonoBehaviour
         if (!target.IsValid || !target.TargetTransform.gameObject.activeInHierarchy) return false;
         if (target.EntityType == "monster")
             return target.TargetTransform.TryGetComponent(out MonsterNetworkView monster)
-                && monster.IsTargetable && monster.EntityId == target.EntityId;
+                && monster.IsTargetable && monster.EntityId == target.EntityId
+                && (!target.SpawnGeneration.HasValue || (monster.HasAuthoritativeSpawnGeneration
+                    && monster.SpawnGeneration == target.SpawnGeneration.Value));
         if (target.EntityType == "player")
             return target.TargetTransform.TryGetComponent(out RemotePlayerSync player)
                 && player.isActiveAndEnabled && !player.IsDead && player.CharacterDbId > 0
@@ -298,7 +304,8 @@ public sealed class MonsterTargetingController : MonoBehaviour
             return false;
         }
 
-        target = new CombatTargetSelection("monster", monster.EntityId, monster.transform);
+        target = new CombatTargetSelection("monster", monster.EntityId, monster.transform,
+            monster.HasAuthoritativeSpawnGeneration ? monster.SpawnGeneration : (long?)null);
         return true;
     }
 }

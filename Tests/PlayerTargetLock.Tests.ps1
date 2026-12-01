@@ -4,7 +4,6 @@ $targeting = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Combat/Mo
 $selection = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Combat/CombatTargetSelection.cs') -Raw
 $combat = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Combat/LocalPlayerCombatController.cs') -Raw
 $input = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
-$inspection = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Monster/UI/MonsterInspectionPanelToggle.cs') -Raw
 
 function Read-Method([string] $source, [string] $signature) {
     $start = $source.IndexOf($signature)
@@ -138,6 +137,8 @@ public class RemotePlayerSync : MonoBehaviour
 }
 public class MonsterNetworkView : MonoBehaviour
 {
+    public bool HasAuthoritativeSpawnGeneration;
+    public long SpawnGeneration;
     public string EntityId;
     public bool Alive = true;
     public bool OverheadSelected;
@@ -230,13 +231,6 @@ public static class PlayerTargetLockTests
         Input.Down = Input.Right = true; Input.Up = false; input.Tick();
         Input.Down = Input.Right = false; Input.Up = true; input.Tick(); Input.Up = false;
     }
-    private static void PressInspection(MonsterInspectionPanelToggle inspection)
-    {
-        GameKeyboardInput.InspectionPressed = true;
-        typeof(MonsterInspectionPanelToggle).GetMethod("Update",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(inspection, null);
-        GameKeyboardInput.InspectionPressed = false;
-    }
     public static void Run()
     {
         MonoBehaviour.ResetObjects(); Camera.main = new Camera();
@@ -244,20 +238,11 @@ public static class PlayerTargetLockTests
         var combat = new LocalPlayerCombatController { targetingController = targeting };
         var input = new LocalPlayerInputController { combatController = combat };
         LocalPlayerProvider.Instance = new LocalPlayerProvider { PlayerTransform = combat.transform };
-        var inspection = new MonsterInspectionPanelToggle();
-        var panelContent = new GameObject { activeSelf = false };
-        panelContent.transform.parent = inspection.transform;
-        typeof(MonsterInspectionPanelToggle).GetField("panelContent",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(inspection, panelContent);
-        PressInspection(inspection);
-        Check(!panelContent.activeSelf, "Monster inspection must require a selected target.");
         var player = new RemotePlayerSync { CharacterDbId = 41 };
         player.transform.position = new Vector3(10, 0, 0); player.SelectionRing.SetActive(false);
         var body = Body(player); PointAt(body); Click(input);
         Check(targeting.LockedTarget.EntityType == "player" && targeting.LockedTarget.EntityId == "41" && player.SelectionRing.activeSelf,
             "Right click on a player's model collider must lock the root player and show its ring.");
-        PressInspection(inspection);
-        Check(!panelContent.activeSelf, "Selecting a player must keep the monster inspection panel hidden.");
         var monster = new MonsterNetworkView { EntityId = "monster_1" }; monster.SelectionRing.SetActive(false);
         var monsterBody = Body(monster); PointAt(monsterBody);
         Check(targeting.TryResolveCombatTarget(out var selected) && selected.EntityId == "41",
@@ -270,14 +255,7 @@ public static class PlayerTargetLockTests
         Check(targeting.LockedTarget.EntityType == "monster" && !player.SelectionRing.activeSelf && monster.SelectionRing.activeSelf,
             "Switching from player to monster must hide the old ring and show the new ring.");
         Check(monster.OverheadSelected, "The locked monster must receive the overhead selection state.");
-        GameplayUiInputGuard.BlocksWindowShortcuts = true;
-        PressInspection(inspection);
-        Check(!panelContent.activeSelf, "A blocked UI shortcut must leave the inspection panel hidden.");
-        GameplayUiInputGuard.BlocksWindowShortcuts = false;
-        PressInspection(inspection);
-        Check(panelContent.activeInHierarchy, "A selected monster must allow opening the inspection panel.");
-        PressInspection(inspection);
-        Check(!panelContent.activeSelf && monster.OverheadSelected, "Pressing again must close inspection without clearing selection.");
+        // Protocol-backed inspection is validated by MonsterInspectionSession and the Unity scene probe.
         var otherMonster = new MonsterNetworkView { EntityId = "monster_2" };
         var otherBody = Body(otherMonster); PointAt(otherBody); Click(input);
         Check(!monster.OverheadSelected && otherMonster.OverheadSelected,
@@ -322,8 +300,8 @@ public static class PlayerTargetLockTests
 }
 '@
 $harness = $harness.Replace('__COMBAT__', $combatMethods).Replace('__CLICK__', $clickMethod)
-$sources = (@($targeting, $selection, $inspection, $harness) -join "`n") -replace '(?m)^using [^;]+;\r?\n', ''
+$sources = (@($targeting, $selection, $harness) -join "`n") -replace '(?m)^using [^;]+;\r?\n', ''
 $sources = "using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using UnityEngine; using UnityEngine.EventSystems;`n" + $sources
 Add-Type -TypeDefinition $sources -IgnoreWarnings -WarningAction SilentlyContinue
 [PlayerTargetLockTests]::Run()
-Write-Output 'PASS: right-click locking, monster overhead selection, inspection shortcut, target switching, attack identity/facing, lifecycle invalidation and input guards.'
+Write-Output 'PASS: right-click locking, monster overhead selection, target switching, attack identity/facing, lifecycle invalidation and input guards.'

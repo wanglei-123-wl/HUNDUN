@@ -148,6 +148,7 @@ __PLAYER__
     }
     public sealed class MonsterNetworkView
     {
+        public void BindSpawnGeneration(long generation) { }
         public int Animations;
         public int MovementStops;
         public int CurrentHp = 100;

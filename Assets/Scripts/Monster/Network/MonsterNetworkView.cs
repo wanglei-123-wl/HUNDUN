@@ -19,6 +19,15 @@ public class MonsterNetworkView : MonoBehaviour
     public long LastEventSequence => lastEventSequence;
     public int CurrentHp { get; private set; }
     public int MaxHp { get; private set; }
+    internal bool HasAuthoritativeSpawnGeneration { get; private set; }
+    internal long SpawnGeneration { get; private set; }
+
+    internal void BindSpawnGeneration(long generation)
+    {
+        if (generation < 0 || (HasAuthoritativeSpawnGeneration && generation < SpawnGeneration)) return;
+        SpawnGeneration = generation;
+        HasAuthoritativeSpawnGeneration = true;
+    }
     internal bool IsTargetable => isActiveAndEnabled && !receivedDeathState && MaxHp > 0 && CurrentHp > 0
         && !string.IsNullOrWhiteSpace(EntityId);
     internal GameObject SelectionRing { get; set; }
@@ -40,6 +49,8 @@ public class MonsterNetworkView : MonoBehaviour
 
     public void Initialize(MonsterViewState initialState)
     {
+        HasAuthoritativeSpawnGeneration = false;
+        SpawnGeneration = 0;
         ResolveViewRoot();
 
         lastStateSequence = initialState.stateSequence;
@@ -133,6 +144,8 @@ public class MonsterNetworkView : MonoBehaviour
 
     public void ResetView()
     {
+        HasAuthoritativeSpawnGeneration = false;
+        SpawnGeneration = 0;
         ResolveViewRoot();
 
         SetDeathCollidersDisabled(false);

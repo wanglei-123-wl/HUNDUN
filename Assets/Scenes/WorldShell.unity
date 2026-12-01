@@ -3955,7 +3955,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u602A\u7269\u5C5E\u6027"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e73af7cefd86226449d7c1ddcb0273e6, type: 2}
   m_sharedMaterial: {fileID: -5878913015649278362, guid: e73af7cefd86226449d7c1ddcb0273e6, type: 2}
@@ -4006,7 +4006,7 @@ MonoBehaviour:
   m_enableKerning: 1
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
-  m_isRichText: 1
+  m_isRichText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 1
   m_isCullingEnabled: 0
@@ -11093,7 +11093,7 @@ MonoBehaviour:
   m_enableKerning: 1
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
-  m_isRichText: 1
+  m_isRichText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 1
   m_isCullingEnabled: 0
@@ -12167,9 +12167,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Content: {fileID: 1445949937}
-  m_Horizontal: 1
+  m_Horizontal: 0
   m_Vertical: 1
-  m_MovementType: 1
+  m_MovementType: 2
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
@@ -14004,6 +14004,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   panelContent: {fileID: 1665885286}
+  monsterName: {fileID: 549003097}
+  attributesText: {fileID: 1970808484}
+  dropsText: {fileID: 227634170}
+  attributesScroll: {fileID: 604923245}
+  dropsScroll: {fileID: 976928206}
 --- !u!1 &689632795
 GameObject:
   m_ObjectHideFlags: 0
@@ -18954,9 +18959,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Content: {fileID: 820553494}
-  m_Horizontal: 1
+  m_Horizontal: 0
   m_Vertical: 1
-  m_MovementType: 1
+  m_MovementType: 2
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
@@ -34907,7 +34912,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1665885287
 RectTransform:
   m_ObjectHideFlags: 0
@@ -41823,7 +41828,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u602A\u7269\u5C5E\u6027"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e73af7cefd86226449d7c1ddcb0273e6, type: 2}
   m_sharedMaterial: {fileID: -5878913015649278362, guid: e73af7cefd86226449d7c1ddcb0273e6, type: 2}
@@ -41874,7 +41879,7 @@ MonoBehaviour:
   m_enableKerning: 1
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
-  m_isRichText: 1
+  m_isRichText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 1
   m_isCullingEnabled: 0

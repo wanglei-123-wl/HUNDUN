@@ -82,6 +82,8 @@ public sealed class MonsterActionData
 }
 public sealed class MonsterNetworkView
 {
+    public long BoundGeneration;
+    public void BindSpawnGeneration(long value) { BoundGeneration=value; }
     public bool enabled = true;
     public int CurrentHp, MaxHp, HealthUpdates;
     public bool IsTargetable => enabled && CurrentHp > 0;
@@ -124,6 +126,7 @@ public sealed class CombatStateStore
 }
 public sealed class MonsterSnapshotManager
 {
+    public event Action<string> MonsterSnapshotRepairRequested;
     private static bool CanPlayPath(MonsterClientEntry e,string s) => e.networkView.CurrentHp > 0 && (s == "Chase" || s == "Return" || s == "Patrol");
     private sealed class MonsterClientEntry
     {

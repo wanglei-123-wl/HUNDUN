@@ -94,6 +94,7 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
     internal bool HasCombatApproach => pendingCombatApproach != null;
 
     public long LastSentActionSequence => nextActionSequence;
+    internal long LockedTargetRevision => targetingController != null ? targetingController.SelectionRevision : 0;
     internal CombatTargetSelection LockedTarget => this != null && isActiveAndEnabled
         && combatEnabled && targetingController != null
         ? targetingController.LockedTarget
