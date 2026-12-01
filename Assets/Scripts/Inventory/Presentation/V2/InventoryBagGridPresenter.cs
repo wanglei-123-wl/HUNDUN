@@ -211,10 +211,9 @@ namespace Game.Inventory.Presentation.V2
                 || panel.CurrentCategory == InventoryItemCategory.Consumable)
                 return false;
             ItemDefinition equipmentDefinition = null;
-            bool knownEquipment = items != null
-                && items.TryGetByEquipmentId(item.EquipmentId, out equipmentDefinition);
-            view.BindV2(identity, knownEquipment ? equipmentDefinition.Icon : null,
-                1, knownEquipment ? equipmentDefinition : null);
+            items?.TryGetByEquipmentId(item.EquipmentId, out equipmentDefinition);
+            view.BindV2Equipment(identity,
+                InventoryEquipmentDetail.Create(item, equipmentDefinition));
             return true;
         }
 

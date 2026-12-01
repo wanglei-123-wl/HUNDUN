@@ -86,13 +86,7 @@ namespace Game.Inventory.Presentation.V2
             ItemDetailData detail)
         {
             identity = itemIdentity;
-            if (detailHoverTrigger != null)
-            {
-                if (detail == null || !detail.IsValid)
-                    detailHoverTrigger.ClearBinding();
-                else
-                    detailHoverTrigger.Bind(detail);
-            }
+            RefreshDetail(itemIdentity, detail);
             itemIcon.sprite = sprite;
             itemIcon.color = Color.white;
             itemIcon.raycastTarget = false;
@@ -101,6 +95,16 @@ namespace Game.Inventory.Presentation.V2
             unknownMark.gameObject.SetActive(itemIdentity != null && sprite == null);
             if (emptySlotLabel != null)
                 emptySlotLabel.SetActive(itemIdentity == null);
+        }
+
+        internal void RefreshDetail(string itemIdentity, ItemDetailData detail)
+        {
+            if (detailHoverTrigger == null
+                || !string.Equals(identity, itemIdentity, StringComparison.Ordinal)) return;
+            if (detail == null || !detail.IsValid)
+                detailHoverTrigger.ClearBinding();
+            else
+                detailHoverTrigger.BindLiveDetail(detail);
         }
 
         public void SetPending(bool value)

@@ -124,16 +124,24 @@ namespace Game.Inventory.Presentation.V2
                 if (item.SlotCode == 0) continue;
                 if (item.SlotCode > InventoryV2Protocol.EquipmentSlotCount
                     || slots[item.SlotCode] == null) continue;
-                Sprite icon = null;
-                ItemDetailData detail = null;
-                if (catalog != null
-                    && catalog.TryGetByEquipmentId(item.EquipmentId, out ItemDefinition definition))
-                {
-                    icon = definition.Icon;
-                    detail = ItemDetailDataResolver.FromItem(definition);
-                }
-                slots[item.SlotCode].SetEquipped(item.Identity, icon, detail);
+                ItemDetailData detail = CreateDetail(item);
+                slots[item.SlotCode].SetEquipped(item.Identity, detail.Icon, detail);
             }
+        }
+
+        internal void RefreshCatalog(InventoryOwnershipSnapshot snapshot)
+        {
+            if (snapshot == null) return;
+            foreach (InventoryEquipmentState item in snapshot.Equipment)
+                if (HasSlot(item.SlotCode))
+                    slots[item.SlotCode].RefreshDetail(item.Identity, CreateDetail(item));
+        }
+
+        private ItemDetailData CreateDetail(InventoryEquipmentState item)
+        {
+            ItemDefinition definition = null;
+            catalog?.TryGetByEquipmentId(item.EquipmentId, out definition);
+            return InventoryEquipmentDetail.Create(item, definition);
         }
 
         internal bool HasSlot(int code) => code > 0 && code < slots.Length && slots[code] != null;
