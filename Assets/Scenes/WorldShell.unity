@@ -3955,7 +3955,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ""
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e73af7cefd86226449d7c1ddcb0273e6, type: 2}
   m_sharedMaterial: {fileID: -5878913015649278362, guid: e73af7cefd86226449d7c1ddcb0273e6, type: 2}
@@ -19185,7 +19185,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &999270565
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -41828,7 +41828,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ""
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e73af7cefd86226449d7c1ddcb0273e6, type: 2}
   m_sharedMaterial: {fileID: -5878913015649278362, guid: e73af7cefd86226449d7c1ddcb0273e6, type: 2}
