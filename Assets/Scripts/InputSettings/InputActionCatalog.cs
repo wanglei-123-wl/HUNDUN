@@ -104,6 +104,7 @@ namespace Game.InputSettings
                 InputGesture.Hold, new[] { InputBinding.MouseChord(KeyCode.Mouse0, KeyCode.Mouse1) }),
 
             Define(GameInputAction.BasicAttack, Combat, "普通攻击", InputContext.World, InputGesture.Click, KeyCode.Mouse0),
+            Define(GameInputAction.MonsterInspection, Combat, "怪物探查", InputContext.Shortcut, InputGesture.Press, KeyCode.R),
             Define(GameInputAction.Skill1, Combat, "技能槽 1", InputContext.World, InputGesture.Press, KeyCode.Alpha1),
             Define(GameInputAction.Skill2, Combat, "技能槽 2", InputContext.World, InputGesture.Press, KeyCode.Alpha2),
             Define(GameInputAction.Skill3, Combat, "技能槽 3", InputContext.World, InputGesture.Press, KeyCode.Alpha3),
@@ -126,7 +127,6 @@ namespace Game.InputSettings
             Shortcut(GameInputAction.Alchemy, "炼丹", KeyCode.X),
             Shortcut(GameInputAction.Forging, "锻造", KeyCode.Z),
             Shortcut(GameInputAction.Market, "玩家市场", KeyCode.V),
-            Shortcut(GameInputAction.MonsterInspection, "怪物探查", KeyCode.R),
             Define(GameInputAction.BackOrMenu, Interface, "返回或系统菜单",
                 InputContext.Shortcut | InputContext.MenuNavigation, InputGesture.Press, KeyCode.Escape),
             Shortcut(GameInputAction.OpenSettings, "打开设置", KeyCode.P),
