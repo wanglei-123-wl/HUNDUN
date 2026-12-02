@@ -1,5 +1,7 @@
 """Synchronize a source project into a dedicated isolated Unity build project."""
 import argparse
+from uuid import uuid4
+
 from release_common import *
 
 def synchronize(source, target, snapshot=None):
@@ -34,7 +36,13 @@ def synchronize(source, target, snapshot=None):
     for folder in ('Assets','Packages','ProjectSettings'):
         for file in list((target/folder).rglob('*')):
             if file.is_file() and file.relative_to(target).as_posix() not in source_paths and not file.name.endswith('.disabled'):
-                plain(file);file.rename(file.with_name(file.name+'.disabled'));disabled.append(str(file.relative_to(target)))
+                plain(file)
+                disabled_path = file.with_name(file.name + '.disabled')
+                if disabled_path.exists():
+                    # Unity may regenerate a file that was already disabled on an earlier build.
+                    disabled_path = file.with_name(f'{file.name}.{uuid4().hex}.disabled')
+                file.rename(disabled_path)
+                disabled.append(str(file.relative_to(target)))
     return {'status':'synchronized','copiedFiles':len(desired),'disabledExtras':disabled,'sourceProject':str(source),'buildProject':str(target)}
 
 if __name__=='__main__':
