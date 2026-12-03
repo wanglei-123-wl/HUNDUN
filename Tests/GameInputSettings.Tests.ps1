@@ -336,9 +336,41 @@ namespace Game.InputSettings
             GamePointerInput.HeldInWorld(GameInputAction.MouseForward);
             Input.Frame(press: KeyCode.Mouse1);
             Check(GamePointerInput.HeldInWorld(GameInputAction.MouseForward), "The original two-button chord must move forward.");
+            GamePointerInput.CancelCameraDrags();
+            Check(GamePointerInput.HeldInWorld(GameInputAction.MouseForward), "Cancelling camera drag must preserve both-button movement.");
             Input.Frame(release: KeyCode.Mouse0);
             Check(!GamePointerInput.ClickedInWorld(GameInputAction.BasicAttack), "The forward chord must consume its click releases.");
             Input.Frame(release: KeyCode.Mouse1);
+
+            Input.Frame(press: KeyCode.Mouse1, delta: 6f);
+            Check(GamePointerInput.DraggedInWorld(GameInputAction.SteerLook), "Fixture must start camera drag.");
+            EventSystem.current.Hit = new GameObject();
+            Input.Frame();
+            GamePointerInput.CancelCameraDrags();
+            EventSystem.current.Hit = null;
+            Input.Frame(delta: 6f);
+            Check(!GamePointerInput.DraggedInWorld(GameInputAction.SteerLook)
+                && GamePointerInput.HeldInWorld(GameInputAction.ToggleTarget),
+                "Closing UI must not resume a cancelled drag or steal a world hold.");
+            Input.Frame(release: KeyCode.Mouse1);
+            Input.Frame(press: KeyCode.Mouse1, delta: 6f);
+            Check(GamePointerInput.DraggedInWorld(GameInputAction.SteerLook), "A new press must rearm camera dragging.");
+            Input.Frame(release: KeyCode.Mouse1);
+
+            Input.Frame(press: KeyCode.Mouse0);
+            GamePointerInput.CancelCameraDrags();
+            Input.Frame(release: KeyCode.Mouse0);
+            Check(!GamePointerInput.ClickedInWorld(GameInputAction.BasicAttack),
+                "Releasing an interrupted press below the drag threshold must not attack.");
+
+            GamePointerInput.CursorPositionRestored();
+            Input.Frame(press: KeyCode.Mouse0, delta: 40f);
+            Check(!GamePointerInput.DraggedInWorld(GameInputAction.FreeLook),
+                "A cursor restore must not start an orbit through its mouse delta.");
+            Input.Frame(delta: 6f);
+            Check(GamePointerInput.DraggedInWorld(GameInputAction.FreeLook),
+                "Physical motion after the restore frame must start a new orbit.");
+            Input.Frame(release: KeyCode.Mouse0);
 
             Check(profile.TrySetBinding(GameInputAction.EquipBagItem, 0, InputBinding.ForKey(KeyCode.Mouse3), out string error), error);
             Check(profile.TrySetBinding(GameInputAction.ToggleTarget, 0, InputBinding.ForKey(KeyCode.Mouse3), out error), error);

@@ -64,6 +64,7 @@ public class ThirdPersonCameraFollow : MonoBehaviour
     private float characterLookYaw;
     private bool leftDragging;
     private bool rightDragging;
+    private readonly WorldCameraCursor cameraCursor = new WorldCameraCursor();
     private int lastSampledInputFrame = -1;
 
     public float CharacterLookYaw => characterLookYaw;
@@ -90,8 +91,6 @@ public class ThirdPersonCameraFollow : MonoBehaviour
         offsetDirection = offset == Vector3.zero ? Vector3.back : offset.normalized;
         desiredDistance = Mathf.Clamp(initialDistance, minDistance, maxDistance);
         currentDistance = desiredDistance;
-
-        SetCursorCaptured(false);
     }
 
     private void OnDisable()
@@ -103,8 +102,12 @@ public class ThirdPersonCameraFollow : MonoBehaviour
         attackAlignVelocity = 0f;
         alignWithForwardMovement = false;
         movementAlignVelocity = 0f;
-        leftDragging = rightDragging = false;
-        SetCursorCaptured(false);
+        CancelCameraDrag(Application.isFocused);
+    }
+
+    private void OnApplicationFocus(bool focused)
+    {
+        if (!focused) CancelCameraDrag(false);
     }
 
     internal float ReadMovementYaw()
@@ -190,26 +193,31 @@ public class ThirdPersonCameraFollow : MonoBehaviour
 
     public void SampleInput()
     {
-        if (lastSampledInputFrame == Time.frameCount || GetFollowTarget() == null)
+        bool focused = Application.isFocused;
+        bool lockLost = cameraCursor.IsCaptured && Cursor.lockState != CursorLockMode.Locked;
+        if (!focused || lockLost || GetFollowTarget() == null || GameplayUiInputGuard.BlocksCameraInput)
+        {
+            CancelCameraDrag(focused && !lockLost);
+            return;
+        }
+        if (lastSampledInputFrame == Time.frameCount)
             return;
 
         lastSampledInputFrame = Time.frameCount;
-        bool uiBlocked = GameplayUiInputGuard.BlocksCameraInput;
         GamePointerInput.SetDragThreshold(mouseDragThreshold);
-        leftDragging = !uiBlocked && GamePointerInput.DraggedInWorld(GameInputAction.FreeLook);
-        rightDragging = !uiBlocked && GamePointerInput.DraggedInWorld(GameInputAction.SteerLook);
-        Vector2 mouseDelta = uiBlocked ? Vector2.zero
-            : new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
-
-        bool rotatingCamera = leftDragging || rightDragging;
-
-        SetCursorCaptured(rotatingCamera);
-
-        if (rotatingCamera)
+        leftDragging = GamePointerInput.DraggedInWorld(GameInputAction.FreeLook);
+        rightDragging = GamePointerInput.DraggedInWorld(GameInputAction.SteerLook);
+        if (leftDragging || rightDragging)
         {
+            cameraCursor.Capture();
+            Vector2 mouseDelta = GamePointerInput.WorldMouseDelta;
             yaw += mouseDelta.x * mouseXSpeed;
             pitch -= mouseDelta.y * mouseYSpeed;
             pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+        }
+        else
+        {
+            ReleaseCameraCursor(true);
         }
 
         if (rightDragging)
@@ -224,6 +232,7 @@ public class ThirdPersonCameraFollow : MonoBehaviour
 
     private void LateUpdate()
     {
+        SampleInput();
         Transform activeFollowTarget = GetFollowTarget();
         if (activeFollowTarget == null)
         {
@@ -235,7 +244,6 @@ public class ThirdPersonCameraFollow : MonoBehaviour
             return;
         }
 
-        SampleInput();
         Transform activeRotationTarget = GetRotationTarget();
         // Selection is only a collision exclusion; it never drives the view.
         Transform collisionIgnoredTarget = combatController == null
@@ -323,6 +331,9 @@ public class ThirdPersonCameraFollow : MonoBehaviour
 
     public void BindTargets(Transform newFollowTarget, Transform newRotationTarget)
     {
+        Transform previousFollowTarget = GetFollowTarget();
+        if (previousFollowTarget != null && previousFollowTarget != newFollowTarget)
+            CancelCameraDrag(Application.isFocused);
         bool changedRotationTarget = GetRotationTarget() != newRotationTarget;
         followTarget = newFollowTarget;
         rotationTarget = newRotationTarget;
@@ -424,10 +435,17 @@ public class ThirdPersonCameraFollow : MonoBehaviour
         return first == second || first.IsChildOf(second) || second.IsChildOf(first);
     }
 
-    private void SetCursorCaptured(bool captured)
+    private void CancelCameraDrag(bool restorePosition)
     {
-        Cursor.lockState = captured ? CursorLockMode.Locked : CursorLockMode.None;
-        Cursor.visible = !captured;
+        lastSampledInputFrame = Time.frameCount;
+        GamePointerInput.CancelCameraDrags();
+        leftDragging = rightDragging = false;
+        ReleaseCameraCursor(restorePosition);
+    }
+
+    private void ReleaseCameraCursor(bool restorePosition)
+    {
+        if (cameraCursor.Release(restorePosition)) GamePointerInput.CursorPositionRestored();
     }
 
     private static float NormalizePitch(float value)

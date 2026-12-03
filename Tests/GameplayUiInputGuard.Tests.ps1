@@ -378,9 +378,10 @@ Assert-Blocked $false 'Gameplay must resume after inventory release.'
 
 $cameraSource = Get-Content -LiteralPath (
     Join-Path $root 'Assets/Scripts/Player/ThirdPersonCameraFollow.cs') -Raw
-if ($cameraSource -notmatch 'leftDragging = !uiBlocked && GamePointerInput.DraggedInWorld\(GameInputAction.FreeLook\)' -or
-    $cameraSource -notmatch 'SetCursorCaptured\(rotatingCamera\)') {
-    throw 'World camera drag must remain available when the UI guard is clear.'
+if ($cameraSource -notmatch '(?s)GameplayUiInputGuard\.BlocksCameraInput\)\s*\{\s*CancelCameraDrag\(' -or
+    $cameraSource -notmatch 'leftDragging = GamePointerInput\.DraggedInWorld\(GameInputAction.FreeLook\)' -or
+    $cameraSource -notmatch 'rightDragging = GamePointerInput\.DraggedInWorld\(GameInputAction.SteerLook\)') {
+    throw 'The main camera must cancel a UI-blocked drag and use both world drag bindings when clear.'
 }
 
 foreach ($path in @(

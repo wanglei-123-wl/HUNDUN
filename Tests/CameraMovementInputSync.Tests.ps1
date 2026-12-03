@@ -3,8 +3,33 @@ $root = Split-Path $PSScriptRoot -Parent
 $camera = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/ThirdPersonCameraFollow.cs') -Raw
 $input = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
 $sample = [regex]::Match($camera, '(?s)    public void SampleInput\(\).*?(?=    private void LateUpdate\(\))')
+$release = [regex]::Match($camera, '(?s)    private void CancelCameraDrag\(.*?(?=    private static float NormalizePitch)')
+$focus = [regex]::Match($camera, '(?s)    private void OnApplicationFocus\(.*?(?=    internal float ReadMovementYaw)')
+$cursor = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/WorldCameraCursor.cs') -Raw
+$cursor = $cursor -replace '(?m)^using [^;]+;\r?\n', ''
+$cursor = [regex]::Replace($cursor, '(?ms)    \[DllImport\("user32\.dll"\)\][\s\S]*?(?=^#endif)', @'
+    private static IntPtr GetForegroundWindow() => Cursor.Window;
+    private static bool GetCursorPos(out ScreenPoint position)
+    {
+        position = new ScreenPoint { X = Cursor.X, Y = Cursor.Y };
+        return true;
+    }
+    private static bool SetCursorPos(int x, int y)
+    {
+        Cursor.X = x;
+        Cursor.Y = y;
+        Cursor.Restores++;
+        return true;
+    }
+    private static bool ScreenToClient(IntPtr window, ref ScreenPoint position) => true;
+    private static bool GetClientRect(IntPtr window, out ClientRect bounds)
+    {
+        bounds = new ClientRect { Left = 0, Top = 0, Right = 800, Bottom = 600 };
+        return true;
+    }
+'@ + "`n")
 $update = [regex]::Match($input, '(?s)    private void Update\(\).*?(?=    public void Bind\()')
-if (-not $sample.Success -or -not $update.Success -or
+if (-not $sample.Success -or -not $release.Success -or -not $focus.Success -or -not $update.Success -or
     $camera.IndexOf('SampleInput();', $sample.Index + $sample.Length) -lt 0 -or
     $update.Value.IndexOf('cameraFollow?.SampleInput();') -lt 0 -or
     $update.Value.IndexOf('cameraFollow?.SampleInput();') -gt $update.Value.IndexOf('UpdateMovement(CreateInputFrame(), MovementNow)') -or
@@ -15,10 +40,32 @@ if (-not $sample.Success -or -not $update.Success -or
 
 $harness = @'
 using System;
+using System.Runtime.InteropServices;
 using UnityEngine;
 namespace UnityEngine
 {
     public static class Time { public static int frameCount; }
+    public static class Application { public static bool isFocused = true; }
+    public enum CursorLockMode { None, Locked }
+    public static class Cursor
+    {
+        private static CursorLockMode mode;
+        public static bool visible = true;
+        public static int X = 150, Y = 240, Restores;
+        public static IntPtr Window = new IntPtr(1);
+        public static CursorLockMode lockState
+        {
+            get => mode;
+            set
+            {
+                mode = value;
+                if (value != CursorLockMode.Locked) return;
+                X = 400;
+                Y = 300;
+                visible = false;
+            }
+        }
+    }
     public static class Input
     {
         public static bool LeftHeld, RightHeld, LeftDown, RightDown, LeftUp, RightUp;
@@ -51,33 +98,50 @@ public enum GameInputAction { FreeLook, SteerLook, ZoomIn, ZoomOut }
 public static class GamePointerInput
 {
     private static float threshold, leftDistance, rightDistance;
+    private static bool leftCancelled, rightCancelled;
     public static void SetDragThreshold(float value) => threshold = value;
+    public static Vector2 WorldMouseDelta => new Vector2(Input.MouseX, Input.MouseY);
+    public static void CursorPositionRestored() { }
+    public static void CancelCameraDrags()
+    {
+        leftCancelled |= Input.LeftHeld;
+        rightCancelled |= Input.RightHeld;
+    }
     public static float Scroll(GameInputAction positive, GameInputAction negative) => Input.mouseScrollDelta.y;
     public static bool DraggedInWorld(GameInputAction action)
     {
         bool left = action == GameInputAction.FreeLook;
         ref float distance = ref (left ? ref leftDistance : ref rightDistance);
+        ref bool cancelled = ref (left ? ref leftCancelled : ref rightCancelled);
         if (left ? !Input.LeftHeld : !Input.RightHeld) { distance = 0; return false; }
-        if (left ? Input.LeftDown : Input.RightDown) distance = 0;
+        if (left ? Input.LeftDown : Input.RightDown) { distance = 0; cancelled = false; }
         distance += new Vector2(Input.MouseX, Input.MouseY).magnitude;
-        return distance > threshold;
+        return !cancelled && distance > threshold;
     }
 }
 public sealed class CameraSampleHarness
 {
     public float mouseXSpeed = 2f, mouseYSpeed = 1.5f;
     public float mouseDragThreshold = 4f, minPitch = -80f, maxPitch = 80f;
-    private float yaw, pitch = 20f, characterLookYaw, leftDragDistance, rightDragDistance;
+    private float yaw, pitch = 20f, characterLookYaw;
     private bool leftDragging, rightDragging;
+    private readonly WorldCameraCursor cameraCursor = new WorldCameraCursor();
     private int lastSampledInputFrame = -1;
-    public bool HasTarget = true, Captured;
+    public bool HasTarget = true;
+    public bool Captured => cameraCursor.IsCaptured;
     public float CameraYaw { get { return yaw; } }
     public float CameraPitch => pitch;
     public float ReadScroll() => ReadScrollInput();
     public bool CharacterLookActive { get { return rightDragging && !GameplayUiInputGuard.BlocksGameplayInput; } }
     private object GetFollowTarget() { return HasTarget ? new object() : null; }
-    private void SetCursorCaptured(bool value) { Captured = value; }
+    public void ChangeFocus(bool focused)
+    {
+        Application.isFocused = focused;
+        OnApplicationFocus(focused);
+    }
 __SAMPLE__
+__RELEASE__
+__FOCUS__
 }
 public static class CameraMovementInputSyncTests
 {
@@ -100,6 +164,8 @@ public static class CameraMovementInputSyncTests
         camera.SampleInput();
         Check(camera.CameraYaw == 6f && camera.CharacterLookActive && camera.Captured,
             "Movement input must see the current frame's right-drag yaw.");
+        Check(Cursor.X == 400 && Cursor.Y == 300 && !Cursor.visible,
+            "An ordinary drag must capture the cursor.");
         camera.SampleInput();
         Check(camera.CameraYaw == 6f, "The render frame must not apply the mouse delta again.");
 
@@ -124,19 +190,68 @@ public static class CameraMovementInputSyncTests
         Check(camera.CameraYaw == 16f && camera.CameraPitch == previousPitch
             && camera.ReadScroll() == 0 && !camera.CharacterLookActive && !camera.Captured,
             "Blocking gameplay UI must stop camera drag without changing the view.");
+        Check(Cursor.visible && Cursor.X == 150 && Cursor.Y == 240 && Cursor.Restores == 1,
+            "UI takeover must return the cursor to its pre-lock position once.");
 
         UnityEngine.Time.frameCount = 5;
         GameplayUiInputGuard.BlocksGameplayInput = false;
         Check(camera.ReadScroll() == 10, "World scroll must still be available after UI releases input.");
+        camera.SampleInput();
+        Check(camera.CameraYaw == 16f && !camera.Captured && Cursor.Restores == 1,
+            "Closing UI with the same held button must not recapture the cursor.");
+
+        UnityEngine.Time.frameCount = 6;
         UnityEngine.Input.LeftHeld = false;
         UnityEngine.Input.RightUp = false;
         camera.HasTarget = false;
         camera.SampleInput();
         Check(camera.CameraYaw == 16f, "An unbound camera must not consume mouse input.");
+
+        UnityEngine.Time.frameCount = 7;
+        camera.HasTarget = true;
+        UnityEngine.Input.RightHeld = UnityEngine.Input.RightDown = true;
+        UnityEngine.Input.MouseX = 5;
+        UnityEngine.Input.MouseY = 0;
+        camera.SampleInput();
+        Check(camera.Captured, "A fresh press must capture after interruption.");
+        UnityEngine.Input.RightDown = false;
+        camera.HasTarget = false;
+        camera.SampleInput();
+        Check(!camera.Captured && !camera.CharacterLookActive && Cursor.Restores == 2,
+            "Target loss must release even after sampling earlier in the same frame.");
+
+        UnityEngine.Time.frameCount = 8;
+        camera.HasTarget = true;
+        camera.SampleInput();
+        Check(!camera.Captured, "A replacement target must not resume a cancelled drag.");
+
+        UnityEngine.Time.frameCount = 9;
+        Cursor.X = 710;
+        Cursor.Y = 120;
+        UnityEngine.Input.LeftHeld = UnityEngine.Input.LeftDown = true;
+        UnityEngine.Input.RightHeld = false;
+        camera.SampleInput();
+        UnityEngine.Time.frameCount = 10;
+        UnityEngine.Input.LeftHeld = UnityEngine.Input.LeftDown = false;
+        camera.SampleInput();
+        Check(Cursor.visible && Cursor.X == 710 && Cursor.Y == 120 && Cursor.Restores == 3,
+            "Normal release must restore the position saved for this drag.");
+
+        UnityEngine.Time.frameCount = 11;
+        UnityEngine.Input.RightHeld = UnityEngine.Input.RightDown = true;
+        camera.SampleInput();
+        UnityEngine.Input.RightDown = false;
+        camera.ChangeFocus(false);
+        Check(!camera.Captured && Cursor.visible && Cursor.Restores == 3,
+            "Losing application focus must release without moving the desktop pointer.");
+        UnityEngine.Time.frameCount = 12;
+        camera.ChangeFocus(true);
+        camera.SampleInput();
+        Check(!camera.Captured, "Regaining focus must require a new mouse press.");
     }
 }
-'@.Replace('__SAMPLE__', $sample.Value)
+'@.Replace('__SAMPLE__', $sample.Value).Replace('__RELEASE__', $release.Value).Replace('__FOCUS__', $focus.Value)
 
-Add-Type -TypeDefinition $harness -IgnoreWarnings
+Add-Type -TypeDefinition ($harness + "`n" + $cursor) -CompilerOptions '/define:UNITY_STANDALONE_WIN'
 [CameraMovementInputSyncTests]::Run()
 Write-Output 'Camera movement input sync tests passed.'

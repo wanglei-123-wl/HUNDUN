@@ -15,6 +15,7 @@ namespace Game.InputSettings
             public bool Pressed;
             public bool Released;
             public bool ClickSuppressed;
+            public bool CameraDragCancelled;
             public float DragDistance;
             public BindingModifiers Modifiers;
         }
@@ -28,6 +29,7 @@ namespace Game.InputSettings
         private static readonly Dictionary<KeyCode, WorldPress> Buttons = new Dictionary<KeyCode, WorldPress>();
         private static int sampledFrame = -1;
         private static int consumedScrollFrame = -1;
+        private static int restoredCursorFrame = int.MinValue;
         private static float dragThreshold = 4f;
 
         internal static bool IsMouseKey(KeyCode key) =>
@@ -56,6 +58,35 @@ namespace Game.InputSettings
         internal static bool HeldInWorld(GameInputAction action) => ReadWorld(action, Phase.Hold);
         internal static bool ClickedInWorld(GameInputAction action) => ReadWorld(action, Phase.Click);
         internal static bool DraggedInWorld(GameInputAction action) => ReadWorld(action, Phase.Drag);
+
+        internal static void CancelCameraDrags()
+        {
+            SampleWorld();
+            CancelCameraDrag(GameInputAction.FreeLook);
+            CancelCameraDrag(GameInputAction.SteerLook);
+        }
+
+        private static void CancelCameraDrag(GameInputAction action)
+        {
+            InputActionDefinition definition = InputActionCatalog.Get(action);
+            for (int slot = 0; slot < definition.SlotCount; slot++)
+            {
+                InputBinding binding = GameKeyboardInput.GetBinding(action, slot);
+                if (!Buttons.TryGetValue(binding.key, out WorldPress state) || !state.Owned
+                    || (!state.Held && !state.Released)
+                    || !GameKeyboardInput.ModifiersMatch(action, binding, state.Modifiers))
+                    continue;
+
+                state.CameraDragCancelled = true;
+                state.ClickSuppressed = true;
+            }
+        }
+
+        internal static Vector2 WorldMouseDelta => Time.frameCount <= restoredCursorFrame + 1
+            ? Vector2.zero
+            : new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
+
+        internal static void CursorPositionRestored() => restoredCursorFrame = Time.frameCount;
 
         internal static void SuppressClick(GameInputAction action)
         {
@@ -122,7 +153,9 @@ namespace Game.InputSettings
                 if (phase == Phase.Hold && state.Held) return true;
                 if (phase == Phase.Click && state.Released && !state.ClickSuppressed && state.DragDistance <= dragThreshold)
                     return true;
-                if (phase == Phase.Drag && state.Held && state.DragDistance > dragThreshold)
+                if (phase == Phase.Drag && state.Held && state.DragDistance > dragThreshold
+                    && (!state.CameraDragCancelled
+                        || (action != GameInputAction.FreeLook && action != GameInputAction.SteerLook)))
                     return true;
             }
             return false;
@@ -143,7 +176,7 @@ namespace Game.InputSettings
                 }
             }
             bool blocked = GameplayUiInputGuard.BlocksWorldPointerInput;
-            float movement = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")).magnitude;
+            float movement = WorldMouseDelta.magnitude;
             BindingModifiers modifiers = GameKeyboardInput.ReadModifiers();
             foreach (var button in Buttons)
             {
@@ -156,6 +189,7 @@ namespace Game.InputSettings
                 {
                     state.Owned = !blocked && !GameKeyboardInput.IsConsumed(key);
                     state.ClickSuppressed = false;
+                    state.CameraDragCancelled = false;
                     state.DragDistance = 0f;
                     state.Modifiers = modifiers;
                 }
