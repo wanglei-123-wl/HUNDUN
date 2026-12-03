@@ -48,6 +48,30 @@ namespace UnityEngine.UI
         }
     }
 }
+namespace Game.InputSettings
+{
+    public static class GameKeyboardInput
+    {
+        public static bool TryConsumeBack()
+        {
+            if (!UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Escape)) return false;
+            UnityEngine.Input.escape = false;
+            return true;
+        }
+    }
+    public sealed class OperationSettingsWindow
+    {
+        public bool CanOpen = true;
+        public int OpenCalls;
+        public UnityEngine.GameObject ExitWindow;
+        public bool ExitWasOpenAtTransition;
+        internal void Open()
+        {
+            OpenCalls++;
+            ExitWasOpenAtTransition = ExitWindow.activeInHierarchy;
+        }
+    }
+}
 public sealed class GameSession
 {
     public int ReturnCalls, QuitCalls;
@@ -91,6 +115,9 @@ $content.parent = $window
 $button = [UnityEngine.UI.Button]::new()
 $logoutButton = [UnityEngine.UI.Button]::new()
 $quitButton = [UnityEngine.UI.Button]::new()
+$settingsButton = [UnityEngine.UI.Button]::new()
+$settings = [Game.InputSettings.OperationSettingsWindow]::new()
+$settings.ExitWindow = $window
 $session = [GameSession]::new()
 $type = $controller.GetType()
 $type.GetField('exitWindow', $flags).SetValue($controller, $window)
@@ -98,46 +125,58 @@ $type.GetField('menuContent', $flags).SetValue($controller, $content)
 $type.GetField('continueButton', $flags).SetValue($controller, $button)
 $type.GetField('logoutButton', $flags).SetValue($controller, $logoutButton)
 $type.GetField('quitButton', $flags).SetValue($controller, $quitButton)
+$type.GetField('settingsButton', $flags).SetValue($controller, $settingsButton)
+$type.GetField('settingsWindow', $flags).SetValue($controller, $settings)
 $type.GetField('gameSession', $flags).SetValue($controller, $session)
 $awake = $type.GetMethod('Awake', $flags)
 $enable = $type.GetMethod('OnEnable', $flags)
 $disable = $type.GetMethod('OnDisable', $flags)
-$update = $type.GetMethod('Update', $flags)
+$update = $type.GetMethod('LateUpdate', $flags)
+function Press-Escape($controller) {
+    [UnityEngine.Input]::escape = $true
+    $update.Invoke($controller, @()) | Out-Null
+    [UnityEngine.Input]::escape = $false
+}
 $window.SetActive($true)
 $awake.Invoke($controller, @()) | Out-Null
 $enable.Invoke($controller, @()) | Out-Null
-Require (-not $controller.IsOpen -and $button.onClick.Count -eq 1) 'Start hidden and subscribe to Continue.'
+Require (-not $controller.IsOpen -and $button.onClick.Count -eq 1 -and $settingsButton.onClick.Count -eq 1) 'Start hidden and subscribe to Continue and Settings.'
 Require ([GameplayUiInputGuard]::Modals.Contains($content) -and
     -not [GameplayUiInputGuard]::BlocksGameplayInput) 'The actual menu content must govern modal input blocking.'
 
 $update.Invoke($controller, @()) | Out-Null
 Require (-not $controller.IsOpen) 'A frame without Escape must not open the menu.'
-[UnityEngine.Input]::escape = $true
-$update.Invoke($controller, @()) | Out-Null
+Press-Escape $controller
 Require ($controller.IsOpen -and $content.activeInHierarchy -and
     [GameplayUiInputGuard]::BlocksGameplayInput) 'Escape must show the initially disabled content as well as its root.'
 $content.SetActive($false)
 Require (-not $controller.IsOpen -and -not [GameplayUiInputGuard]::BlocksGameplayInput) 'Invisible content must not trap gameplay input.'
-$update.Invoke($controller, @()) | Out-Null
+Press-Escape $controller
 Require ($controller.IsOpen -and $content.activeInHierarchy) 'Escape must restore hidden content even when its root was already open.'
 $changes = $window.changes
 $update.Invoke($controller, @()) | Out-Null
-Require ($controller.IsOpen -and $window.changes -eq $changes) 'Another Escape must keep the menu open.'
+Require ($controller.IsOpen -and $window.changes -eq $changes) 'The same Escape press must keep the menu open.'
 $button.onClick.Invoke()
 Require (-not $controller.IsOpen -and -not $content.activeInHierarchy -and
     -not [GameplayUiInputGuard]::BlocksGameplayInput) 'Continue must hide the whole menu and release input blocking.'
-$update.Invoke($controller, @()) | Out-Null
+Press-Escape $controller
 Require $controller.IsOpen 'The menu must reopen after Continue hides it.'
+$settings.CanOpen = $false
+$settingsButton.onClick.Invoke()
+Require ($controller.IsOpen -and $settings.OpenCalls -eq 0) 'An unavailable settings window must leave the exit menu open.'
+$settings.CanOpen = $true
+$settingsButton.onClick.Invoke()
+Require (-not $controller.IsOpen -and $settings.OpenCalls -eq 1 -and -not $settings.ExitWasOpenAtTransition) 'The Settings button must hide the exit menu before opening the shared settings window.'
 $disable.Invoke($controller, @()) | Out-Null
-Require (-not $controller.IsOpen -and $button.onClick.Count -eq 0 -and
+Require (-not $controller.IsOpen -and $button.onClick.Count -eq 0 -and $settingsButton.onClick.Count -eq 0 -and
     -not [GameplayUiInputGuard]::Modals.Contains($content)) 'Disabling the controller must close and unsubscribe cleanly.'
 $enable.Invoke($controller, @()) | Out-Null
-Require ($button.onClick.Count -eq 1) 'Re-enabling must not duplicate the Continue listener.'
+Require ($button.onClick.Count -eq 1 -and $settingsButton.onClick.Count -eq 1) 'Re-enabling must not duplicate menu listeners.'
 [GameplayUiInputGuard]::BlocksWindowShortcuts = $true
-$update.Invoke($controller, @()) | Out-Null
+Press-Escape $controller
 Require (-not $controller.IsOpen) 'Respect the existing text-input and loading shortcut guard.'
 [GameplayUiInputGuard]::BlocksWindowShortcuts = $false
-$update.Invoke($controller, @()) | Out-Null
+Press-Escape $controller
 $button.onClick.Invoke()
 Require (-not $controller.IsOpen) 'Continue must work after a disable/enable cycle.'
 $disable.Invoke($controller, @()) | Out-Null
@@ -158,25 +197,31 @@ foreach ($action in @('logout', 'quit')) {
     $type.GetField('continueButton', $flags).SetValue($controller, $button)
     $type.GetField('logoutButton', $flags).SetValue($controller, $logoutButton)
     $type.GetField('quitButton', $flags).SetValue($controller, $quitButton)
+    $type.GetField('settingsButton', $flags).SetValue($controller, $settingsButton)
+    $type.GetField('settingsWindow', $flags).SetValue($controller, $settings)
     $session = [GameSession]::new()
     $type.GetField('gameSession', $flags).SetValue($controller, $session)
     $exit = if ($action -eq 'logout') { $logoutButton } else { $quitButton }
     $enable.Invoke($controller, @()) | Out-Null
     $controller.Show()
     $exit.onClick.Invoke()
-    Require ($button.interactable -and $logoutButton.interactable -and $quitButton.interactable) 'A rejected exit must leave buttons available.'
+    Require ($button.interactable -and $logoutButton.interactable -and $quitButton.interactable -and
+        $settingsButton.interactable) 'A rejected exit must leave buttons available.'
     $session.AcceptExit = $true
     $exit.onClick.Invoke()
     $button.onClick.Invoke()
     $logoutButton.onClick.Invoke()
     $quitButton.onClick.Invoke()
+    $settingsButton.onClick.Invoke()
     Require ($controller.IsOpen -and -not $button.interactable -and -not $logoutButton.interactable -and
-        -not $quitButton.interactable) 'A pending exit must keep the modal open and disable all three buttons.'
+        -not $quitButton.interactable -and -not $settingsButton.interactable -and
+        $settings.OpenCalls -eq 1) 'A pending exit must keep the modal open and disable its buttons.'
     $expectedReturnCalls = if ($action -eq 'logout') { 2 } else { 0 }
     Require ($session.ReturnCalls -eq $expectedReturnCalls -and $session.QuitCalls -eq (2 - $expectedReturnCalls)) 'Route each action once after it is accepted.'
     $disable.Invoke($controller, @()) | Out-Null
     Require ($logoutButton.onClick.Count -eq 0 -and $quitButton.onClick.Count -eq 0) 'Remove both exit listeners on disable.'
     $button.interactable = $logoutButton.interactable = $quitButton.interactable = $true
+    $settingsButton.interactable = $true
 }
 
 $guid = [regex]::Match($meta, '(?m)^guid: ([0-9a-f]{32})\r?$').Groups[1].Value
@@ -205,4 +250,10 @@ Require ($binding -match 'logoutButton: \{fileID: 271775295\}' -and
     $logout -match 'm_GameObject: \{fileID: 271775293\}' -and
     $quit -match 'm_GameObject: \{fileID: 1644284680\}' -and
     $worldSession -match 'm_Enabled: 1') 'Bind Logout and Quit to the real WorldShell buttons and session.'
-Write-Output 'PASS: ESC visibility and input, Continue, logout and quit routing, duplicate prevention, and scene wiring.'
+$settingsButtonBinding = Scene-Block '114' '1499145427'
+$settingsControllerBinding = Scene-Block '114' '4920061286483289418'
+Require ($binding -match 'settingsButton: \{fileID: 1499145427\}' -and
+    $binding -match 'settingsWindow: \{fileID: 4920061286483289418\}' -and
+    $settingsButtonBinding -match 'm_GameObject: \{fileID: 1499145425\}' -and
+    $settingsControllerBinding -match 'guid: 074c9cc060cc450bae0b79e32866a20b') 'The exit-menu button must reference the existing operation settings window.'
+Write-Output 'PASS: ESC visibility and input, Continue, Settings transition, logout and quit routing, and scene wiring.'

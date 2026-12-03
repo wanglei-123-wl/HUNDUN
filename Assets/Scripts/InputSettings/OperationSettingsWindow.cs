@@ -161,9 +161,12 @@ namespace Game.InputSettings
             }
         }
 
-        private void Open()
+        internal bool CanOpen => isActiveAndEnabled && settings != null && modal != null
+            && !modal.gameObject.activeSelf && !GameplayUiInputGuard.BlocksWorldActions;
+
+        internal void Open()
         {
-            if (modal.gameObject.activeSelf || GameplayUiInputGuard.BlocksWorldActions) return;
+            if (!CanOpen) return;
             previousSelection = EventSystem.current?.currentSelectedGameObject;
             modal.gameObject.SetActive(true);
             entryButton.gameObject.SetActive(false);
