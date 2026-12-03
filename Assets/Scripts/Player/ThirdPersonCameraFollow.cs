@@ -194,7 +194,7 @@ public class ThirdPersonCameraFollow : MonoBehaviour
     public void SampleInput()
     {
         bool focused = Application.isFocused;
-        bool lockLost = cameraCursor.IsCaptured && Cursor.lockState != CursorLockMode.Locked;
+        bool lockLost = cameraCursor.IsLocked && Cursor.lockState != CursorLockMode.Locked;
         if (!focused || lockLost || GetFollowTarget() == null || GameplayUiInputGuard.BlocksCameraInput)
         {
             CancelCameraDrag(focused && !lockLost);
@@ -205,21 +205,23 @@ public class ThirdPersonCameraFollow : MonoBehaviour
 
         lastSampledInputFrame = Time.frameCount;
         GamePointerInput.SetDragThreshold(mouseDragThreshold);
+        // Save the press point before crossing the drag threshold can recenter the pointer.
+        if (GamePointerInput.CameraHeldInWorld(GameInputAction.FreeLook)
+            || GamePointerInput.CameraHeldInWorld(GameInputAction.SteerLook))
+            cameraCursor.Capture();
+        else
+            ReleaseCameraCursor(true);
+
         leftDragging = GamePointerInput.DraggedInWorld(GameInputAction.FreeLook);
         rightDragging = GamePointerInput.DraggedInWorld(GameInputAction.SteerLook);
         if (leftDragging || rightDragging)
         {
-            cameraCursor.Capture();
             Vector2 mouseDelta = GamePointerInput.WorldMouseDelta;
+            cameraCursor.Lock();
             yaw += mouseDelta.x * mouseXSpeed;
             pitch -= mouseDelta.y * mouseYSpeed;
             pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
         }
-        else
-        {
-            ReleaseCameraCursor(true);
-        }
-
         if (rightDragging)
         {
             characterLookYaw = yaw;

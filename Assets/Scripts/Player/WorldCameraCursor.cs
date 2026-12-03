@@ -7,6 +7,7 @@ using UnityEngine;
 internal sealed class WorldCameraCursor
 {
     public bool IsCaptured { get; private set; }
+    public bool IsLocked { get; private set; }
 
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
     private IntPtr capturedWindow;
@@ -22,8 +23,15 @@ internal sealed class WorldCameraCursor
         if (GetCursorPos(out capturedPosition) && IsInClientArea(window, capturedPosition))
             capturedWindow = window;
 #endif
-        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
         IsCaptured = true;
+    }
+
+    public void Lock()
+    {
+        if (!IsCaptured || IsLocked) return;
+        Cursor.lockState = CursorLockMode.Locked;
+        IsLocked = true;
     }
 
     public bool Release(bool restorePosition)
@@ -31,14 +39,17 @@ internal sealed class WorldCameraCursor
         if (!IsCaptured) return false;
 
         IsCaptured = false;
-        Cursor.lockState = CursorLockMode.None;
+        if (IsLocked)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            IsLocked = false;
+        }
         bool restored = false;
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
         IntPtr window = capturedWindow;
         capturedWindow = IntPtr.Zero;
         if (restorePosition && Application.isFocused && window == GetForegroundWindow()
             && IsInClientArea(window, capturedPosition) && GetCursorPos(out ScreenPoint currentPosition)
-            && IsInClientArea(window, currentPosition)
             && (currentPosition.X != capturedPosition.X || currentPosition.Y != capturedPosition.Y))
             restored = SetCursorPos(capturedPosition.X, capturedPosition.Y);
 #endif

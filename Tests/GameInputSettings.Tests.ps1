@@ -309,6 +309,9 @@ namespace Game.InputSettings
             GamePointerInput.SetDragThreshold(4f);
             Input.Frame(press: KeyCode.Mouse1, release: KeyCode.Escape);
             Check(GamePointerInput.PressedInWorld(GameInputAction.ToggleTarget), "Right button must start world interaction.");
+            Check(GamePointerInput.CameraHeldInWorld(GameInputAction.SteerLook)
+                && !GamePointerInput.DraggedInWorld(GameInputAction.SteerLook),
+                "The camera must see the press for cursor capture before rotating the view.");
             Input.Frame(delta: 5f);
             Check(GamePointerInput.DraggedInWorld(GameInputAction.SteerLook), "Dragging the right button must steer.");
             Input.Frame(release: KeyCode.Mouse1);
@@ -349,7 +352,8 @@ namespace Game.InputSettings
             GamePointerInput.CancelCameraDrags();
             EventSystem.current.Hit = null;
             Input.Frame(delta: 6f);
-            Check(!GamePointerInput.DraggedInWorld(GameInputAction.SteerLook)
+            Check(!GamePointerInput.CameraHeldInWorld(GameInputAction.SteerLook)
+                && !GamePointerInput.DraggedInWorld(GameInputAction.SteerLook)
                 && GamePointerInput.HeldInWorld(GameInputAction.ToggleTarget),
                 "Closing UI must not resume a cancelled drag or steal a world hold.");
             Input.Frame(release: KeyCode.Mouse1);

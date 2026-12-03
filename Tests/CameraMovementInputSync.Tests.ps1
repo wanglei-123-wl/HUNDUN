@@ -16,6 +16,7 @@ $cursor = [regex]::Replace($cursor, '(?ms)    \[DllImport\("user32\.dll"\)\][\s\
     }
     private static bool SetCursorPos(int x, int y)
     {
+        Cursor.RestoredWhileVisible |= Cursor.visible;
         Cursor.X = x;
         Cursor.Y = y;
         Cursor.Restores++;
@@ -51,6 +52,7 @@ namespace UnityEngine
     {
         private static CursorLockMode mode;
         public static bool visible = true;
+        public static bool RestoredWhileVisible;
         public static int X = 150, Y = 240, Restores;
         public static IntPtr Window = new IntPtr(1);
         public static CursorLockMode lockState
@@ -107,6 +109,13 @@ public static class GamePointerInput
         leftCancelled |= Input.LeftHeld;
         rightCancelled |= Input.RightHeld;
     }
+    public static bool CameraHeldInWorld(GameInputAction action)
+    {
+        bool left = action == GameInputAction.FreeLook;
+        ref bool cancelled = ref (left ? ref leftCancelled : ref rightCancelled);
+        if (left ? Input.LeftDown : Input.RightDown) cancelled = false;
+        return !cancelled && (left ? Input.LeftHeld : Input.RightHeld);
+    }
     public static float Scroll(GameInputAction positive, GameInputAction negative) => Input.mouseScrollDelta.y;
     public static bool DraggedInWorld(GameInputAction action)
     {
@@ -157,10 +166,15 @@ public static class CameraMovementInputSyncTests
         camera.SampleInput();
         Check(camera.CameraYaw == 0f && !camera.CharacterLookActive,
             "Right click below the drag threshold must not rotate the camera.");
+        Check(camera.Captured && !Cursor.visible && Cursor.lockState == CursorLockMode.None
+            && Cursor.X == 150 && Cursor.Y == 240,
+            "The press frame must save the original point and hide the cursor before the drag threshold.");
 
         UnityEngine.Time.frameCount = 2;
         UnityEngine.Input.RightDown = false;
         UnityEngine.Input.MouseX = 3f;
+        Cursor.X = 153;
+        Cursor.Y = 241;
         camera.SampleInput();
         Check(camera.CameraYaw == 6f && camera.CharacterLookActive && camera.Captured,
             "Movement input must see the current frame's right-drag yaw.");
@@ -248,6 +262,25 @@ public static class CameraMovementInputSyncTests
         camera.ChangeFocus(true);
         camera.SampleInput();
         Check(!camera.Captured, "Regaining focus must require a new mouse press.");
+
+        UnityEngine.Time.frameCount = 13;
+        UnityEngine.Input.RightHeld = false;
+        UnityEngine.Input.LeftHeld = UnityEngine.Input.LeftDown = true;
+        UnityEngine.Input.MouseX = 0f;
+        Cursor.X = 121;
+        Cursor.Y = 183;
+        float yawBeforeClick = camera.CameraYaw;
+        camera.SampleInput();
+        Check(!Cursor.visible && Cursor.lockState == CursorLockMode.None,
+            "Free-look must hide immediately during a short click as well.");
+        UnityEngine.Time.frameCount = 14;
+        UnityEngine.Input.LeftHeld = UnityEngine.Input.LeftDown = false;
+        Cursor.X = 123;
+        Cursor.Y = 184;
+        camera.SampleInput();
+        Check(Cursor.visible && Cursor.X == 121 && Cursor.Y == 183
+            && !camera.Captured && camera.CameraYaw == yawBeforeClick && !Cursor.RestoredWhileVisible,
+            "A short click must restore its start point without rotating the view.");
     }
 }
 '@.Replace('__SAMPLE__', $sample.Value).Replace('__RELEASE__', $release.Value).Replace('__FOCUS__', $focus.Value)

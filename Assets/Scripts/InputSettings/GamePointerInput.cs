@@ -6,7 +6,7 @@ namespace Game.InputSettings
 {
     internal static class GamePointerInput
     {
-        private enum Phase { Press, Hold, Click, Drag }
+        private enum Phase { Press, Hold, Click, Drag, CameraHold }
 
         private sealed class WorldPress
         {
@@ -58,6 +58,7 @@ namespace Game.InputSettings
         internal static bool HeldInWorld(GameInputAction action) => ReadWorld(action, Phase.Hold);
         internal static bool ClickedInWorld(GameInputAction action) => ReadWorld(action, Phase.Click);
         internal static bool DraggedInWorld(GameInputAction action) => ReadWorld(action, Phase.Drag);
+        internal static bool CameraHeldInWorld(GameInputAction action) => ReadWorld(action, Phase.CameraHold);
 
         internal static void CancelCameraDrags()
         {
@@ -151,6 +152,7 @@ namespace Game.InputSettings
                     continue;
                 if (phase == Phase.Press && state.Pressed) return true;
                 if (phase == Phase.Hold && state.Held) return true;
+                if (phase == Phase.CameraHold && state.Held && !state.CameraDragCancelled) return true;
                 if (phase == Phase.Click && state.Released && !state.ClickSuppressed && state.DragDistance <= dragThreshold)
                     return true;
                 if (phase == Phase.Drag && state.Held && state.DragDistance > dragThreshold
