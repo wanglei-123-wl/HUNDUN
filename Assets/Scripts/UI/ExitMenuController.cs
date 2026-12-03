@@ -12,6 +12,8 @@ namespace Game.UI
         [SerializeField, InspectorName("继续游戏按钮")] private Button continueButton;
         [SerializeField, InspectorName("登出按钮")] private Button logoutButton;
         [SerializeField, InspectorName("退出游戏按钮")] private Button quitButton;
+        [SerializeField, InspectorName("操作设置按钮")] private Button settingsButton;
+        [SerializeField, InspectorName("设置界面")] private OperationSettingsWindow settingsWindow;
         [SerializeField, InspectorName("游戏会话")] private GameSession gameSession;
 
         private bool exitRequested;
@@ -33,6 +35,8 @@ namespace Game.UI
                 logoutButton.onClick.AddListener(ReturnToCharacterSelect);
             if (quitButton != null)
                 quitButton.onClick.AddListener(QuitGame);
+            if (settingsButton != null)
+                settingsButton.onClick.AddListener(OpenSettings);
         }
 
         private void OnDisable()
@@ -43,6 +47,8 @@ namespace Game.UI
                 logoutButton.onClick.RemoveListener(ReturnToCharacterSelect);
             if (quitButton != null)
                 quitButton.onClick.RemoveListener(QuitGame);
+            if (settingsButton != null)
+                settingsButton.onClick.RemoveListener(OpenSettings);
             GameplayUiInputGuard.UnregisterModal(menuContent);
             Hide();
         }
@@ -50,6 +56,15 @@ namespace Game.UI
         private void ContinueGame()
         {
             if (!exitRequested) Hide();
+        }
+
+        private void OpenSettings()
+        {
+            if (exitRequested || !IsOpen || settingsWindow == null || !settingsWindow.CanOpen)
+                return;
+
+            Hide();
+            settingsWindow.Open();
         }
 
         private void ReturnToCharacterSelect()
@@ -68,6 +83,7 @@ namespace Game.UI
             if (continueButton != null) continueButton.interactable = false;
             if (logoutButton != null) logoutButton.interactable = false;
             if (quitButton != null) quitButton.interactable = false;
+            if (settingsButton != null) settingsButton.interactable = false;
         }
 
         private void LateUpdate()
