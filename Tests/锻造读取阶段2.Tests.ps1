@@ -147,7 +147,8 @@ Assert-True ([Game.UI.Notice.GameNoticeService]::Notices.Count -eq $noticeCount)
     'A completed failure remains pending while the forging panel is closed.'
 $notice.Invoke($runtime, @()) | Out-Null
 Assert-True ([Game.UI.Notice.GameNoticeService]::Notices.Count -eq ($noticeCount + 1) -and
-    [Game.UI.Notice.GameNoticeService]::Notices[-1] -eq '锻造失败') `
+    [Game.UI.Notice.GameNoticeService]::Notices[-1] -eq '锻造失败' -and
+    [Game.UI.Notice.GameNoticeService]::LastDuration -eq 4) `
     'Re-entry preserves the active task needed to recognize a server-cleared failure.'
 $dispatcher.Dispatch('forging_changed', $settledJson)
 $notice.Invoke($runtime, @()) | Out-Null

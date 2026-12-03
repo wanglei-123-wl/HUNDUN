@@ -244,11 +244,15 @@ namespace Game.Inventory {
 namespace Game.UI.Notice {
     public static class GameNoticeService {
         public static readonly List<string> Notices = new();
+        public static float LastDuration;
         public static bool Show(string text) {
             Notices.Add(text);
             return true;
         }
-        public static bool TryShowWhenIdle(string text) => Show(text);
+        public static bool TryShowWhenIdle(string text, float duration) {
+            LastDuration = duration;
+            return Show(text);
+        }
     }
 }
 namespace Game.Cultivation.Runtime {

@@ -6,6 +6,8 @@ namespace Game.UI.Notice
 {
     internal sealed class CraftFailureNotice
     {
+        private const float NoticeDurationSeconds = 4f;
+
         [Serializable]
         private sealed class SavedState
         {
@@ -95,7 +97,7 @@ namespace Game.UI.Notice
                 return;
             string text = count == 1 ? message : message + "（"
                 + count.ToString(CultureInfo.InvariantCulture) + "次）";
-            if (!GameNoticeService.TryShowWhenIdle(text))
+            if (!GameNoticeService.TryShowWhenIdle(text, NoticeDurationSeconds))
             {
                 retryShowAt = Time.unscaledTime + 0.25f;
                 return;

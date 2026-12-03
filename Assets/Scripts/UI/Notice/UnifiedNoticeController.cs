@@ -52,7 +52,9 @@ namespace Game.UI.Notice
             SetVisible(false);
         }
 
-        public void Show(string message)
+        public void Show(string message) => Show(message, null);
+
+        internal void Show(string message, float? durationOverride)
         {
             if (!initialized || string.IsNullOrWhiteSpace(message))
             {
@@ -68,9 +70,10 @@ namespace Game.UI.Notice
                 hideCoroutine = null;
             }
 
-            if (isActiveAndEnabled && visibleDuration > 0f)
+            float duration = durationOverride ?? visibleDuration;
+            if (isActiveAndEnabled && duration > 0f)
             {
-                hideCoroutine = StartCoroutine(HideAfterDelay());
+                hideCoroutine = StartCoroutine(HideAfterDelay(duration));
             }
         }
 
@@ -90,9 +93,9 @@ namespace Game.UI.Notice
             SetVisible(false);
         }
 
-        private IEnumerator HideAfterDelay()
+        private IEnumerator HideAfterDelay(float duration)
         {
-            yield return new WaitForSecondsRealtime(visibleDuration);
+            yield return new WaitForSecondsRealtime(duration);
             hideCoroutine = null;
             Hide();
         }

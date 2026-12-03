@@ -25,9 +25,10 @@ namespace Game.UI.Notice
 
         public static bool Show(string message) => Show(message, false);
 
-        internal static bool TryShowWhenIdle(string message) => Show(message, true);
+        internal static bool TryShowWhenIdle(string message, float duration) =>
+            Show(message, true, duration);
 
-        private static bool Show(string message, bool onlyWhenIdle)
+        private static bool Show(string message, bool onlyWhenIdle, float? duration = null)
         {
             if (string.IsNullOrWhiteSpace(message))
             {
@@ -64,7 +65,7 @@ namespace Game.UI.Notice
             missingNoticeLogged = false;
             if (onlyWhenIdle && !controller.IsReadyForNotice)
                 return false;
-            controller.Show(message);
+            controller.Show(message, duration);
             return true;
         }
 

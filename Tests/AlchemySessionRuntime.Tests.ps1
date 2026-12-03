@@ -148,10 +148,15 @@ namespace Game.UI.Notice {
         public static string LastMessage;
         public static int ShownCount;
         public static bool Busy;
+        public static float LastDuration;
         public static bool Show(string message) {
             LastMessage = message; ShownCount++; return true;
         }
-        public static bool TryShowWhenIdle(string message) => !Busy && Show(message);
+        public static bool TryShowWhenIdle(string message, float duration) {
+            if (Busy) return false;
+            LastDuration = duration;
+            return Show(message);
+        }
     }
 }
 public class GameSession {
@@ -670,7 +675,8 @@ $runtime.SuspendSession($owner)
 $runtime.BeginSession($owner, 42, $owner.AlchemyOperationSessionId)
 $notice.Invoke($runtime, @()) | Out-Null
 Assert-True ([Game.UI.Notice.GameNoticeService]::ShownCount -eq ($shownBeforeFailure + 1) -and
-    [Game.UI.Notice.GameNoticeService]::LastMessage -eq '炼丹失败') `
+    [Game.UI.Notice.GameNoticeService]::LastMessage -eq '炼丹失败' -and
+    [Game.UI.Notice.GameNoticeService]::LastDuration -eq 4) `
     'Opening the panel restores the pending settlement even after re-entry.'
 $dispatcher.Dispatch('alchemy_changed', $failure)
 $notice.Invoke($runtime, @()) | Out-Null
