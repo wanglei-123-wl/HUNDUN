@@ -95,6 +95,7 @@ public partial class GameSession : MonoBehaviour
     private LocalPlayerVisualSmoother localPlayerVisualSmoother;
     private LocalPlayerVisualGrounding localPlayerVisualGrounding;
     private PlayerGroundRingEffect localGroundRing;
+    private PlayerOverheadPresenter localPlayerOverhead;
     private bool localPlayerDead;
     private long localCharacterDbId;
     private bool legacyWorldSnapshotRegistered;
@@ -620,12 +621,17 @@ public partial class GameSession : MonoBehaviour
 
     private void LateUpdate()
     {
+        bool showLocalOverhead = IsWorldReady && !mapTransferPaused;
+        if (localPlayerOverhead != null && localPlayerOverhead.gameObject.activeSelf != showLocalOverhead)
+            localPlayerOverhead.gameObject.SetActive(showLocalOverhead);
         if (localGroundRing != null)
             localGroundRing.enabled = IsWorldReady && !mapTransferPaused && !localPlayerDead;
     }
 
     private void OnDisable()
     {
+        if (localPlayerOverhead != null)
+            localPlayerOverhead.gameObject.SetActive(false);
         if (localGroundRing != null)
             localGroundRing.enabled = false;
     }
@@ -635,6 +641,8 @@ public partial class GameSession : MonoBehaviour
         mapTraversal.Dispose();
         if (localGroundRing != null)
             Destroy(localGroundRing.gameObject);
+        if (localPlayerOverhead != null)
+            Destroy(localPlayerOverhead.gameObject);
         StopSession(false);
     }
 
@@ -2574,6 +2582,7 @@ public partial class GameSession : MonoBehaviour
             : localCharacterVisualRoot;
         BindCameraFollow(cameraFollowTarget, localPlayerRoot.transform, currentVisual, boundAnimator);
         BindLocalGroundRing(cameraFollowTarget, localPlayerRoot.transform);
+        BindLocalPlayerOverhead(localPlayerRoot.transform, boundAnimator);
     }
 
     private Transform LocalPresentationRoot => localPlayerVisualGrounding != null
@@ -2600,6 +2609,29 @@ public partial class GameSession : MonoBehaviour
 
         localPlayerRoot.GetComponent<LocalPlayerCombatController>()
             .BindSkillRelease(localSkillReleasePoint, aimer);
+    }
+
+    private void BindLocalPlayerOverhead(Transform playerRoot, Animator animator)
+    {
+        if (entityManagerObject == null || !entityManagerObject.TryGetComponent(out EntityManager entityManager))
+            return;
+
+        if (localPlayerOverhead == null)
+        {
+            GameObject overhead = entityManager.CreatePlayerOverhead(playerRoot);
+            if (overhead == null) return;
+            if (!overhead.TryGetComponent(out localPlayerOverhead))
+            {
+                Destroy(overhead);
+                return;
+            }
+            localPlayerOverhead.ConfigureForLocalPlayer();
+            overhead.SetActive(IsWorldReady && !mapTransferPaused);
+        }
+
+        localPlayerOverhead.BindModel(animator, entityManager.PlayerOverheadOffset);
+        localPlayerOverhead.SetNickname(LocalNickname);
+        entityManager.BindPlayerOverheadHealth(localPlayerOverhead.gameObject, LocalCharacterDbId);
     }
 
     private void BindLocalGroundRing(Transform followTarget, Transform playerRoot)

@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 [DefaultExecutionOrder(100)]
 [DisallowMultipleComponent]
@@ -32,6 +33,15 @@ public sealed class PlayerOverheadPresenter : MonoBehaviour
         if (nicknameText == null) return;
         nicknameText.text = nickname?.Trim() ?? string.Empty;
         nicknameText.enabled = nicknameText.text.Length != 0;
+    }
+
+    internal void ConfigureForLocalPlayer()
+    {
+        SetNickname(null);
+        if (nicknameText != null)
+            nicknameText.color = Color.green;
+        if (overheadCanvas != null && overheadCanvas.TryGetComponent(out GraphicRaycaster raycaster))
+            raycaster.enabled = false;
     }
 
     private void LateUpdate()
