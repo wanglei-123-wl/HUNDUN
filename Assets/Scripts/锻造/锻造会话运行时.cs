@@ -18,6 +18,8 @@ namespace Game.Forging.Runtime
         [SerializeField, Min(1f)] private float requestTimeoutSeconds = 10f;
         private readonly 锻造目录状态 catalog = new 锻造目录状态();
         private readonly 锻造任务状态 tasks = new 锻造任务状态();
+        private readonly CraftFailureNotice failureNotice =
+            new CraftFailureNotice("forging_failure_notice_", "锻造失败");
         private readonly 锻造学习状态 learn = new 锻造学习状态();
         private readonly 锻造开工状态 start = new 锻造开工状态();
         private readonly 锻造领取状态 claim = new 锻造领取状态();
@@ -150,6 +152,7 @@ namespace Game.Forging.Runtime
                 return;
             }
             characterDbId = activeCharacterDbId;
+            failureNotice.BindCharacter(characterDbId);
             activeProtocolVersion = protocolVersion;
             operationSessionId = sessionId;
             enteredEpoch = network.ConnectionEpoch;
@@ -169,6 +172,12 @@ namespace Game.Forging.Runtime
         {
             if (session == owner)
                 Suspend();
+        }
+
+        internal void ShowPendingFailureNotice()
+        {
+            if (IsSessionActive)
+                failureNotice.TryShow();
         }
 
         public bool RequestCatalog()
@@ -960,9 +969,10 @@ namespace Game.Forging.Runtime
                 || result.stackItemChanges?.Length > 0
                 || result.wallets?.Length > 0)
                 inventory?.RequestSnapshot();
-            if (!result.idempotentReplay)
-                GameNoticeService.Show(claimSucceeded
-                    ? "锻造装备已领取" : "本次锻造失败，材料已消耗");
+            if (!claimSucceeded)
+                failureNotice.Record(claim.TaskId, tasks.Snapshot?.revision ?? claim.TaskRevision);
+            else if (!result.idempotentReplay)
+                GameNoticeService.Show("锻造装备已领取");
             ResolveClaim();
         }
 
@@ -1116,6 +1126,9 @@ namespace Game.Forging.Runtime
             if (applied == 锻造任务接收结果.已更新
                 || applied == 锻造任务接收结果.未变化)
             {
+                锻造任务 task = tasks.Snapshot.currentTask;
+                failureNotice.ObserveForgingSnapshot(task?.taskId, task?.succeeded,
+                    task?.endsAtUnixMilliseconds ?? 0, tasks.Snapshot.revision, tasks.LastServerTime);
                 if (tasks.Snapshot?.learnedRecipeIds != null)
                     UpdateLearnedRecipes(tasks.Snapshot.learnedRecipeIds);
                 IsSnapshotCurrent = true;

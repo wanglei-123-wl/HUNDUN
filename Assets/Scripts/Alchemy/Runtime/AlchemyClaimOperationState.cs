@@ -32,6 +32,7 @@ namespace Game.Alchemy.Runtime
         public bool NeedsRecovery => pending != null && recoveryPending
             && !pending.conflicted;
         public bool ExpectsOutput => pending != null && pending.expectsOutput;
+        internal string TaskId => pending?.taskId;
         public long LastSentAt => pending?.lastSentAt ?? 0;
 
         public long EnterWorld(long character, string currentSession,

@@ -13,8 +13,9 @@ $selection = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造交互数
 $blueprintRows = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造图谱列表.cs') -Raw
 $itemCatalog = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Protocol/CultivationItemCatalogMessages.cs') -Raw
 $ownership = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Model/V2/InventoryOwnershipSnapshot.cs') -Raw
+$failureNotice = Get-Content (Join-Path $root 'Assets/Scripts/UI/Notice/CraftFailureNotice.cs') -Raw
 $sources = @($protocol, $catalogState, $taskState, $startState, $claimState, $learnState,
-    $selection, $blueprintRows, $itemCatalog, $ownership, $runtime) | ForEach-Object {
+    $selection, $blueprintRows, $itemCatalog, $ownership, $failureNotice, $runtime) | ForEach-Object {
     $_ -replace '(?m)^using [^\r\n]+;\r?\n', ''
 }
 $fixture = @'
@@ -243,7 +244,11 @@ namespace Game.Inventory {
 namespace Game.UI.Notice {
     public static class GameNoticeService {
         public static readonly List<string> Notices = new();
-        public static void Show(string text) => Notices.Add(text);
+        public static bool Show(string text) {
+            Notices.Add(text);
+            return true;
+        }
+        public static bool TryShowWhenIdle(string text) => Show(text);
     }
 }
 namespace Game.Cultivation.Runtime {

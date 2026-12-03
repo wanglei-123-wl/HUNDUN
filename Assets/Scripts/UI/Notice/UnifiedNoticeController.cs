@@ -14,6 +14,9 @@ namespace Game.UI.Notice
         private Coroutine hideCoroutine;
         private bool initialized;
 
+        internal bool IsReadyForNotice => initialized && !displayRoot.activeSelf
+            && (displayRoot.transform.parent == null || displayRoot.transform.parent.gameObject.activeInHierarchy);
+
         private void Awake()
         {
             if (displayRoot == null)

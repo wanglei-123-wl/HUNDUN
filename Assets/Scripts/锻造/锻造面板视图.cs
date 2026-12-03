@@ -182,6 +182,7 @@ namespace Game.Forging.Presentation
             }
             TickTask();
             RefreshStartButton();
+            runtime?.ShowPendingFailureNotice();
             if ((quantityDialog == null
                     || (!quantityDialog.gameObject.activeSelf
                         && quantityDialog.LastEscapeFrame != Time.frameCount))

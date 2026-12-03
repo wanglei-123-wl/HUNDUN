@@ -33,6 +33,7 @@ namespace Game.Forging.Runtime
         public long LastSentAt => pending?.lastSentAt ?? 0;
         public long ExpectedInventoryRevision => pending?.expectedInventoryRevision ?? -1;
         public long TaskRevision => pending?.taskRevision ?? -1;
+        internal string TaskId => pending?.taskId;
 
         public long EnterWorld(long character, string currentSession, long nextSequence)
         {

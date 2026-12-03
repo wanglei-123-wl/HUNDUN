@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $paths = @(
+    'Assets/Scripts/UI/Notice/CraftFailureNotice.cs',
     'Assets/Scripts/Cultivation/Protocol/RefiningSnapshotWireState.cs',
     'Assets/Scripts/Alchemy/Protocol/AlchemyMessages.cs',
     'Assets/Scripts/Alchemy/Protocol/AlchemyCatalogState.cs',
@@ -145,9 +146,12 @@ namespace Game.Cultivation.Protocol {
 namespace Game.UI.Notice {
     public static class GameNoticeService {
         public static string LastMessage;
+        public static int ShownCount;
+        public static bool Busy;
         public static bool Show(string message) {
-            LastMessage = message; return true;
+            LastMessage = message; ShownCount++; return true;
         }
+        public static bool TryShowWhenIdle(string message) => !Busy && Show(message);
     }
 }
 public class GameSession {
@@ -650,6 +654,39 @@ Assert-True ($runtime.IsSnapshotCurrent -and
     $null -eq $runtime.Snapshot.currentTask -and
     $sameRevisionChanges -eq 4) `
     'The retried query restores current empty-furnace state.'
+
+$notice = $runtime.GetType().GetMethod('ShowPendingFailureNotice',
+    [System.Reflection.BindingFlags]'NonPublic,Instance')
+$failure = ('{"msgId":"alchemy_changed","type":"alchemy_changed",' +
+    '"alchemyOperationSessionId":"' + $owner.AlchemyOperationSessionId +
+    '","requestSequence":0,"success":true,"serverTime":2500,' +
+    '"snapshot":{"characterDbId":42,"revision":21,"learnedRecipeIds":[],' +
+    '"currentTask":null,"lastFailure":{"taskId":"failed-pill","revision":21}}}')
+$shownBeforeFailure = [Game.UI.Notice.GameNoticeService]::ShownCount
+$dispatcher.Dispatch('alchemy_changed', $failure)
+Assert-True ([Game.UI.Notice.GameNoticeService]::ShownCount -eq $shownBeforeFailure) `
+    'A server-confirmed failure stays pending while the panel is closed.'
+$runtime.SuspendSession($owner)
+$runtime.BeginSession($owner, 42, $owner.AlchemyOperationSessionId)
+$notice.Invoke($runtime, @()) | Out-Null
+Assert-True ([Game.UI.Notice.GameNoticeService]::ShownCount -eq ($shownBeforeFailure + 1) -and
+    [Game.UI.Notice.GameNoticeService]::LastMessage -eq '炼丹失败') `
+    'Opening the panel restores the pending settlement even after re-entry.'
+$dispatcher.Dispatch('alchemy_changed', $failure)
+$notice.Invoke($runtime, @()) | Out-Null
+Assert-True ([Game.UI.Notice.GameNoticeService]::ShownCount -eq ($shownBeforeFailure + 1)) `
+    'Reopening or receiving the same settlement again must not repeat the notice.'
+$dispatcher.Dispatch('alchemy_changed', $failure.Replace('failed-pill', 'another-pill').
+    Replace('"revision":21', '"revision":22').Replace('"serverTime":2500', '"serverTime":2600'))
+[Game.UI.Notice.GameNoticeService]::Busy = $true
+$notice.Invoke($runtime, @()) | Out-Null
+Assert-True ([Game.UI.Notice.GameNoticeService]::ShownCount -eq ($shownBeforeFailure + 1)) `
+    'An active unified notice must not consume a pending failure.'
+[Game.UI.Notice.GameNoticeService]::Busy = $false
+[UnityEngine.Time]::unscaledTime += 1
+$notice.Invoke($runtime, @()) | Out-Null
+Assert-True ([Game.UI.Notice.GameNoticeService]::ShownCount -eq ($shownBeforeFailure + 2)) `
+    'An open panel shows the next distinct failure when the notice slot is free.'
 
 $sessionSource = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
 Assert-True ($sessionSource.Contains('AlchemySessionRuntime.Ensure(networkManager, this);') -and

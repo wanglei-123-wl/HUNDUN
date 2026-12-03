@@ -147,6 +147,7 @@ namespace Game.Alchemy.Presentation
             }
             RefreshStartButton();
             TickTask();
+            runtime?.ShowPendingFailureNotice();
         }
 
         private void OnDisable()
@@ -346,6 +347,8 @@ namespace Game.Alchemy.Presentation
             if (!isActiveAndEnabled)
                 return;
             Render();
+            if (result.ConfirmsFailedTask)
+                return;
             GameNoticeService.Show(!string.IsNullOrWhiteSpace(result.message)
                 ? result.message
                 : result.success ? "收炉已确认" : "收炉失败，请刷新状态");

@@ -129,6 +129,40 @@ Assert-True ($network.Sent.Count -eq 3) `
 $owner.ForgingOperationSessionId = $sessionA
 Assert-True (-not $runtime.IsSessionActive) 'Session mismatch must revoke reads.'
 
+$owner.ForgingOperationSessionId = $sessionB
+$runtime.BeginSession($owner, 43, 1, $sessionB)
+$notice = $runtime.GetType().GetMethod('ShowPendingFailureNotice',
+    [System.Reflection.BindingFlags]'NonPublic,Instance')
+$changedPrefix = $changed.Substring(0, $changed.IndexOf('"snapshot"'))
+$runningTask = $active.TrimStart('{')
+$settledFailure = '{"snapshot":{"characterDbId":43,"revision":2,"currentTask":null}}'
+$noticeCount = [Game.UI.Notice.GameNoticeService]::Notices.Count
+$dispatcher.Dispatch('forging_changed', $changedPrefix + $runningTask)
+$runtime.SuspendSession($owner)
+$runtime.BeginSession($owner, 43, 1, $sessionB)
+$settledJson = $changedPrefix.Replace('1793757601000', '1793757660000') +
+    $settledFailure.TrimStart('{')
+$dispatcher.Dispatch('forging_changed', $settledJson)
+Assert-True ([Game.UI.Notice.GameNoticeService]::Notices.Count -eq $noticeCount) `
+    'A completed failure remains pending while the forging panel is closed.'
+$notice.Invoke($runtime, @()) | Out-Null
+Assert-True ([Game.UI.Notice.GameNoticeService]::Notices.Count -eq ($noticeCount + 1) -and
+    [Game.UI.Notice.GameNoticeService]::Notices[-1] -eq '锻造失败') `
+    'Re-entry preserves the active task needed to recognize a server-cleared failure.'
+$dispatcher.Dispatch('forging_changed', $settledJson)
+$notice.Invoke($runtime, @()) | Out-Null
+Assert-True ([Game.UI.Notice.GameNoticeService]::Notices.Count -eq ($noticeCount + 1)) `
+    'A repeated cleared snapshot and another opening must not duplicate the notice.'
+
+$otherTask = $runningTask.Replace('33333333-3333-4333-8333-333333333333',
+    '99999999-9999-4999-8999-999999999999').Replace('"revision":1', '"revision":3')
+$dispatcher.Dispatch('forging_changed', $changedPrefix + $otherTask)
+$dispatcher.Dispatch('forging_changed', $settledJson.Replace('"revision":2', '"revision":5'))
+$notice.Invoke($runtime, @()) | Out-Null
+Assert-True ([Game.UI.Notice.GameNoticeService]::Notices.Count -eq ($noticeCount + 1)) `
+    'A successful forging followed by a claim must not be inferred as failure.'
+$owner.ForgingOperationSessionId = $sessionA
+
 $panel = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造面板视图.cs') -Raw
 Assert-True ($panel.Contains('runtime.CatalogChanged += HandleCatalogChanged') -and
     $panel.Contains('runtime.SnapshotChanged += HandleSnapshotChanged') -and
@@ -136,7 +170,8 @@ Assert-True ($panel.Contains('runtime.CatalogChanged += HandleCatalogChanged') -
     $panel.Contains('shownLearnedRecipeIds != runtime.LearnedRecipeIds') -and
     $panel.Contains('FindIcon(current.outputItemId)') -and
     $panel.Contains('current.succeeded == true') -and
-    $panel.Contains('runtime?.EstimatedServerTime')) `
+    $panel.Contains('runtime?.EstimatedServerTime') -and
+    $panel.Contains('runtime?.ShowPendingFailureNotice();')) `
     'The panel must display server recipes and task time without inventing unlocks.'
 
 Write-Output 'PASS: forging catalog batches, snapshot revisions and active queries.'

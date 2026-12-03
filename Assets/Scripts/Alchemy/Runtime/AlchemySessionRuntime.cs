@@ -18,6 +18,8 @@ namespace Game.Alchemy.Runtime
             new AlchemyCatalogState();
         private readonly AlchemySnapshotState snapshotState =
             new AlchemySnapshotState();
+        private readonly CraftFailureNotice failureNotice =
+            new CraftFailureNotice("alchemy_failure_notice_", "炼丹失败");
         private readonly AlchemyLearnOperationState learnOperation =
             new AlchemyLearnOperationState();
         private readonly AlchemyStartOperationState startOperation =
@@ -148,6 +150,7 @@ namespace Game.Alchemy.Runtime
                 return;
             Suspend();
             characterDbId = activeCharacterDbId;
+            failureNotice.BindCharacter(characterDbId);
             operationSessionId = sessionId;
             enteredEpoch = network.ConnectionEpoch;
             initialCatalogQueryPending = true;
@@ -186,6 +189,12 @@ namespace Game.Alchemy.Runtime
         {
             if (session == owner)
                 Suspend();
+        }
+
+        internal void ShowPendingFailureNotice()
+        {
+            if (CanUseSession())
+                failureNotice.TryShow();
         }
 
         public bool RequestSnapshot()
@@ -679,7 +688,7 @@ namespace Game.Alchemy.Runtime
                 || applied == AlchemySnapshotApplyResult.Unchanged)
             {
                 IsSnapshotCurrent = true;
-                SnapshotChanged?.Invoke(snapshotState.Snapshot);
+                PublishSnapshot();
             }
             else if (applied == AlchemySnapshotApplyResult.Invalid
                 || applied == AlchemySnapshotApplyResult.NotProvided)
@@ -727,7 +736,7 @@ namespace Game.Alchemy.Runtime
                     || applied == AlchemySnapshotApplyResult.Unchanged)
                 {
                     IsSnapshotCurrent = true;
-                    SnapshotChanged?.Invoke(snapshotState.Snapshot);
+                    PublishSnapshot();
                     return;
                 }
                 if (applied == AlchemySnapshotApplyResult.Stale)
@@ -831,7 +840,7 @@ namespace Game.Alchemy.Runtime
             if (appliedStart != AlchemySnapshotApplyResult.Stale)
             {
                 IsSnapshotCurrent = true;
-                SnapshotChanged?.Invoke(snapshotState.Snapshot);
+                PublishSnapshot();
             }
             if (!result.requiresInventorySnapshot)
             {
@@ -913,7 +922,7 @@ namespace Game.Alchemy.Runtime
                         return;
                     }
                     IsSnapshotCurrent = true;
-                    SnapshotChanged?.Invoke(snapshotState.Snapshot);
+                    PublishSnapshot();
                 }
                 if (!result.requiresInventorySnapshot)
                 {
@@ -1026,7 +1035,7 @@ namespace Game.Alchemy.Runtime
                 if (applied != AlchemySnapshotApplyResult.Stale)
                 {
                     IsSnapshotCurrent = true;
-                    SnapshotChanged?.Invoke(snapshotState.Snapshot);
+                    PublishSnapshot();
                 }
                 if (!result.requiresInventorySnapshot
                     && (result.inventoryRevision > 0
@@ -1053,9 +1062,24 @@ namespace Game.Alchemy.Runtime
                     || result.errorCode == "alchemy_inventory_full")
                     RequestSnapshot();
             }
+            result.ConfirmsFailedTask = result.success && !claimOperation.ExpectsOutput;
+            if (result.ConfirmsFailedTask)
+                failureNotice.Record(claimOperation.TaskId, Snapshot?.revision ?? 0);
             claimOperation.Complete();
             claimTimeoutReported = false;
             ClaimResultReceived?.Invoke(result);
+        }
+
+        private void PublishSnapshot()
+        {
+            AlchemySnapshotDto snapshot = snapshotState.Snapshot;
+            AlchemyFailureSettlementDto failure = snapshot.lastFailure;
+            if (failure != null && failure.revision > 0 && failure.revision <= snapshot.revision)
+                failureNotice.Record(failure.taskId, failure.revision);
+            AlchemyTaskDto task = snapshot.currentTask;
+            if (task?.status == "ready" && task.ParsedSucceeded == false)
+                failureNotice.Record(task.taskId, snapshot.revision);
+            SnapshotChanged?.Invoke(snapshot);
         }
 
         private void NoteConfiguration(long revision)

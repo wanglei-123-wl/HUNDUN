@@ -188,12 +188,20 @@ namespace Game.Alchemy.Protocol
     }
 
     [Serializable]
+    public sealed class AlchemyFailureSettlementDto
+    {
+        public string taskId;
+        public long revision;
+    }
+
+    [Serializable]
     public sealed class AlchemySnapshotDto
     {
         public long characterDbId;
         public long revision;
         public string[] learnedRecipeIds;
         public AlchemyTaskDto currentTask;
+        public AlchemyFailureSettlementDto lastFailure;
     }
 
     [Serializable]
@@ -217,6 +225,8 @@ namespace Game.Alchemy.Protocol
         public long inventoryRevision;
         public InventoryV2StackChangeDto[] stackItemChanges;
         public long serverTime;
+
+        internal bool ConfirmsFailedTask { get; set; }
     }
 
     [Serializable]
