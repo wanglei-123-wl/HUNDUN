@@ -78,6 +78,12 @@ public sealed partial class LocalPlayerInputController : MonoBehaviour
         bool gameplayBlocked = GameplayUiInputGuard.BlocksWorldActions;
         bool pointerBlocked = GameplayUiInputGuard.BlocksWorldPointerInput;
         bool keyboardBlocked = GameplayUiInputGuard.BlocksWorldKeyboardInput;
+        if (!gameplayBlocked && !keyboardBlocked && GameKeyboardInput.WasPressed(GameInputAction.CycleEnemyTarget))
+        {
+            ResolveCombatController();
+            if (combatController?.TryCycleEnemyTarget() == true)
+                CancelCombatIntent();
+        }
         worldMovementKeys.RemoveWhere(key => !Input.GetKey(key));
         uiMovementKeys.RemoveWhere(key => !Input.GetKey(key));
         PlayerInputKeys heldKeys = ReadKeys();

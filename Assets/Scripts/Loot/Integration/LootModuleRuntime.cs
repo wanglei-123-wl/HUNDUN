@@ -66,6 +66,11 @@ public sealed class LootModuleRuntime : MonoBehaviour, ILootBattleSyncModule,
         module.Tick();
     }
 
+    private void LateUpdate()
+    {
+        module?.UpdatePickupFlights();
+    }
+
     private void OnDestroy()
     {
         Shutdown();
@@ -255,6 +260,19 @@ public sealed class LootModuleRuntime : MonoBehaviour, ILootBattleSyncModule,
         }
 
         return module.InteractionController.TryHandleClick(view, playerPosition);
+    }
+
+    internal LootInteractionResult TryHandleNearbyPickup()
+    {
+        LocalPlayerProvider provider = LocalPlayerProvider.Instance;
+        Transform player = provider != null ? provider.PlayerTransform : null;
+        if (player == null || !TryInitialize() || !gameSession.IsWorldReady
+            || gameSession.IsLocalPlayerDead || networkManager.SceneOperationsPaused)
+        {
+            return LootInteractionResult.InvalidTarget;
+        }
+
+        return module.InteractionController.TryHandleNearbyPickup(player.position);
     }
 
     public void Shutdown()

@@ -8,6 +8,7 @@ public sealed class LootInteractionController
     private readonly LootPickupService pickupService;
     private readonly LootOwnershipService ownershipService;
     private readonly LootPickupRangeChecker rangeChecker;
+    private readonly WorldLootViewManager viewManager;
     private readonly Func<string> getSelfCharacterDbId;
 
     public event Action<LootState> MoveCloserRequested;
@@ -18,6 +19,7 @@ public sealed class LootInteractionController
         LootPickupService pickupService,
         LootOwnershipService ownershipService,
         LootPickupRangeChecker rangeChecker,
+        WorldLootViewManager viewManager,
         Func<string> getSelfCharacterDbId)
     {
         this.stateStore = stateStore
@@ -30,6 +32,8 @@ public sealed class LootInteractionController
             ?? throw new ArgumentNullException(nameof(ownershipService));
         this.rangeChecker = rangeChecker
             ?? throw new ArgumentNullException(nameof(rangeChecker));
+        this.viewManager = viewManager
+            ?? throw new ArgumentNullException(nameof(viewManager));
         this.getSelfCharacterDbId = getSelfCharacterDbId
             ?? throw new ArgumentNullException(nameof(getSelfCharacterDbId));
     }
@@ -51,6 +55,40 @@ public sealed class LootInteractionController
         Vector3 playerPosition)
     {
         return TryInteract(lootId, playerPosition);
+    }
+
+    public LootInteractionResult TryHandleNearbyPickup(Vector3 playerPosition)
+    {
+        if (pickupService.PendingCount > 0)
+        {
+            return LootInteractionResult.AlreadyPending;
+        }
+
+        string selfCharacterId = getSelfCharacterDbId();
+        LootState nearest = null;
+        float nearestDistanceSquared = float.PositiveInfinity;
+        foreach (LootState loot in stateStore.GetByScene(syncService.CurrentSceneId))
+        {
+            if (!rangeChecker.IsWithinRequestRange(playerPosition, loot.Position)
+                || !viewManager.TryGetView(loot.LootId, out _)
+                || ownershipService.GetOwnershipState(loot, selfCharacterId) == LootOwnershipState.ProtectedByOther)
+            {
+                continue;
+            }
+
+            float distanceSquared = (loot.Position - playerPosition).sqrMagnitude;
+            if (nearest == null || distanceSquared < nearestDistanceSquared
+                || (distanceSquared == nearestDistanceSquared
+                    && string.CompareOrdinal(loot.LootId, nearest.LootId) < 0))
+            {
+                nearest = loot;
+                nearestDistanceSquared = distanceSquared;
+            }
+        }
+
+        return nearest == null
+            ? LootInteractionResult.NoNearbyLoot
+            : TryInteract(nearest.LootId, playerPosition);
     }
 
     public LootInteractionResult TryInteract(

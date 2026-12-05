@@ -3,6 +3,13 @@ $root = Split-Path $PSScriptRoot -Parent
 $presenter = Get-Content (Join-Path $root 'Assets/Scripts/Combat/RemoteSkillCastPresenter.cs') -Raw
 $entity = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/EntityManager.cs') -Raw
 $definition = Get-Content (Join-Path $root 'Assets/Scripts/Combat/Skills/SkillReleaseDefinition.cs') -Raw
+$localCombat = Get-Content (Join-Path $root 'Assets/Scripts/Combat/LocalPlayerCombatController.cs') -Raw
+$localStart = [regex]::Match($localCombat,
+    '(?s)        bool selfTarget = pending.TargetType.*?(?=        if \(pending\.EffectInstance)').Value
+$localPlayback = [regex]::Match($localCombat,
+    '(?s)    private GameObject 播放技能特效\(.*?(?=    private GameObject 播放预制体特效)').Value
+$aimer = Get-Content (Join-Path $root 'Assets/Scripts/Combat/Skills/技能目标瞄准器.cs') -Raw
+if (!$localStart -or !$localPlayback) { throw 'Missing local skill presentation path.' }
 if (($entity -notmatch 'remotePlayers\.TryGetValue\(casterId, out RemotePlayerSync caster\)') -or
     ($entity -notmatch 'remoteSkillRegistry\.TryGet\(message\.skillId, out 技能释放配置 config\)') -or
     ($entity -notmatch 'RemoteSkillCastPresenter\.TryPlay\(message, caster, config,') -or
@@ -160,8 +167,13 @@ namespace UnityEngine
         public AnimatorControllerParameterType type;
     }
     public static class Debug {
-        public static void LogWarning(string text, object context) { }
+        public static void LogWarning(string text, object context = null) { }
+        public static void LogError(string text, object context = null) { }
     }
+    public class MonoBehaviour {}
+    public sealed class DisallowMultipleComponent : Attribute {}
+    public sealed class SerializeField : Attribute {}
+    public sealed class MinAttribute : Attribute { public MinAttribute(float value) {} }
 }
 public class SkillCastEvent {
     public double casterX, casterY, casterZ, casterRotY, targetX, targetY, targetZ;
@@ -178,11 +190,47 @@ public class 技能释放配置 {
     public string 远端动画触发器;
     public float 远端特效时长秒数 = 5f;
 }
-public class 技能粒子特效 { public int Plays; public void 释放技能() { Plays++; } }
-public class 节能技能特效 { public int Plays; public void 释放技能() { Plays++; } }
+public class 技能粒子特效 {
+    public int Plays;
+    public void 释放技能() { Plays++; }
+    public GameObject 创建并释放到位置(Vector3 position, Quaternion rotation) => null;
+}
+public class 节能技能特效 {
+    public int Plays;
+    public void 释放技能() { Plays++; }
+    public GameObject 创建并释放到位置(Vector3 position, Quaternion rotation) => null;
+}
+public class LocalSkillPresentationHarness {
+    private sealed class Registry {
+        public 技能释放配置 Config;
+        public bool TryGet(string id, out 技能释放配置 config) { config = Config; return true; }
+    }
+    private sealed class Pending {
+        public string SkillId, TargetType, TargetId;
+        public GameObject EffectInstance;
+    }
+    private readonly Registry 技能配置表 = new Registry();
+    private readonly Transform 技能释放节点 = new Transform { position = new Vector3(2, 1, 3) };
+    private readonly 技能目标瞄准器 技能目标瞄准器 = new 技能目标瞄准器();
+    private readonly Transform transform = new Transform { rotation = Quaternion.Euler(0, 180, 0) };
+    private readonly 节能技能特效 火球术特效 = null, 斩灵术特效 = null;
+    private readonly 技能粒子特效 爆破粒子特效 = null;
+    private readonly string 火球术技能ID = "fireball_01", 斩灵术技能ID = "slash_01";
+    public GameObject Cast(技能释放配置 config, string type, string id, Vector3 targetPosition) {
+        技能配置表.Config = config;
+        var pending = new Pending { SkillId = "fireball_01", TargetType = type, TargetId = id };
+        var started = new { casterId = "42" };
+__LOCAL_START__
+        return pending.EffectInstance;
+    }
+    private GameObject 播放预制体特效(GameObject prefab, Vector3 position, Quaternion rotation) =>
+        UnityEngine.Object.Instantiate(prefab, position, rotation, null);
+__LOCAL_PLAYBACK__
+}
 '@
-$source = "using UnityEngine;`n" + $stubs + "`n" +
-    ($presenter -replace '(?m)^using [^\r\n]+;\r?\n', '')
+$source = "using UnityEngine;`n" + $stubs.Replace('__LOCAL_START__', $localStart).
+    Replace('__LOCAL_PLAYBACK__', $localPlayback) + "`n" +
+    (($presenter + "`n" + $aimer) -replace '(?m)^using [^\r\n]+;\r?\n', '')
 Add-Type -TypeDefinition $source -IgnoreWarnings | Out-Null
 
 function Assert-True($condition, [string]$message) {
@@ -306,4 +354,22 @@ Assert-True ($cameraEffect.enabled -and
     [UnityEngine.Object]::LastInstantiationParent.owner.Destroyed) `
     'Observer camera effects must be disabled before activation without changing the prefab.'
 
-Write-Output 'PASS: observer origin, target location, particle playback and camera isolation.'
+$local = [LocalSkillPresentationHarness]::new()
+$target = [UnityEngine.Vector3]::new(8, 1, 3)
+$config.释放方式 = [技能释放方式]::怪物目标位置
+foreach ($other in @(@('player', '43'), @('monster', 'monster_1'))) {
+    $effect = $local.Cast($config, $other[0], $other[1], $target)
+    Assert-True ((Nearly $effect.transform.position.x 8) -and
+        (Nearly $effect.transform.position.z 3)) 'Area effects must use the confirmed target position.'
+}
+$config.释放方式 = [技能释放方式]::玩家释放节点
+foreach ($other in @(@('player', '43'), @('monster', 'monster_1'))) {
+    $effect = $local.Cast($config, $other[0], $other[1], $target)
+    Assert-True ((Nearly $effect.transform.position.x 2) -and
+        (Nearly $effect.transform.rotation.yaw 90)) 'Targeted projectiles must aim from the caster toward the target.'
+}
+$selfEffect = $local.Cast($config, 'player', '42', $target)
+Assert-True ((Nearly $selfEffect.transform.position.x 2) -and
+    (Nearly $selfEffect.transform.rotation.yaw 180)) 'Self casts must retain the caster-facing effect.'
+
+Write-Output 'PASS: observer playback and consistent local skill presentation for monsters and players.'

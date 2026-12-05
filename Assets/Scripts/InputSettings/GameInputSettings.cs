@@ -157,6 +157,25 @@ namespace Game.InputSettings
                     inspection, inspection.Defaults[0], InputActionCatalog.Get(entry.Key.Action), entry.Value)))
                     loaded.Add(inspectionSlot, default);
 
+                var characterPanelSlot = (GameInputAction.CharacterPanel, 0);
+                InputActionDefinition characterPanel = InputActionCatalog.Get(GameInputAction.CharacterPanel);
+                // Keep Tab for older profiles that already assigned T to another action.
+                if (!loaded.ContainsKey(characterPanelSlot) && loaded.Any(entry => Conflicts(
+                    characterPanel, characterPanel.Defaults[0], InputActionCatalog.Get(entry.Key.Action), entry.Value)))
+                    loaded.Add(characterPanelSlot, InputBinding.ForKey(KeyCode.Tab));
+
+                var cycleSlot = (GameInputAction.CycleEnemyTarget, 0);
+                InputActionDefinition cycle = InputActionCatalog.Get(GameInputAction.CycleEnemyTarget);
+                if (!loaded.ContainsKey(cycleSlot) && loaded.Any(entry => Conflicts(
+                    cycle, cycle.Defaults[0], InputActionCatalog.Get(entry.Key.Action), entry.Value)))
+                    loaded.Add(cycleSlot, default);
+
+                var pickupSlot = (GameInputAction.PickUpNearbyLoot, 0);
+                InputActionDefinition pickup = InputActionCatalog.Get(GameInputAction.PickUpNearbyLoot);
+                if (!loaded.ContainsKey(pickupSlot) && loaded.Any(entry => Conflicts(
+                    pickup, pickup.Defaults[0], InputActionCatalog.Get(entry.Key.Action), entry.Value)))
+                    loaded.Add(pickupSlot, default);
+
                 if (!Validate(loaded, out string error))
                 {
                     var settingsShortcut = (GameInputAction.OpenSettings, 0);

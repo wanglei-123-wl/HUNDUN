@@ -17,6 +17,7 @@ public sealed class WorldLootView : MonoBehaviour
     [SerializeField] private SpriteRenderer iconRenderer;
     [SerializeField] private TMP_Text displayNameText;
     [SerializeField] private TMP_Text countText;
+    [SerializeField] private Transform pickupVisual;
     [SerializeField] private Renderer[] qualityRenderers;
     [SerializeField] private GameObject ownershipLockedRoot;
     [SerializeField] private GameObject pickupPendingRoot;
@@ -35,6 +36,7 @@ public sealed class WorldLootView : MonoBehaviour
     public string ItemId { get; private set; }
     public long CurrentRevision { get; private set; }
     public bool PickupPending { get; private set; }
+    internal Transform PickupVisual => pickupVisual;
 
     private void Awake()
     {

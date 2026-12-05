@@ -30,9 +30,13 @@ if ($late -notmatch 'UpdateFacingAlignment\(activeRotationTarget, moving, manual
 }
 foreach ($signature in @('public bool TrySendBasicAttack(', 'public bool TrySendSkillCast(')) {
     $sendMethod = Read-Block $combat $signature
-    if ($sendMethod.IndexOf('FaceAttackTarget(target)') -lt $sendMethod.IndexOf('if (!networkManager.Send')) {
+    $facing = $sendMethod.IndexOf('FaceAttackTarget(target')
+    if ($facing -lt 0 -or $facing -lt $sendMethod.IndexOf('if (!networkManager.Send')) {
         throw 'Attack-facing camera alignment must only be requested after the network send succeeds.'
     }
+}
+if ((Read-Block $combat 'public bool TrySendSkillCast(') -notmatch 'FaceAttackTarget\(target, alignPlayerCamera: true\)') {
+    throw 'Targeted skills must align the camera and movement basis for other players.'
 }
 $cameraMethods = @(
     (Read-Block $camera 'internal void AlignWithAttackFacing(')
@@ -122,6 +126,7 @@ public sealed class CombatFacingHarness
     public Transform transform = new Transform();
     private static T FindObjectOfType<T>() where T : class => ThirdPersonCameraFollow.Current as T;
     public void Attack(CombatTargetSelection target) => FaceAttackTarget(target);
+    public void Cast(CombatTargetSelection target) => FaceAttackTarget(target, alignPlayerCamera: true);
     __FACE__
 }
 public static class AttackCameraAlignmentTests
@@ -200,8 +205,13 @@ public static class AttackCameraAlignmentTests
 
         camera = ThirdPersonCameraFollow.Current = new ThirdPersonCameraFollow();
         combat = new CombatFacingHarness();
-        combat.Attack(new CombatTargetSelection("player", "player-1", monster));
+        var player = new CombatTargetSelection("player", "player-1", monster);
+        combat.Attack(player);
         Check(!camera.Pending, "Existing player-target facing must not enable monster attack camera alignment.");
+        combat.Cast(player);
+        Check(camera.Pending && Near(camera.ReadMovementYaw(), combat.visualSmoother.FacingYaw),
+            "A targeted player cast must use the new facing basis during camera smoothing.");
+        camera.Tick(manual: true);
         combat.Attack(default);
         Check(!camera.Pending, "An invalid target must not move the camera.");
         camera.Character = null;

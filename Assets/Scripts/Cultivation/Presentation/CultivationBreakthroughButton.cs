@@ -1,7 +1,4 @@
 using Game.CharacterPanel.Runtime;
-using Game.Cultivation.Protocol;
-using Game.Cultivation.Runtime;
-using Game.Inventory;
 using Game.UI.Notice;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,7 +10,6 @@ namespace Game.Cultivation.Presentation
     public sealed class CultivationBreakthroughButton : MonoBehaviour
     {
         [SerializeField] private GameSession session;
-        [SerializeField] private InventoryModuleRuntime inventory;
         [SerializeField] private CultivationWindowToggle window;
 
         private Button button;
@@ -24,8 +20,6 @@ namespace Game.Cultivation.Presentation
         {
             if (session == null)
                 session = FindObjectOfType<GameSession>();
-            if (inventory == null)
-                inventory = FindObjectOfType<InventoryModuleRuntime>();
             if (window == null)
                 window = FindObjectOfType<CultivationWindowToggle>();
             button = GetComponent<Button>();
@@ -100,23 +94,10 @@ namespace Game.Cultivation.Presentation
                 return false;
             ProgressionSnapshotResult progression =
                 session.LocalProgressionSnapshot;
-            if (progression == null || !progression.hasNextJingjie
-                || progression.requiredJingjieExp < 0
-                || progression.jingjieExp < progression.requiredJingjieExp)
-                return false;
-            if (!RefiningBreakthroughConditions.TryFindPath(
-                RefiningSessionRuntime.Instance != null
-                    ? RefiningSessionRuntime.Instance.Catalog : null,
-                progression, session.LocalCharacterDbId,
-                out RefiningBreakthroughDto path))
-                return false;
-            return RefiningBreakthroughConditions.MatchesNextRealm(
-                    path, progression)
-                && RefiningBreakthroughConditions.CanAttempt(
-                path, progression.jingjieExp,
-                inventory != null ? inventory.CurrentSnapshot : null,
-                session.LocalCharacterDbId);
+            return progression != null && progression.success
+                && progression.characterDbId == session.LocalCharacterDbId
+                && progression.hasNextJingjie && progression.requiredJingjieExp >= 0
+                && progression.jingjieExp >= progression.requiredJingjieExp;
         }
-
     }
 }

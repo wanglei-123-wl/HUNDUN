@@ -1,19 +1,34 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
 [DisallowMultipleComponent]
 public sealed class MonsterTargetingController : MonoBehaviour
 {
+    private const float RecentEngagementSeconds = 8f;
+
     [SerializeField] private Camera targetCamera;
     [SerializeField, Min(0.1f)] private float maxTargetDistance = 100f;
     [SerializeField, Min(0.1f)] private float fallbackTargetDistance = 12f;
     [SerializeField, Range(0f, 180f)] private float fallbackHalfAngle = 60f;
+    [SerializeField, Min(0.1f)] private float cycleTargetDistance = 40f;
     [SerializeField] private LayerMask targetLayers = ~0;
 
     private CombatTargetSelection currentTarget;
     private MonsterNetworkView targetMonster;
     private RemotePlayerSync targetPlayer;
+    private GameSession gameSession;
+    private CombatMessageReceiver combatReceiver;
+    private long engagementEpoch;
+    private string engagementScene;
+    private long engagementCharacterId;
+    private readonly List<(string Type, string Id, float ExpiresAt)> engagements =
+        new List<(string, string, float)>();
+    private readonly List<(CombatTargetSelection Target, float Score, bool Engaged)> cycleTargets =
+        new List<(CombatTargetSelection, float, bool)>();
+    private readonly List<CombatTargetSelection> cycleOrder = new List<CombatTargetSelection>();
+    private long lastCycleRevision = -1;
 
     public CombatTargetSelection CurrentTarget => IsValidTarget(currentTarget)
         ? currentTarget
@@ -21,6 +36,17 @@ public sealed class MonsterTargetingController : MonoBehaviour
 
     public CombatTargetSelection LockedTarget => CurrentTarget;
     internal long SelectionRevision { get; private set; }
+
+    private void OnEnable()
+    {
+        gameSession = FindObjectOfType<GameSession>();
+        combatReceiver = FindObjectOfType<CombatMessageReceiver>();
+        if (combatReceiver != null)
+        {
+            combatReceiver.CombatEventApplied += TrackEngagement;
+            combatReceiver.MonsterHitConfirmed += TrackEngagement;
+        }
+    }
 
     private void LateUpdate()
     {
@@ -30,8 +56,146 @@ public sealed class MonsterTargetingController : MonoBehaviour
 
     private void OnDisable()
     {
+        if (combatReceiver != null)
+        {
+            combatReceiver.CombatEventApplied -= TrackEngagement;
+            combatReceiver.MonsterHitConfirmed -= TrackEngagement;
+        }
+        engagements.Clear();
+        cycleOrder.Clear();
         ClearTarget();
     }
+
+    internal bool TryCycleEnemyTarget()
+    {
+        if (!isActiveAndEnabled) return false;
+        ResolveCamera();
+        if (targetCamera == null || !targetCamera.isActiveAndEnabled) return false;
+
+        RefreshEngagementContext();
+        cycleTargets.Clear();
+        foreach (MonsterNetworkView monster in FindObjectsOfType<MonsterNetworkView>())
+            if (TryCreateMonsterTarget(monster, out CombatTargetSelection target) && monster.SelectionRing != null)
+                AddCycleCandidate(target, IsEngaged(target));
+
+        if (gameSession != null && gameSession.PvpEnabled)
+        {
+            foreach (RemotePlayerSync player in FindObjectsOfType<RemotePlayerSync>())
+                if (TryCreatePlayerTarget(player, out CombatTargetSelection target) && IsEngaged(target)
+                    && gameSession.CanCycleToPlayer(transform.position, player.transform.position))
+                    AddCycleCandidate(target, true);
+        }
+
+        if (cycleTargets.Exists(target => target.Engaged))
+            cycleTargets.RemoveAll(target => !target.Engaged);
+        if (cycleTargets.Count == 0)
+        {
+            cycleOrder.Clear();
+            return false;
+        }
+
+        RefreshCycleOrder();
+        int current = cycleOrder.IndexOf(currentTarget);
+        int next = (current + 1) % cycleOrder.Count;
+        if (next == current || !TryLockTarget(cycleOrder[next])) return false;
+        lastCycleRevision = SelectionRevision;
+        return true;
+    }
+
+    private void RefreshCycleOrder()
+    {
+        // Nearby movement can change scores without changing which targets can be selected.
+        if (lastCycleRevision == SelectionRevision && cycleTargets.Count == cycleOrder.Count
+            && cycleTargets.TrueForAll(candidate => cycleOrder.Contains(candidate.Target)))
+            return;
+        cycleTargets.Sort((left, right) =>
+        {
+            int result = left.Score.CompareTo(right.Score);
+            if (result != 0) return result;
+            result = string.CompareOrdinal(left.Target.EntityType, right.Target.EntityType);
+            return result != 0 ? result : string.CompareOrdinal(left.Target.EntityId, right.Target.EntityId);
+        });
+        cycleOrder.Clear();
+        foreach (var candidate in cycleTargets)
+            cycleOrder.Add(candidate.Target);
+    }
+
+    private void AddCycleCandidate(CombatTargetSelection target, bool engaged)
+    {
+        if (!IsValidTarget(target)) return;
+        Transform root = target.TargetTransform;
+        float distance = (root.position - transform.position).magnitude;
+        if (distance > cycleTargetDistance) return;
+
+        Collider body = root.GetComponentInChildren<Collider>();
+        Vector3 point = body != null ? body.bounds.center : root.position + Vector3.up;
+        Vector3 viewport = targetCamera.WorldToViewportPoint(point);
+        if (viewport.z <= 0f || viewport.x < 0f || viewport.x > 1f || viewport.y < 0f || viewport.y > 1f
+            || !HasLineOfSight(root, point))
+            return;
+
+        float dx = viewport.x - 0.5f;
+        float dy = viewport.y - 0.5f;
+        cycleTargets.Add((target, distance + (dx * dx + dy * dy) * cycleTargetDistance, engaged));
+    }
+
+    private bool HasLineOfSight(Transform target, Vector3 point)
+    {
+        Vector3 origin = targetCamera.transform.position;
+        Vector3 direction = point - origin;
+        foreach (RaycastHit hit in Physics.RaycastAll(origin, direction.normalized, direction.magnitude,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            Transform obstacle = hit.transform;
+            if (!obstacle.IsChildOf(transform) && !obstacle.IsChildOf(target)
+                && obstacle.GetComponentInParent<MonsterNetworkView>() == null
+                && obstacle.GetComponentInParent<RemotePlayerSync>() == null)
+                return false;
+        }
+        return true;
+    }
+
+    private void TrackEngagement(CombatEventMessage message)
+    {
+        if (gameSession == null || !gameSession.IsWorldReady || gameSession.LocalCharacterDbId <= 0
+            || message?.source == null || message.target == null
+            || (message.eventType != "attack" && (message.eventType != "damage" || message.damage <= 0)))
+            return;
+
+        string localId = gameSession.LocalCharacterDbId.ToString(CultureInfo.InvariantCulture);
+        CombatEntityMessage other = null;
+        if (message.source.entityType == "player" && message.source.entityId == localId)
+            other = message.target;
+        else if (message.target.entityType == "player" && message.target.entityId == localId)
+            other = message.source;
+        if (other == null || (other.entityType != "monster" && other.entityType != "player")
+            || (other.entityType == "player" && (other.entityId == localId || message.eventType != "damage")))
+            return;
+
+        RefreshEngagementContext();
+        float now = Time.unscaledTime;
+        engagements.RemoveAll(entry => entry.ExpiresAt <= now
+            || (entry.Type == other.entityType && entry.Id == other.entityId));
+        engagements.Add((other.entityType, other.entityId, now + RecentEngagementSeconds));
+    }
+
+    private void RefreshEngagementContext()
+    {
+        long epoch = NetworkManager.Instance?.ConnectionEpoch ?? 0;
+        string scene = gameSession?.SceneSessionId;
+        long characterId = gameSession?.LocalCharacterDbId ?? 0;
+        if (epoch == engagementEpoch && scene == engagementScene && characterId == engagementCharacterId)
+            return;
+        engagements.Clear();
+        cycleOrder.Clear();
+        engagementEpoch = epoch;
+        engagementScene = scene;
+        engagementCharacterId = characterId;
+    }
+
+    private bool IsEngaged(CombatTargetSelection target) =>
+        engagements.Exists(entry => entry.ExpiresAt > Time.unscaledTime
+            && entry.Type == target.EntityType && entry.Id == target.EntityId);
 
     public bool TryResolveCombatTarget(out CombatTargetSelection target)
     {

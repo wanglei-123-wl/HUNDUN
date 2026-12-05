@@ -108,6 +108,7 @@ namespace Game.Client.BattleSync.Protocol
         public int maxHp;
         public string state;
         public float collisionRadius;
+        public float basicAttackTargetRadius;
         public float desiredGap;
         public float attackReach;
         public long aoiRevision;

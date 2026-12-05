@@ -28,6 +28,7 @@ public struct MonsterViewState
     public MonsterLocomotionMode locomotionMode;
     public int hp;
     public int maxHp;
+    internal float? basicAttackTargetRadius;
 }
 
 [Serializable]
@@ -69,6 +70,7 @@ public class MonsterSnapshotItem
     public int maxHp;
     public string state;
     public long aoiRevision;
+    public float basicAttackTargetRadius;
 }
 
 [Serializable]

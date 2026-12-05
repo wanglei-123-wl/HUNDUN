@@ -22,6 +22,7 @@ $combatMethods = @(
     [regex]::Match($combat, '(?s)internal CombatTargetSelection LockedTarget =>.*?;').Value
     (Read-Method $combat 'internal void ClearCombatTarget(')
     (Read-Method $combat 'internal bool TryPickTargetUnderPointer(')
+    (Read-Method $combat 'internal bool TryCycleEnemyTarget(')
     (Read-Method $combat 'internal void ToggleClickedTargetLock(')
     (Read-Method $combat 'public bool TrySendBasicAttack(')
     (Read-Method $combat 'private void FaceAttackTarget(')
@@ -59,6 +60,13 @@ namespace UnityEngine
                 if (t.TryGetComponent(out T result)) return result;
             return null;
         }
+        public T GetComponentInChildren<T>() where T : class => null;
+        public bool IsChildOf(Transform root)
+        {
+            for (Transform t = this; t != null; t = t.parent)
+                if (t == root) return true;
+            return false;
+        }
     }
     public struct Quaternion
     {
@@ -78,21 +86,28 @@ namespace UnityEngine
         public static T FindObjectOfType<T>() where T : MonoBehaviour => FindObjectsOfType<T>().FirstOrDefault();
         public static void ResetObjects() { Objects.Clear(); }
     }
-    public class Collider : MonoBehaviour { public bool isTrigger; }
+    public struct Bounds { public Vector3 center; }
+    public class Collider : MonoBehaviour { public bool isTrigger; public Bounds bounds; }
     public class Camera : MonoBehaviour
     {
         public static Camera main;
         public static Camera[] allCameras => main == null ? new Camera[0] : new[] { main };
         public Ray ScreenPointToRay(Vector3 position) => new Ray();
+        public Vector3 WorldToViewportPoint(Vector3 position) =>
+            new Vector3(0.5f + position.x / 40f, 0.5f, position.z);
     }
     public struct Ray { }
-    public struct RaycastHit { public Collider collider; public float distance; }
-    public enum QueryTriggerInteraction { Collide }
+    public struct RaycastHit { public Collider collider; public float distance; public Transform transform => collider.transform; }
+    public enum QueryTriggerInteraction { Collide, Ignore }
     public static class Physics
     {
+        public const int DefaultRaycastLayers = ~0;
         public static RaycastHit[] Hits = new RaycastHit[0];
+        public static Func<Vector3, RaycastHit[]> SightHits;
         public static RaycastHit[] RaycastAll(Ray ray, float distance, int layers, QueryTriggerInteraction triggers)
             => Hits.Where(h => h.distance <= distance && (layers & (1 << h.collider.gameObject.layer)) != 0).ToArray();
+        public static RaycastHit[] RaycastAll(Vector3 origin, Vector3 direction, float distance, int layers,
+            QueryTriggerInteraction triggers) => SightHits?.Invoke(direction) ?? Array.Empty<RaycastHit>();
     }
     public struct LayerMask { public int value; public static implicit operator LayerMask(int n) => new LayerMask { value = n }; public static implicit operator int(LayerMask m) => m.value; }
     public struct Vector3
@@ -101,6 +116,9 @@ namespace UnityEngine
         public Vector3(float a, float b, float c) { x = a; y = b; z = c; }
         public float sqrMagnitude => x*x + y*y + z*z;
         public float magnitude => (float)Math.Sqrt(sqrMagnitude);
+        public Vector3 normalized => magnitude > 0 ? new Vector3(x/magnitude,y/magnitude,z/magnitude) : default;
+        public static Vector3 up => new Vector3(0,1,0);
+        public static Vector3 operator +(Vector3 a, Vector3 b) => new Vector3(a.x+b.x, a.y+b.y, a.z+b.z);
         public static Vector3 operator -(Vector3 a, Vector3 b) => new Vector3(a.x-b.x, a.y-b.y, a.z-b.z);
         public static float Angle(Vector3 a, Vector3 b) => (float)(Math.Acos(Math.Clamp((a.x*b.x+a.y*b.y+a.z*b.z)/(a.magnitude*b.magnitude), -1f, 1f))*180d/Math.PI);
     }
@@ -118,6 +136,7 @@ namespace UnityEngine
         public static bool GetMouseButtonDown(int index) => Down;
         public static bool GetMouseButtonUp(int index) => Up;
     }
+    public static class Time { public static float unscaledTime; }
 }
 namespace UnityEngine.EventSystems
 {
@@ -165,11 +184,32 @@ public class NetworkManager
 {
     public static NetworkManager Instance = new NetworkManager();
     public bool IsConnected = true;
+    public long ConnectionEpoch = 1;
     public bool AreLocalPlayerActionsBlocked;
     public CombatActionRequest LastAttack;
     public bool SendCombatAction(CombatActionRequest request) { LastAttack = request; return true; }
 }
-public sealed class GameSession : MonoBehaviour {}
+public sealed class GameSession : MonoBehaviour {
+    public bool IsWorldReady = true, PvpEnabled = true, InSafeZone;
+    public long LocalCharacterDbId = 42;
+    public string SceneSessionId = "map-a";
+    internal bool CanCycleToPlayer(Vector3 from, Vector3 target) => PvpEnabled && !InSafeZone;
+}
+public sealed class CombatEntityMessage { public string entityType, entityId; }
+public sealed class CombatEventMessage {
+    public string eventType;
+    public int damage;
+    public CombatEntityMessage source, target;
+}
+public sealed class CombatMessageReceiver : MonoBehaviour {
+    public event Action<CombatEventMessage> CombatEventApplied;
+    public event Action<CombatEventMessage> MonsterHitConfirmed;
+    public void Damage(string type, string id) => CombatEventApplied?.Invoke(new CombatEventMessage {
+        eventType = "damage", damage = 1,
+        source = new CombatEntityMessage { entityType = "player", entityId = "42" },
+        target = new CombatEntityMessage { entityType = type, entityId = id }
+    });
+}
 public enum GameInputAction { ToggleTarget, PickUpLoot, OpenTeleporter, MonsterInspection }
 public static class GameKeyboardInput
 {
@@ -203,7 +243,7 @@ public class LocalPlayerCombatController : MonoBehaviour
     private void CancelCombatApproach() { }
     private bool SameTarget(CombatTargetSelection first, CombatTargetSelection second) =>
         first.IsValid && second.IsValid && first.EntityId == second.EntityId && first.EntityType == second.EntityType;
-    private bool IsInsideApproachRange(CombatTargetSelection target, float range) => true;
+    private bool IsInsideApproachRange(CombatTargetSelection target, float range, bool basicAttack = false) => true;
     private void BeginCombatApproach(CombatTargetSelection target, string skill, float range, GameSession session) { }
     private void TrackAttackForLock(NetworkManager network, string action, long sequence) { }
 __COMBAT__
@@ -230,6 +270,61 @@ public static class PlayerTargetLockTests
     {
         Input.Down = Input.Right = true; Input.Up = false; input.Tick();
         Input.Down = Input.Right = false; Input.Up = true; input.Tick(); Input.Up = false;
+    }
+    private static MonsterNetworkView Mob(string id, float x, float z)
+    {
+        var target = new MonsterNetworkView { EntityId = id };
+        target.transform.position = new Vector3(x, 0, z);
+        target.SelectionRing.SetActive(false);
+        return target;
+    }
+    private static void CheckTargetCycling()
+    {
+        MonoBehaviour.ResetObjects();
+        Camera.main = new Camera();
+        NetworkManager.Instance = new NetworkManager();
+        var session = new GameSession();
+        var receiver = new CombatMessageReceiver();
+        var targeting = new MonsterTargetingController();
+        typeof(MonsterTargetingController).GetMethod("OnEnable",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(targeting, null);
+        var combat = new LocalPlayerCombatController { targetingController = targeting };
+        var near = Mob("near", 0, 4);
+        var far = Mob("far", 0, 9);
+        Mob("behind", 0, -2);
+        Mob("very-far", 0, 50);
+        Mob("outside-view", -22, 2);
+        Mob("dead", 0, 1).Alive = false;
+        Mob("covered", 1, 2);
+        var wall = new Collider();
+        Physics.SightHits = direction => direction.x > 0.1f
+            ? new[] { new RaycastHit { collider = wall, distance = 1 } } : Array.Empty<RaycastHit>();
+        var other = new RemotePlayerSync { CharacterDbId = 43 };
+        other.transform.position = new Vector3(0, 0, 2);
+        other.SelectionRing.SetActive(false);
+        Check(combat.TryCycleEnemyTarget() && targeting.LockedTarget.EntityId == "near" && near.OverheadSelected,
+            "Initial Tab must select the closest eligible visible enemy, excluding unconfirmed players.");
+        far.transform.position = new Vector3(0, 0, 3);
+        Check(combat.TryCycleEnemyTarget() && targeting.LockedTarget.EntityId == "far" && !near.OverheadSelected,
+            "Tab must skip dead, covered, out-of-view and out-of-range targets.");
+        Check(combat.TryCycleEnemyTarget() && targeting.LockedTarget.EntityId == "near"
+            && NetworkManager.Instance.LastAttack == null, "Tab wraps without attacking.");
+        receiver.Damage("monster", "far");
+        Check(combat.TryCycleEnemyTarget() && targeting.LockedTarget.EntityId == "far"
+            && !combat.TryCycleEnemyTarget(), "An eligible engaged target must take precedence.");
+        far.Alive = false;
+        Check(combat.TryCycleEnemyTarget() && targeting.LockedTarget.EntityId == "near",
+            "With no visible engaged target, Tab must select a nearby new enemy.");
+        receiver.Damage("player", "43");
+        Check(combat.TryCycleEnemyTarget() && targeting.LockedTarget.EntityId == "43",
+            "Recently confirmed PvP opponents can be cycled in an eligible map.");
+        session.InSafeZone = true;
+        Check(combat.TryCycleEnemyTarget() && targeting.LockedTarget.EntityId == "near",
+            "Tab must leave the opponent out of the cycle in a safe zone.");
+        session.InSafeZone = false;
+        session.SceneSessionId = "map-b";
+        Check(!combat.TryCycleEnemyTarget() && targeting.LockedTarget.EntityId == "near",
+            "Combat targeting history must not carry across map transfers.");
     }
     public static void Run()
     {
@@ -296,6 +391,7 @@ public static class PlayerTargetLockTests
         Check(targeting.LockedTarget.IsValid, "Disabled combat input must not toggle an existing selection.");
         combat.combatEnabled = true; combat.ClearCombatTarget();
         Check(!targeting.LockedTarget.IsValid && !player.SelectionRing.activeSelf, "Clearing combat must clear the player's ring.");
+        CheckTargetCycling();
     }
 }
 '@

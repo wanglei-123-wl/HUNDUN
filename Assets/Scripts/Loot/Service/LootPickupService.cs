@@ -24,6 +24,7 @@ public sealed class LootPickupService
     private HashSet<long> completedFinalSequences => session.CompletedFinalSequences;
     private Queue<long> completedFinalSequenceOrder => session.CompletedFinalSequenceOrder;
 
+    internal event Action<LootPickupRequestState> PickupRequested;
     public event Action<LootPickupResultMessageDto> PickupPending;
     public event Action<LootPickupResultMessageDto> PickupSucceeded;
     public event Action<LootPickupResultMessageDto> PickupFailed;
@@ -126,6 +127,7 @@ public sealed class LootPickupService
         requestsBySequence.Add(requestSequence, requestState);
         pendingSequenceByLootId.Add(lootId, requestSequence);
         viewManager.SetPickupPending(lootId, true);
+        PickupRequested?.Invoke(requestState);
         return LootPickupRequestResult.Sent;
     }
 
