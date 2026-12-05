@@ -62,5 +62,6 @@ public enum LootInteractionResult
     AlreadyPending = 4,
     ProtectedByOther = 5,
     MoveCloserRequested = 6,
-    PickupRejected = 7
+    PickupRejected = 7,
+    NoNearbyLoot = 8
 }

@@ -434,7 +434,8 @@ public class MonsterSnapshotManager : MonoBehaviour, IMonsterBattleSyncModule, I
         return new MonsterSnapshotItem { monsterInstanceId=item.monsterInstanceId, spawnPointId=item.spawnPointId,
             monsterId=item.monsterId, prefabId=item.prefabId, name=item.name, level=item.level, sceneId=item.sceneId,
             mapId=item.mapId, instanceId=item.instanceId, spawnGroupId=item.spawnGroupId, x=item.x,y=item.y,z=item.z,
-            rotY=item.rotY,hp=item.hp,maxHp=item.maxHp,state=item.state,aoiRevision=item.aoiRevision };
+            rotY=item.rotY,hp=item.hp,maxHp=item.maxHp,state=item.state,aoiRevision=item.aoiRevision,
+            collisionRadius=item.collisionRadius };
     }
 
     private void RemoveMessageRegistration()
@@ -928,7 +929,8 @@ public class MonsterSnapshotManager : MonoBehaviour, IMonsterBattleSyncModule, I
                 && !string.Equals(item.state,"Hover",StringComparison.OrdinalIgnoreCase) ? 1f : 0f,
             locomotionMode = locomotionMode,
             hp = item.hp,
-            maxHp = item.maxHp
+            maxHp = item.maxHp,
+            collisionRadius = item.collisionRadius
         };
     }
 

@@ -4,7 +4,6 @@ $paths = @(
     'Assets/Scripts/Cultivation/Protocol/RefiningMessages.cs'
     'Assets/Scripts/Cultivation/Protocol/RefiningPreviewCalculator.cs'
     'Assets/Scripts/Cultivation/Protocol/RefiningTaskClock.cs'
-    'Assets/Scripts/Cultivation/Protocol/RefiningBreakthroughConditions.cs'
     'Assets/Scripts/Cultivation/Presentation/RefiningTaskPresenter.cs'
     'Assets/Scripts/Cultivation/Presentation/CultivationProgressDisplay.cs'
     'Assets/Scripts/Cultivation/Presentation/CultivationProgressPresenter.cs'
@@ -17,7 +16,6 @@ $stubs = @'
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Text;
 using Game.Cultivation.Protocol;
 using Game.Cultivation.Runtime;
 using Game.Inventory;
@@ -161,6 +159,7 @@ namespace UnityEngine {
         }
     }
     public class GameObject {
+        public static readonly List<string> CreatedNames = new();
         private readonly Dictionary<Type,object> components = new();
         public string name;
         public bool activeSelf = true;
@@ -176,7 +175,10 @@ namespace UnityEngine {
                     gameObject = this
                 };
             }
-            if (args.Length > 0 && args[0] is string label) name = label;
+            if (args.Length > 0 && args[0] is string label) {
+                name = label;
+                CreatedNames.Add(label);
+            }
         }
         public T GetComponent<T>() where T : class {
             return components.TryGetValue(typeof(T), out object value)
@@ -240,12 +242,6 @@ function Set-Private($target, [string]$name, $value) {
         [System.Reflection.BindingFlags]'Instance,NonPublic'
     ).SetValue($target, $value)
 }
-function Get-Private($target, [string]$name) {
-    return $target.GetType().GetField($name,
-        [System.Reflection.BindingFlags]'Instance,NonPublic'
-    ).GetValue($target)
-}
-
 $session = [GameSession]::new()
 $runtime = [Game.Cultivation.Runtime.RefiningSessionRuntime]::new()
 [Game.Cultivation.Runtime.RefiningSessionRuntime]::Instance = $runtime
@@ -334,24 +330,12 @@ Assert-True (-not $icon.gameObject.activeSelf -and $taskFill.fillAmount -eq 0) `
     'Reopening after an offline completion must not restore the finished icon.'
 Invoke-Lifecycle $taskPresenter 'OnDisable'
 
-$inventory = [Game.Inventory.InventoryModuleRuntime]::new()
-$bag = [Game.Inventory.Model.V2.InventoryOwnershipSnapshot]::new()
-$bag.CharacterDbId = 42
-$bag.Counts['tupo_dan'] = 1
-$inventory.CurrentSnapshot = $bag
-$definition = [Game.Items.ItemDefinition]::new()
-$definition.DisplayName = '突破丹'
-$inventory.ItemDefinitions.Items['tupo_dan'] = $definition
 $right = [Game.Cultivation.Presentation.CultivationProgressPresenter]::new()
 $rightText = [TMPro.TMP_Text]::new()
 $rightFill = [UnityEngine.UI.Image]::new()
-$nextRealm = [TMPro.TMP_Text]::new()
-$nextRealm.rectTransform.anchoredPosition = [UnityEngine.Vector2]::new(134, -18)
 Set-Private $right 'session' $session
-Set-Private $right 'inventory' $inventory
 Set-Private $right 'progressText' $rightText
 Set-Private $right 'cultivationFill' $rightFill
-Set-Private $right 'nextRealmText' $nextRealm
 Invoke-Lifecycle $right 'OnEnable'
 Assert-True ($rightText.text -eq '--/--' -and $rightFill.fillAmount -eq 0) `
     'The right side cannot invent cultivation or a requirement without a snapshot.'
@@ -383,73 +367,29 @@ $progression.nextJingjieId = 'lianqi'
 $progression.nextJingjieStage = 2
 $progression.requiredJingjieExp = 100
 $session.SetProgression($progression)
-$materialsText = Get-Private $right 'materialText'
 Assert-True ($rightText.text -eq '80/100' -and
-    [math]::Abs($rightFill.fillAmount - 0.8) -lt 0.0001 -and
-    $materialsText.text -eq '突破丹 1/2') `
-    'Progress uses the snapshot requirement; matching catalog supplies materials.'
+    [math]::Abs($rightFill.fillAmount - 0.8) -lt 0.0001) `
+    'Progress must use the current character snapshot.'
 $path.requiredCultivation = 50
 $runtime.PublishCatalog($catalog)
+Invoke-Lifecycle $right 'Update'
 Assert-True ($rightText.text -eq '80/100' -and
-    [math]::Abs($rightFill.fillAmount - 0.8) -lt 0.0001) `
-    'A catalog requirement must not replace the snapshot next-breakthrough cost.'
-$path.requiredCultivation = 100
-$path.toJingjieStage = 3
-$runtime.PublishCatalog($catalog)
-Assert-True ($rightText.text -eq '80/100' -and
-    $materialsText.text -eq '突破材料 --') `
-    'Materials for a different catalog target cannot appear under the server next realm.'
-$path.toJingjieStage = 2
-$runtime.PublishCatalog($catalog)
-Assert-True ($materialsText.text -eq '突破丹 1/2') `
-    'Matching catalog materials return after the target is corrected.'
-$path.materials = @()
-$runtime.PublishCatalog($catalog)
-Assert-True ($materialsText.text -eq '' -and $rightText.text -eq '80/100' -and
-    [math]::Abs($rightFill.fillAmount - 0.8) -lt 0.0001) `
-    'An empty material list must clear its label and preserve cultivation progress.'
-$path.materials = @($material)
-$runtime.PublishCatalog($catalog)
-Assert-True ($materialsText.text -eq '突破丹 1/2') `
-    'Materials must display again after switching away from a material-free path.'
+    [math]::Abs($rightFill.fillAmount - 0.8) -lt 0.0001 -and
+    -not [UnityEngine.GameObject]::CreatedNames.Contains('突破材料列表')) `
+    'Legacy catalog materials must not create a list or change the snapshot requirement.'
 $progression.jingjieExp = 130
 $session.SetProgression($progression)
-$bag.Counts['tupo_dan'] = 2
-Invoke-Lifecycle $right 'Update'
-Assert-True ($rightText.text -eq '130/100' -and $rightFill.fillAmount -eq 1 -and
-    $materialsText.text -eq '突破丹 2/2') `
-    'Refreshed usable cultivation and owned materials update the separate right display.'
-$additional = [Game.Cultivation.Protocol.RefiningMaterialDto]::new()
-$additional.itemId = 'ling_shi'
-$additional.count = 3
-$third = [Game.Cultivation.Protocol.RefiningMaterialDto]::new()
-$third.itemId = 'material_3'
-$third.count = 1
-$path.materials = @($material, $additional, $third)
-$runtime.PublishCatalog($catalog)
-$scroll = Get-Private $right 'materialScroll'
-Assert-True ($materialsText.text -match '突破丹 2/2' -and
-    $materialsText.text -match 'ling_shi 0/3' -and
-    $materialsText.text -match 'material_3 0/1' -and
-    $scroll.content.sizeDelta.y -gt $scroll.viewport.sizeDelta.y -and
-    $scroll.vertical -and -not $scroll.horizontal) `
-    'Multiple materials must remain in a vertically scrollable, bounded list.'
-$catalog.breakthroughs = @()
-$runtime.PublishCatalog($catalog)
-Assert-True ($rightText.text -eq '130/100' -and
-    $rightFill.fillAmount -eq 1 -and
-    $materialsText.text -eq '突破材料 --') `
-    'A missing catalog must not erase the authoritative snapshot requirement.'
+Assert-True ($rightText.text -eq '130/100' -and $rightFill.fillAmount -eq 1) `
+    'Cultivation updates must still refresh the text and clamp the progress bar.'
 $progression.hasNextJingjie = $false
 $progression.nextJingjieId = ''
 $progression.nextJingjieStage = 0
 $session.SetProgression($progression)
 Assert-True ($rightText.text -eq '130/--' -and
-    $rightFill.fillAmount -eq 0 -and
-    $materialsText.text -eq '突破材料 --') `
-    'Without a next path, no requirement or materials should be shown.'
+    $rightFill.fillAmount -eq 0) `
+    'Without a next realm, the character keeps the current cultivation display.'
 $session.EnterWorld(43)
 Assert-True ($rightText.text -eq '--/--' -and $rightFill.fillAmount -eq 0) `
     'Another character cannot inherit the prior available cultivation.'
 Invoke-Lifecycle $right 'OnDisable'
-Write-Output 'PASS: task display, deadline query, cultivation and material presentation.'
+Write-Output 'PASS: task display, deadline query, cultivation display without a breakthrough material list.'

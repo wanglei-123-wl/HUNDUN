@@ -25,6 +25,17 @@ public sealed class LootClickBridge : MonoBehaviour
 
     private void Update()
     {
+        if (!GameplayUiInputGuard.BlocksWindowShortcuts
+            && !GameKeyboardInput.OwnsWorldKeyboard
+            && GameKeyboardInput.WasPressed(GameInputAction.PickUpNearbyLoot))
+        {
+            ResolveReferences();
+            if (moduleRuntime != null)
+            {
+                ShowInteractionFeedback(moduleRuntime.TryHandleNearbyPickup());
+            }
+        }
+
         bool pressed = GamePointerInput.PressedInWorld(GameInputAction.PickUpLoot);
         if (!pressed && pendingLoot == null) return;
         if (GameplayUiInputGuard.BlocksWorldPointerInput
@@ -150,6 +161,9 @@ public sealed class LootClickBridge : MonoBehaviour
 
         switch (result)
         {
+            case LootInteractionResult.NoNearbyLoot:
+                presenter.ShowError("附近没有可拾取的掉落");
+                break;
             case LootInteractionResult.ProtectedByOther:
                 presenter.ShowError("该掉落仍受归属保护");
                 break;

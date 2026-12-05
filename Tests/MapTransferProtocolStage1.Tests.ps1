@@ -12,9 +12,10 @@ function Extract([string]$text, [string]$pattern) {
 $inputDtos = Extract $messages '(?s)\[Serializable\]\s*public class AttackModeSetRequest.*?(?=\[Serializable\]\s*public class SkillCastStarted)'
 $respawnDto = Extract $messages '(?s)\[Serializable\]\s*public class RespawnRequest.*?(?=\[Serializable\]\s*public sealed class MapTransferOptionsRequest)'
 $transferDtos = Extract $messages '(?s)\[Serializable\]\s*public sealed class MapTransferOptionsRequest.*?(?=\[Serializable\]\s*public class ServerErrorMessage)'
-$send = Extract $network '(?s)    public bool Send<T>\(T message\)\s*\{.*?\r?\n    \}(?=\r?\n\r?\n    public bool SetSceneSessionId)'
-$set = Extract $network '(?s)    public bool SetSceneSessionId\(long epoch, string value\)\s*\{.*?\r?\n    \}(?=\r?\n\r?\n    public bool SetSceneOperationsPaused)'
-$pause = Extract $network '(?s)    public bool SetSceneOperationsPaused\(long epoch, bool paused\)\s*\{.*?\r?\n    \}(?=\r?\n\r?\n    internal bool TryFlushMovement)'
+# End each extraction at the method's own closing brace, before any neighboring methods.
+$send = Extract $network '(?ms)^    public bool Send<T>\(T message\)\s*\{.*?^    \}\r?$'
+$set = Extract $network '(?ms)^    public bool SetSceneSessionId\(long epoch, string value\)\s*\{.*?^    \}\r?$'
+$pause = Extract $network '(?ms)^    public bool SetSceneOperationsPaused\(long epoch, bool paused\)\s*\{.*?^    \}\r?$'
 $getter = Extract $network '(?s)    public string SceneSessionId => IsConnected.*?sceneSessionId : null;'
 
 if ($messages -notmatch '(?s)class EnterWorldResult : NetMessageBase\s*\{.*?public string sceneSessionId;' -or
@@ -34,6 +35,7 @@ using UnityEngine;
 public class NetMessageBase { public string msgId; public string type; }
 public class PlayerNetworkState { public string characterId; }
 public class MovementEventControl {}
+public sealed class MovementEventRequest : NetMessageBase {}
 public class MovementReferencedRequest : NetMessageBase {
     public string sceneSessionId;
     public long movementEpoch, movementSequence;
@@ -41,7 +43,8 @@ public class MovementReferencedRequest : NetMessageBase {
 public sealed class LootPickupMessageDto : NetMessageBase { public string sceneSessionId; public long requestSequence; }
 namespace Game.Inventory.Protocol.V2 {
     public sealed class InventoryV2ItemUseRequestDto : NetMessageBase {
-        public string sceneSessionId; public string itemUseOperationSessionId; public long requestSequence;
+        public string sceneSessionId, teleportRequestId, itemUseOperationSessionId;
+        public long movementEpoch, movementSequence, requestSequence;
     }
     public sealed class InventoryV2WorldDropRequestDto : NetMessageBase {
         public string sceneSessionId; public string worldDropOperationSessionId; public long requestSequence;
@@ -62,10 +65,11 @@ public sealed class NetworkManager {
     private long sceneSessionEpoch;
     private string sceneSessionId;
     private bool sceneOperationsPaused;
-    private bool localPlayerActionsBlocked;
+    public bool AreLocalPlayerActionsBlocked { get; set; }
     public string LastJson;
     private long movementEpoch, movementSequence;
-    public bool TryFlushMovement() => movementEpoch > 0 && SceneSessionId != null;
+    public bool MovementReady => movementEpoch > 0 && SceneSessionId != null;
+    public bool TryFlushMovement() => MovementReady;
     private void ResetMovementSession() { movementEpoch = movementSequence = 0; }
     public void AckMovement(long epoch, long sequence) { movementEpoch = epoch; movementSequence = sequence; }
     public bool SendJson(string json) { LastJson = json; return IsConnected; }

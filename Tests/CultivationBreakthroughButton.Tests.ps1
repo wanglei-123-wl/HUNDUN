@@ -13,9 +13,6 @@ using System;
 using System.Collections.Generic;
 using Game.CharacterPanel.Protocol;
 using Game.CharacterPanel.Runtime;
-using Game.Cultivation.Protocol;
-using Game.Cultivation.Runtime;
-using Game.Inventory;
 using Game.UI.Notice;
 using UnityEngine;
 using UnityEngine.UI;
@@ -128,49 +125,8 @@ namespace Game.UI.Notice
         }
     }
 }
-namespace Game.Inventory.Model.V2 {
-    public class InventoryOwnershipSnapshot { public long CharacterDbId = 42; }
-}
-namespace Game.Inventory {
-    public class InventoryModuleRuntime {
-        public Game.Inventory.Model.V2.InventoryOwnershipSnapshot CurrentSnapshot =
-            new Game.Inventory.Model.V2.InventoryOwnershipSnapshot();
-    }
-}
-namespace Game.Cultivation.Protocol {
-    public class RefiningResultDto {}
-    public class RefiningBreakthroughDto {
-        public string toJingjieId = "qi_refining";
-        public int toJingjieStage = 2;
-    }
-    public static class RefiningBreakthroughConditions {
-        public static bool TryFindPath(RefiningResultDto catalog,
-            ProgressionSnapshotResult snapshot, long characterDbId,
-            out RefiningBreakthroughDto path) {
-            path = catalog != null && snapshot != null
-                && snapshot.characterDbId == characterDbId
-                ? new RefiningBreakthroughDto() : null;
-            return path != null;
-        }
-        public static bool MatchesNextRealm(RefiningBreakthroughDto path,
-            ProgressionSnapshotResult snapshot) =>
-            path != null && snapshot != null && snapshot.hasNextJingjie
-                && path.toJingjieId == snapshot.nextJingjieId
-                && path.toJingjieStage == snapshot.nextJingjieStage;
-        public static bool CanAttempt(RefiningBreakthroughDto path,
-            long cultivation, Game.Inventory.Model.V2.InventoryOwnershipSnapshot inventory,
-            long characterDbId) =>
-            path != null && cultivation >= 50 && inventory != null
-                && inventory.CharacterDbId == characterDbId;
-    }
-}
-namespace Game.Cultivation.Runtime {
-    public class RefiningSessionRuntime {
-        public static RefiningSessionRuntime Instance;
-        public Game.Cultivation.Protocol.RefiningResultDto Catalog;
-    }
-}
 public class ProgressionSnapshotResult {
+    public bool success;
     public long characterDbId;
     public long jingjieExp;
     public bool hasNextJingjie;
@@ -243,10 +199,6 @@ $session = [GameSession]::new()
 $network = [NetworkManager]::new()
 [NetworkManager]::Instance = $network
 $runtime = [Game.CharacterPanel.Runtime.JingjieBreakthroughRuntime]::new()
-$refining = [Game.Cultivation.Runtime.RefiningSessionRuntime]::new()
-$refining.Catalog = [Game.Cultivation.Protocol.RefiningResultDto]::new()
-[Game.Cultivation.Runtime.RefiningSessionRuntime]::Instance = $refining
-$inventory = [Game.Inventory.InventoryModuleRuntime]::new()
 $window = [Game.Cultivation.Presentation.CultivationWindowToggle]::new()
 $effects = [PlayerEffectPresenter]::new()
 $provider = [LocalPlayerProvider]::new()
@@ -254,7 +206,6 @@ $provider.PlayerTransform = $effects.transform
 [LocalPlayerProvider]::Instance = $provider
 $presenter = [Game.Cultivation.Presentation.CultivationBreakthroughButton]::new()
 Set-Private $presenter 'session' $session
-Set-Private $presenter 'inventory' $inventory
 Set-Private $presenter 'window' $window
 Invoke-Lifecycle $presenter 'OnEnable'
 Assert-True (-not $button.interactable) 'Cannot break through before entering the world.'
@@ -267,6 +218,7 @@ Assert-True (-not $button.interactable) 'Runtime must be available.'
 Invoke-Lifecycle $presenter 'Update'
 Assert-True (-not $button.interactable) 'Without a matching progression snapshot the button stays disabled.'
 $progression = [ProgressionSnapshotResult]::new()
+$progression.success = $true
 $progression.characterDbId = 42
 $progression.jingjieExp = 50
 $progression.requiredJingjieExp = 50
@@ -275,17 +227,17 @@ $progression.nextJingjieId = 'qi_refining'
 $progression.nextJingjieStage = 2
 $session.LocalProgressionSnapshot = $progression
 Invoke-Lifecycle $presenter 'Update'
-Assert-True ($button.interactable) 'A ready operation enables the button.'
+Assert-True ($button.interactable) 'Enough server-reported cultivation enables breakthrough without an inventory or refining catalog.'
 $progression.hasNextJingjie = $false
 Invoke-Lifecycle $presenter 'Update'
 Assert-True (-not $button.interactable) `
     'The server declaring no next path must disable the breakthrough button.'
 $progression.hasNextJingjie = $true
-$progression.nextJingjieStage = 3
+$progression.characterDbId = 99
 Invoke-Lifecycle $presenter 'Update'
 Assert-True (-not $button.interactable) `
-    'A stale catalog targeting another realm cannot authorize the button.'
-$progression.nextJingjieStage = 2
+    'A progression snapshot for another character cannot authorize the button.'
+$progression.characterDbId = 42
 $progression.requiredJingjieExp = 51
 Invoke-Lifecycle $presenter 'Update'
 Assert-True (-not $button.interactable) `
@@ -405,8 +357,8 @@ Assert-True ((SceneBlock 1 1194018312) -match
     'component: \{fileID: 2200000005\}') `
     'The adaptation component must be attached to the existing breakthrough button.'
 Assert-True ((SceneBlock 114 2200000005) -match
-    "(?s)guid: $guid.*?session: \{fileID: 2108349142\}.*?inventory: \{fileID: 390961493\}") `
-    'The button must bind the current world session and current inventory.'
+    "(?s)guid: $guid.*?session: \{fileID: 2108349142\}") `
+    'The button must bind the current world session.'
 Assert-True ((SceneBlock 114 1194018314) -match 'm_Interactable: 1') `
     'The editor button stays editable; runtime gates interaction.'
 Assert-True ((SceneBlock 114 2200000005) -match 'window: \{fileID: 860000000000500005\}') `

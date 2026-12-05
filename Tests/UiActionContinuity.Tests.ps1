@@ -47,7 +47,7 @@ namespace UnityEngine
 {
     public enum KeyCode
     {
-        None, W, A, S, D, E, Q, B, C, V, X, Z, Space, Tab, Escape, Return, KeypadEnter, Home, F10, P,
+        None, W, A, S, D, E, Q, B, C, V, X, Z, Space, T, R, Tab, Escape, Return, KeypadEnter, Home, F10, P,
         UpArrow, LeftArrow, DownArrow, RightArrow, LeftShift, RightShift, LeftControl, RightControl, LeftAlt, RightAlt,
         Alpha0 = 48, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5, Alpha6, Alpha7, Alpha8, Alpha9,
         Keypad0 = 256, Keypad9 = 265, Mouse0 = 323, Mouse1, Mouse2, Mouse6 = 329
@@ -151,7 +151,7 @@ public static class UiActionContinuityTests
         int previousCancellations = input.combatController.Cancellations;
         GameplayUiInputGuard.BlocksGameplayInput = true;
         GameplayUiInputGuard.CapturedMouseButtons = 1;
-        Input.Pressed.Add(KeyCode.Tab); Input.MouseHeld = Input.MousePressed = 1;
+        Input.Pressed.Add(KeyCode.T); Input.MouseHeld = Input.MousePressed = 1;
         Input.mouseScrollDelta = new Vector2(0, 5);
         input.ConsiderManualInput();
         Time.unscaledTime = .401f; input.Pump();

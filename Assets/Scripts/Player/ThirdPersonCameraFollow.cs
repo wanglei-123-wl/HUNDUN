@@ -40,7 +40,7 @@ public class ThirdPersonCameraFollow : MonoBehaviour
     public float collisionRecoverySpeed = 8f;
 
     private const int CollisionBufferSize = 24;
-    private readonly RaycastHit[] collisionHits = new RaycastHit[CollisionBufferSize];
+    private RaycastHit[] collisionHits = new RaycastHit[CollisionBufferSize];
 
     private LocalPlayerCombatController combatController;
     private PredictedCharacterMotor movementMotor;
@@ -396,15 +396,24 @@ public class ThirdPersonCameraFollow : MonoBehaviour
             return distance;
 
         direction.Normalize();
-        int hitCount = Physics.SphereCastNonAlloc(
-            origin,
-            collisionRadius,
-            direction,
-            collisionHits,
-            distance,
-            collisionMask,
-            QueryTriggerInteraction.Ignore
-        );
+        int hitCount;
+        while (true)
+        {
+            hitCount = Physics.SphereCastNonAlloc(
+                origin,
+                collisionRadius,
+                direction,
+                collisionHits,
+                distance,
+                collisionMask,
+                QueryTriggerInteraction.Ignore
+            );
+            if (hitCount < collisionHits.Length)
+                break;
+
+            // A crowd can fill the initial buffer and hide a wall from the results.
+            collisionHits = new RaycastHit[collisionHits.Length * 2];
+        }
 
         float nearestDistance = distance;
         for (int index = 0; index < hitCount; index++)
@@ -412,7 +421,8 @@ public class ThirdPersonCameraFollow : MonoBehaviour
             Collider hitCollider = collisionHits[index].collider;
             if (hitCollider == null
                 || IsPlayerCollider(hitCollider.transform, activeFollowTarget, activeRotationTarget)
-                || IsSameHierarchy(hitCollider.transform, collisionIgnoredTarget))
+                || IsSameHierarchy(hitCollider.transform, collisionIgnoredTarget)
+                || hitCollider.GetComponentInParent<MonsterNetworkView>() != null)
                 continue;
 
             nearestDistance = Mathf.Min(

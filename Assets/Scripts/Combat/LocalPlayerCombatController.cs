@@ -163,6 +163,16 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
             && targetingController.TryPickTargetUnderPointer(out target);
     }
 
+    internal bool TryCycleEnemyTarget()
+    {
+        if (!combatEnabled || !isActiveAndEnabled || targetingController == null
+            || !targetingController.TryCycleEnemyTarget())
+            return false;
+
+        recentAttacks.Clear();
+        return true;
+    }
+
     internal void ToggleClickedTargetLock(CombatTargetSelection target)
     {
         if (!combatEnabled || !isActiveAndEnabled || targetingController == null || !target.IsValid)
@@ -292,7 +302,7 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         if (!selfTarget)
         {
             targetingController.ConfirmCombatTarget(target);
-            FaceAttackTarget(target);
+            FaceAttackTarget(target, alignPlayerCamera: true);
         }
         latestSkillCooldownSequences[normalizedSkillId] = requestSequence;
         skillCooldownDeadlines[normalizedSkillId] =
@@ -331,7 +341,7 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
             && target.IsValid;
 
         if (hasTarget && SameTarget(target, LockedTarget)
-            && !IsInsideApproachRange(target, basicAttackRange))
+            && !IsInsideApproachRange(target, basicAttackRange, basicAttack: true))
         {
             BeginCombatApproach(target, null, basicAttackRange, FindObjectOfType<GameSession>());
             return false;
@@ -392,17 +402,25 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         first.IsValid && second.IsValid && first.TargetTransform == second.TargetTransform
         && first.EntityType == second.EntityType && first.EntityId == second.EntityId;
 
-    private float ApproachStoppingRange(float range) =>
-        Mathf.Max(0f, range - Mathf.Min(Mathf.Max(0f, approachRangeMargin), range * 0.1f));
+    private float ApproachStoppingRange(CombatTargetSelection target, float range, bool basicAttack)
+    {
+        float stoppingRange = Mathf.Max(0f, range - Mathf.Min(Mathf.Max(0f, approachRangeMargin), range * 0.1f));
+        if (basicAttack && target.EntityType == "monster"
+            && target.TargetTransform.TryGetComponent(out MonsterNetworkView monster))
+            stoppingRange += monster.CollisionRadius;
+        return stoppingRange;
+    }
 
-    private bool IsInsideApproachRange(CombatTargetSelection target, float range)
+    private bool IsInsideApproachRange(CombatTargetSelection target, float range, bool basicAttack = false)
     {
         if (!target.IsValid) return false;
         Vector3 delta = target.TargetTransform.position - transform.position;
-        float stoppingRange = ApproachStoppingRange(range);
-        return delta.x * delta.x + delta.z * delta.z <= stoppingRange * stoppingRange
-            && Mathf.Abs(delta.y) <= attackMaxVerticalDifference;
+        return IsInsideApproachRange(delta, ApproachStoppingRange(target, range, basicAttack));
     }
+
+    private bool IsInsideApproachRange(Vector3 delta, float stoppingRange) =>
+        delta.x * delta.x + delta.z * delta.z <= stoppingRange * stoppingRange
+        && Mathf.Abs(delta.y) <= attackMaxVerticalDifference;
 
     private void BeginCombatApproach(CombatTargetSelection target, string skillId, float range, GameSession session)
     {
@@ -453,10 +471,11 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
             }
             pending.Range = (float)range;
         }
-        if (IsInsideApproachRange(pending.Target, pending.Range)) return true;
         Vector3 delta = pending.Target.TargetTransform.position - transform.position;
+        float stoppingRange = ApproachStoppingRange(pending.Target, pending.Range, basicAttack);
+        if (IsInsideApproachRange(delta, stoppingRange)) return true;
         delta.y = 0f;
-        if (delta.sqrMagnitude <= ApproachStoppingRange(pending.Range) * ApproachStoppingRange(pending.Range)
+        if (delta.sqrMagnitude <= stoppingRange * stoppingRange
             || delta.sqrMagnitude < 0.0001f)
         {
             CancelCombatApproach("目标高度差过大，自动追击已停止");
@@ -483,7 +502,7 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         TrySendSkillCast(clientTick, pendingCombatApproach.SkillId);
     }
 
-    private void FaceAttackTarget(CombatTargetSelection target)
+    private void FaceAttackTarget(CombatTargetSelection target, bool alignPlayerCamera = false)
     {
         Vector3 origin = visualSmoother != null ? visualSmoother.VisualWorldPosition : transform.position;
         if (!target.TryGetHorizontalYaw(origin, out float yaw)) return;
@@ -493,7 +512,7 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         else
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-        if (target.EntityType != "monster") return;
+        if (target.EntityType != "monster" && !alignPlayerCamera) return;
         if (cameraFollow == null) cameraFollow = FindObjectOfType<ThirdPersonCameraFollow>();
         cameraFollow?.AlignWithAttackFacing(yaw);
     }
@@ -726,11 +745,9 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
             return;
         }
 
-        if (pending.TargetType == "monster")
-            pending.EffectInstance = 播放技能特效(pending.SkillId, pending.TargetType, pending.TargetId, targetPosition);
-        else if (技能释放节点 != null && 技能配置表 != null
-            && 技能配置表.TryGet(pending.SkillId, out var selfConfig) && selfConfig.特效预制体 != null)
-            pending.EffectInstance = 播放预制体特效(selfConfig.特效预制体, 技能释放节点.position, transform.rotation);
+        bool selfTarget = pending.TargetType == "player" && pending.TargetId == started.casterId;
+        pending.EffectInstance = 播放技能特效(
+            pending.SkillId, pending.TargetType, pending.TargetId, targetPosition, selfTarget);
         if (pending.EffectInstance != null)
         {
             activeSkillEffectInstances.Add(pending.EffectInstance);
@@ -950,7 +967,7 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
 
     private GameObject 播放技能特效(
         string requestedSkillId, string targetType, string targetId,
-        Vector3 targetPosition)
+        Vector3 targetPosition, bool selfTarget)
     {
         技能释放配置 config;
         if (技能配置表 == null
@@ -959,6 +976,13 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
             Debug.LogError("[SkillCast] Skill is not registered: "
                 + requestedSkillId, this);
             return null;
+        }
+
+        if (selfTarget)
+        {
+            return 技能释放节点 != null && config.特效预制体 != null
+                ? 播放预制体特效(config.特效预制体, 技能释放节点.position, transform.rotation)
+                : null;
         }
 
         if (config.释放方式 == 技能释放方式.怪物目标位置)

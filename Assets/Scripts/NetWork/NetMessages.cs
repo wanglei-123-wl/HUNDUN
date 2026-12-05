@@ -71,6 +71,8 @@ public class EnterWorldResult : NetMessageBase
     public int heartbeatIntervalSeconds;
     public long gameSessionExpiresAt;
     public int reconnectWindowSeconds;
+    public bool pvpEnabled;
+    public MapTransferSafeZone safeZone;
     public PlayerNetworkState self;
     public PlayerNetworkState[] visiblePlayers;
 
@@ -637,6 +639,21 @@ public sealed class MapTransferSafeZone
     public float x;
     public float z;
     public float radius;
+    public string shape;
+    public float minX;
+    public float maxX;
+    public float minZ;
+    public float maxZ;
+
+    internal bool Contains(float positionX, float positionZ)
+    {
+        if (shape == "rectangle")
+            return positionX >= minX && positionX <= maxX
+                && positionZ >= minZ && positionZ <= maxZ;
+        float dx = positionX - x;
+        float dz = positionZ - z;
+        return radius > 0f && dx * dx + dz * dz <= radius * radius;
+    }
 }
 
 [Serializable]

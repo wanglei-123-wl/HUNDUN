@@ -19,7 +19,7 @@ namespace Game.InputSettings
         RemoveMaterial, CloseItemDetail, UseQuickbar, ScrollInterfaceUp, ScrollInterfaceDown,
         MapCameraPanUp, MapCameraPanLeft, MapCameraPanDown, MapCameraPanRight,
         MapCameraFast, MapCameraReset, MapCameraOrbit, MapCameraZoomIn, MapCameraZoomOut,
-        MonsterInspection
+        MonsterInspection, CycleEnemyTarget, PickUpNearbyLoot
     }
 
     public enum InputGesture
@@ -104,6 +104,7 @@ namespace Game.InputSettings
                 InputGesture.Hold, new[] { InputBinding.MouseChord(KeyCode.Mouse0, KeyCode.Mouse1) }),
 
             Define(GameInputAction.BasicAttack, Combat, "普通攻击", InputContext.World, InputGesture.Click, KeyCode.Mouse0),
+            Define(GameInputAction.CycleEnemyTarget, Combat, "切换目标", InputContext.World, InputGesture.Press, KeyCode.Tab),
             Define(GameInputAction.MonsterInspection, Combat, "怪物探查", InputContext.Shortcut, InputGesture.Press, KeyCode.R),
             Define(GameInputAction.Skill1, Combat, "技能槽 1", InputContext.World, InputGesture.Press, KeyCode.Alpha1),
             Define(GameInputAction.Skill2, Combat, "技能槽 2", InputContext.World, InputGesture.Press, KeyCode.Alpha2),
@@ -119,9 +120,10 @@ namespace Game.InputSettings
             Scroll(GameInputAction.ZoomOut, Camera, "拉远视角", InputContext.World, false),
             Define(GameInputAction.ToggleTarget, Interaction, "锁定或取消目标", InputContext.WorldUnit, InputGesture.Click, KeyCode.Mouse1),
             Define(GameInputAction.PickUpLoot, Interaction, "拾取掉落", InputContext.WorldLoot, InputGesture.Click, KeyCode.Mouse2, KeyCode.Mouse1),
+            Define(GameInputAction.PickUpNearbyLoot, Interaction, "拾取附近掉落", InputContext.World, InputGesture.Press, KeyCode.F),
             Define(GameInputAction.OpenTeleporter, Interaction, "打开传送", InputContext.WorldTeleporter, InputGesture.Click, KeyCode.Mouse1),
 
-            Shortcut(GameInputAction.CharacterPanel, "人物面板", KeyCode.Tab),
+            Shortcut(GameInputAction.CharacterPanel, "人物面板", KeyCode.T),
             Shortcut(GameInputAction.Inventory, "背包", KeyCode.B),
             Shortcut(GameInputAction.Cultivation, "修炼", KeyCode.C),
             Shortcut(GameInputAction.Alchemy, "炼丹", KeyCode.X),

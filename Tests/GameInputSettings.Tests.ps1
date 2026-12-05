@@ -19,8 +19,8 @@ namespace UnityEngine
 {
     public enum KeyCode
     {
-        None, W, A, S, D, Q, E, B, C, X, Z, V, R, H, I, K, G,
-        Return, KeypadEnter, Space, Escape, Home, F10, Tab, P,
+        None, W, A, S, D, Q, E, B, C, X, Z, V, R, H, I, K, G, F,
+        Return, KeypadEnter, Space, Escape, Home, F10, Tab, P, T,
         UpArrow, DownArrow, LeftArrow, RightArrow,
         LeftShift, RightShift, LeftControl, RightControl, LeftAlt, RightAlt,
         Alpha0 = 48, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5, Alpha6, Alpha7, Alpha8, Alpha9,
@@ -196,6 +196,9 @@ namespace Game.InputSettings
                 && settings.GetBinding(GameInputAction.SteerLook, 0).key == KeyCode.Mouse1
                 && settings.GetBinding(GameInputAction.DragScrollBag, 0).key == KeyCode.Mouse1,
                 "Right-click defaults must coexist across targets, contexts and drag gestures.");
+            Check(settings.GetBinding(GameInputAction.PickUpNearbyLoot, 0).key == KeyCode.F
+                && !settings.TrySetBinding(GameInputAction.Meditate, 0, InputBinding.ForKey(KeyCode.F), out error)
+                && error.Contains("拾取附近掉落"), "The default F shortcut must report nearby pickup conflicts.");
             Check(!settings.TrySetBinding(GameInputAction.Meditate, 0,
                     InputBinding.ForKey(KeyCode.R, BindingModifiers.Shift), out error)
                 && error.Contains("切换走路和奔跑"),
@@ -207,7 +210,8 @@ namespace Game.InputSettings
             var loaded = new GameInputSettings(path);
             Check(loaded.LoadWarning == null && loaded.GetBinding(GameInputAction.Meditate, 0).DisplayName == "Ctrl + R"
                 && !loaded.GetBinding(GameInputAction.MoveForward, 1).IsBound
-                && loaded.GetBinding(GameInputAction.OpenSettings, 0).key == KeyCode.P,
+                && loaded.GetBinding(GameInputAction.OpenSettings, 0).key == KeyCode.P
+                && loaded.GetBinding(GameInputAction.CharacterPanel, 0).key == KeyCode.T,
                 "Reload must preserve overrides and inherit defaults for unrecorded actions.");
 
             string legacyPath = Path.Combine(directory, "legacy-shortcut.json");
@@ -217,7 +221,9 @@ namespace Game.InputSettings
                 bindings = new[]
                 {
                     new { action = "Inventory", slot = 0, binding = InputBinding.ForKey(KeyCode.P) },
-                    new { action = "Meditate", slot = 0, binding = InputBinding.ForKey(KeyCode.R) }
+                    new { action = "Meditate", slot = 0, binding = InputBinding.ForKey(KeyCode.R) },
+                    new { action = "Cultivation", slot = 0, binding = InputBinding.ForKey(KeyCode.T) },
+                    new { action = "Alchemy", slot = 0, binding = InputBinding.ForKey(KeyCode.F) }
                 }
             }, true));
             var legacy = new GameInputSettings(legacyPath);
@@ -225,8 +231,13 @@ namespace Game.InputSettings
                 && legacy.GetBinding(GameInputAction.Inventory, 0).key == KeyCode.P
                 && legacy.GetBinding(GameInputAction.OpenSettings, 0).key == KeyCode.F10
                 && legacy.GetBinding(GameInputAction.Meditate, 0).key == KeyCode.R
-                && !legacy.GetBinding(GameInputAction.MonsterInspection, 0).IsBound,
-                "Previously customized P and R bindings must survive new shortcut defaults.");
+                && !legacy.GetBinding(GameInputAction.MonsterInspection, 0).IsBound
+                && legacy.GetBinding(GameInputAction.Cultivation, 0).key == KeyCode.T
+                && legacy.GetBinding(GameInputAction.CharacterPanel, 0).key == KeyCode.Tab
+                && !legacy.GetBinding(GameInputAction.CycleEnemyTarget, 0).IsBound
+                && legacy.GetBinding(GameInputAction.Alchemy, 0).key == KeyCode.F
+                && !legacy.GetBinding(GameInputAction.PickUpNearbyLoot, 0).IsBound,
+                "Previously customized P, R, T, and F bindings must survive new shortcut defaults.");
 
             File.WriteAllText(path, "{invalid json");
             var recovered = new GameInputSettings(path);
@@ -261,6 +272,20 @@ namespace Game.InputSettings
             Check(GameKeyboardInput.WasPressed(GameInputAction.OpenSettings), "Pressing P again must close settings.");
             GameKeyboardInput.SetSettingsOpen(false);
             Input.Frame(release: KeyCode.P);
+
+            Input.Frame(press: KeyCode.F);
+            Check(GameKeyboardInput.WasPressed(GameInputAction.PickUpNearbyLoot), "F must pick up nearby loot.");
+            Input.Frame();
+            Check(!GameKeyboardInput.WasPressed(GameInputAction.PickUpNearbyLoot), "Holding F must not repeat pickup.");
+            Input.Frame(release: KeyCode.F);
+
+            Input.Frame(press: KeyCode.Tab);
+            Check(GameKeyboardInput.WasPressed(GameInputAction.CycleEnemyTarget)
+                && !GameKeyboardInput.WasPressed(GameInputAction.CharacterPanel),
+                "Tab must switch targets and leave the character panel on T.");
+            Input.Frame(press: KeyCode.T, release: KeyCode.Tab);
+            Check(GameKeyboardInput.WasPressed(GameInputAction.CharacterPanel), "T must open the character panel by default.");
+            Input.Frame(release: KeyCode.T);
 
             Input.Frame(press: KeyCode.R);
             Check(GameKeyboardInput.WasPressed(GameInputAction.MonsterInspection), "R must trigger monster inspection.");

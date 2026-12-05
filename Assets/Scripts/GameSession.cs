@@ -213,6 +213,10 @@ public partial class GameSession : MonoBehaviour
             mapTraversalLoadTimeout);
     }
     public bool PvpEnabled { get; private set; }
+    private MapTransferSafeZone activeSafeZone;
+    internal bool CanCycleToPlayer(Vector3 from, Vector3 target) => PvpEnabled
+        && (activeSafeZone == null || (!activeSafeZone.Contains(from.x, from.z)
+            && !activeSafeZone.Contains(target.x, target.z)));
     public int LocalEnterWorldHp { get; private set; } = -1;
     public int LocalEnterWorldMaxHp { get; private set; }
     public long LocalEnterWorldCombatRevision { get; private set; } = -1;
@@ -1278,6 +1282,8 @@ public partial class GameSession : MonoBehaviour
         }
 
         localCharacterDbId = resultCharacterDbId;
+        PvpEnabled = result.pvpEnabled;
+        activeSafeZone = result.safeZone;
         LocalNickname = ResolveLocalNickname(result, resultCharacterDbId);
         EquipmentOperationSessionId = result.equipmentOperationSessionId ?? string.Empty;
         WorldDropOperationSessionId = result.worldDropOperationSessionId ?? string.Empty;
@@ -2085,6 +2091,7 @@ public partial class GameSession : MonoBehaviour
             localGroundRing.SetGroundScene(destination);
         LocalEnterWorldCombatRevision = result.self.combatRevision;
         PvpEnabled = result.pvpEnabled;
+        activeSafeZone = result.safeZone;
         SafeZoneBoundaryRenderer boundary =
             FindObjectOfType<SafeZoneBoundaryRenderer>(true);
         if (boundary != null)

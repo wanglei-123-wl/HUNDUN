@@ -20,6 +20,7 @@ public sealed class LootModuleDependencies
 public sealed class LootModule : IDisposable
 {
     private readonly LootModuleDependencies dependencies;
+    private readonly LootPickupFlightPresenter pickupFlight = new LootPickupFlightPresenter();
     private bool initialized;
     private bool disposed;
     private float nextOwnershipRefreshTime;
@@ -95,6 +96,7 @@ public sealed class LootModule : IDisposable
             PickupService,
             OwnershipService,
             PickupRangeChecker,
+            ViewManager,
             dependencies.GetSelfCharacterDbId);
         ErrorTextProvider = new LootErrorTextProvider();
         ErrorHandler = new LootErrorHandler(
@@ -125,6 +127,7 @@ public sealed class LootModule : IDisposable
             return;
         }
 
+        pickupFlight.Clear();
         if (!string.IsNullOrWhiteSpace(previousSceneId)
             && !string.Equals(previousSceneId, sceneId, StringComparison.Ordinal))
         {
@@ -151,6 +154,7 @@ public sealed class LootModule : IDisposable
 
         if (string.Equals(SyncService.CurrentSceneId, sceneId, StringComparison.Ordinal))
         {
+            pickupFlight.Clear();
             SyncService.ClearCurrentScene();
         }
     }
@@ -158,6 +162,7 @@ public sealed class LootModule : IDisposable
     public void ResetConnectionState()
     {
         EnsureInitialized();
+        pickupFlight.Clear();
         PickupService.ResetConnectionState();
         ErrorHandler.ResetState();
         ServerTimeService.Reset();
@@ -181,6 +186,11 @@ public sealed class LootModule : IDisposable
         }
     }
 
+    internal void UpdatePickupFlights()
+    {
+        pickupFlight.Update(Time.unscaledDeltaTime);
+    }
+
     public void Dispose()
     {
         if (disposed)
@@ -197,6 +207,7 @@ public sealed class LootModule : IDisposable
 
         MessageReceiver.Dispose();
         Unsubscribe();
+        pickupFlight.Clear();
         ViewManager.ClearAll();
         ViewPool.Clear();
         StateStore.ClearAll();
@@ -222,8 +233,9 @@ public sealed class LootModule : IDisposable
         SyncService.LootUpsertApplied += ViewManager.CreateOrUpdate;
         SyncService.LootRemoved += ViewManager.Remove;
 
+        PickupService.PickupRequested += HandlePickupRequested;
         PickupService.PickupSucceeded += HandlePickupSucceeded;
-        PickupService.PickupFailed += ErrorHandler.HandlePickupFailure;
+        PickupService.PickupFailed += HandlePickupFailed;
         PickupService.PickupResultRejected += HandlePickupResultRejected;
         PickupService.PickupTimedOut += HandlePickupTimedOut;
         PickupService.InventoryReconciliationRequested += HandleInventoryReconciliationRequested;
@@ -248,8 +260,9 @@ public sealed class LootModule : IDisposable
         SyncService.LootUpsertApplied -= ViewManager.CreateOrUpdate;
         SyncService.LootRemoved -= ViewManager.Remove;
 
+        PickupService.PickupRequested -= HandlePickupRequested;
         PickupService.PickupSucceeded -= HandlePickupSucceeded;
-        PickupService.PickupFailed -= ErrorHandler.HandlePickupFailure;
+        PickupService.PickupFailed -= HandlePickupFailed;
         PickupService.PickupResultRejected -= HandlePickupResultRejected;
         PickupService.PickupTimedOut -= HandlePickupTimedOut;
         PickupService.InventoryReconciliationRequested -= HandleInventoryReconciliationRequested;
@@ -300,10 +313,32 @@ public sealed class LootModule : IDisposable
         PickupService.HandleProtocolError(message);
     }
 
+    private void HandlePickupRequested(LootPickupRequestState request)
+    {
+        if (ViewManager.TryGetView(request.LootId, out WorldLootView view))
+        {
+            pickupFlight.Prepare(request.RequestSequence, view.PickupVisual);
+        }
+    }
+
     private void HandlePickupSucceeded(LootPickupResultMessageDto message)
     {
         dependencies.ApplyInventoryPickupResult(message);
         dependencies.FeedbackPresenter.ShowPickupSuccess(message);
+
+        LocalPlayerProvider provider = LocalPlayerProvider.Instance;
+        Transform player = provider != null ? provider.PlayerTransform : null;
+        ViewManager.TryGetView(message.lootId, out WorldLootView view);
+        if (pickupFlight.Play(message.requestSequence, player, view != null ? view.PickupVisual : null))
+        {
+            ViewManager.Remove(message.lootId, LootRemoveReason.Picked);
+        }
+    }
+
+    private void HandlePickupFailed(LootPickupResultMessageDto message)
+    {
+        pickupFlight.Cancel(message.requestSequence);
+        ErrorHandler.HandlePickupFailure(message);
     }
 
     private void HandleInventoryReconciliationRequested()
@@ -321,6 +356,7 @@ public sealed class LootModule : IDisposable
 
     private void HandlePickupTimedOut(LootPickupRequestState requestState)
     {
+        pickupFlight.Cancel(requestState.RequestSequence);
         dependencies.FeedbackPresenter.ShowError("拾取结果超时，正在同步背包");
     }
 
