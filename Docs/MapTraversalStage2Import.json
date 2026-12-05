@@ -1,6 +1,6 @@
 {
   "stage": "2-map-data-import",
-  "generatedAtUtc": "2026-11-19T08:44:59.3606759Z",
+  "generatedAtUtc": "2026-12-04T10:22:54.139287Z",
   "serverSourceRoot": "F:\\游戏项目\\gameserver\\GameServer",
   "querySourceFingerprint": "8b053108a3e12413777598b2ca96329921a460c14fc0248665a53ff145a77026",
   "runningServerVersionVerified": false,
@@ -107,9 +107,9 @@
       "formatVersion": 3,
       "address": "game/map-traversal/map_005",
       "asset": "Assets/MapTraversalData/map_005.bytes",
-      "packageFingerprint": "948fc90431a83e75d7b851ae3ff850bd0079a482380c9513857b61bda3de589b",
-      "archiveSha256": "bc65cd4d7e8e048a92254cf66fa76f7f7ccc79dfa70c6ec734f0e0a31582ea49",
-      "archiveBytes": 3324165,
+      "packageFingerprint": "1a045b3c9686a936477d65218b1b285b7257a0921940a1d82a39ea2f38be0fa5",
+      "archiveSha256": "874da3c0e5835b3382dd7f2601cdd05ec86ee9bb618f6abec1188a2031659f30",
+      "archiveBytes": 3404367,
       "files": [
         {
           "name": "colliders.bin",
@@ -118,33 +118,33 @@
         },
         {
           "name": "groundsurfaces.bin",
-          "bytes": 2304412,
-          "sha256": "97354033a28a9e497c77027964b618f1e6f1d7411459472086f9b2de14a038a3"
+          "bytes": 2326588,
+          "sha256": "72958a6876b2254359fd8993b72c32e5a9b071a7a8b869332f828b8806867543"
         },
         {
           "name": "heightfield.bin",
-          "bytes": 3573472,
-          "sha256": "1baec600928ce5d030c6fe44405de01edf47afbcc85ac9bd42cce5d3ee0056e1"
+          "bytes": 3575880,
+          "sha256": "d9f7a505f66943b03066bbbfcd7655427021e9ba7b21f6ad22f6f1deb897fa90"
         },
         {
           "name": "manifest.json",
-          "bytes": 737,
-          "sha256": "7f1cfd3b17d5e4889eaf3b1080bd32c25d5bf6abd43b0db39a0e54af2f592e9a"
+          "bytes": 735,
+          "sha256": "6626eeab9e41b40bf5d6d5e7b18f0b09c3446cfc9327ff40bcb6a5aeeec4214e"
         },
         {
           "name": "meshcolliders.bin",
           "bytes": 2367980,
-          "sha256": "2631bbf0c874ef983e88bfc2b0cf37c6f7b7ff5e4de9942e6f7ea2c2bfef428b"
+          "sha256": "9625d97ce2112e5c036e17efc5124d54222e0f9c8a7ba16bc3c4a056bf106752"
         },
         {
           "name": "navmesh.bin",
-          "bytes": 381892,
-          "sha256": "c971e8fa22494154e88d84b3c517d5d13efe21b418402515b36f21821fc35a71"
+          "bytes": 387336,
+          "sha256": "66f630fa631fbf2507324509ccef41936b9c9769a2ff6f0d94da1a29f4768d85"
         },
         {
           "name": "walkable.bin",
-          "bytes": 893368,
-          "sha256": "d5c4f33798ed4453c5b3ca05a99e3d462230584a7cbc26365e890d80afe2a9cb"
+          "bytes": 893970,
+          "sha256": "4c14f9cb7f512d23fc392484ca5f33fee598c78cd8d9ca0e637449901a6e5f75"
         }
       ]
     },

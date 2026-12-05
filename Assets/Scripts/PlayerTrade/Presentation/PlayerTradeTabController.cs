@@ -58,6 +58,8 @@ namespace Game.PlayerTrade.Presentation
             new List<ExtendedPageRoute>();
 
         private bool subscribed;
+        private Button officialShopTab;
+        private OfficialShopPanel officialShopPanel;
         private PlayerTradeSellPanelController sellPanelController;
         private readonly Dictionary<ExtendedPageRoute, UnityAction>
             extendedPageHandlers =
@@ -133,6 +135,7 @@ namespace Game.PlayerTrade.Presentation
 
             BringToFrontIfSibling(marketTabButton, overlayParent);
             BringToFrontIfSibling(ownedTabButton, overlayParent);
+            BringToFrontIfSibling(officialShopTab, overlayParent);
             if (extendedPages == null)
                 return;
 
@@ -165,6 +168,8 @@ namespace Game.PlayerTrade.Presentation
                 marketPanel.SetActive(activePanel == marketPanel);
             if (ownedPanel != null)
                 ownedPanel.SetActive(activePanel == ownedPanel);
+            if (officialShopPanel != null)
+                officialShopPanel.SetVisible(activePanel == officialShopPanel.Panel);
 
             if (extendedPages == null)
                 return;
@@ -193,6 +198,11 @@ namespace Game.PlayerTrade.Presentation
                 marketPanel = FindObjectByName(transform, marketPanelName);
             if (ownedPanel == null)
                 ownedPanel = FindObjectByName(transform, ownedPanelName);
+            if (officialShopTab == null && marketTabButton != null && ownedTabButton != null && marketPanel != null)
+            {
+                officialShopPanel = gameObject.AddComponent<OfficialShopPanel>();
+                officialShopTab = officialShopPanel.Build(marketTabButton, ownedTabButton, (RectTransform)marketPanel.transform);
+            }
             if (extendedPages != null)
             {
                 for (int index = 0; index < extendedPages.Count; index++)
@@ -216,6 +226,8 @@ namespace Game.PlayerTrade.Presentation
                 marketTabButton.onClick.AddListener(ShowMarket);
             if (ownedTabButton != null)
                 ownedTabButton.onClick.AddListener(ShowOwned);
+            if (officialShopTab != null)
+                officialShopTab.onClick.AddListener(ShowOfficialShop);
             if (extendedPages != null)
             {
                 extendedPageHandlers.Clear();
@@ -244,6 +256,8 @@ namespace Game.PlayerTrade.Presentation
                 marketTabButton.onClick.RemoveListener(ShowMarket);
             if (ownedTabButton != null)
                 ownedTabButton.onClick.RemoveListener(ShowOwned);
+            if (officialShopTab != null)
+                officialShopTab.onClick.RemoveListener(ShowOfficialShop);
             foreach (KeyValuePair<ExtendedPageRoute, UnityAction> entry
                 in extendedPageHandlers)
             {
@@ -259,6 +273,12 @@ namespace Game.PlayerTrade.Presentation
             if (sellPanelController == null)
                 sellPanelController =
                     FindObjectOfType<PlayerTradeSellPanelController>(true);
+        }
+
+        private void ShowOfficialShop()
+        {
+            if (officialShopPanel != null)
+                ShowPage(officialShopPanel.Panel);
         }
 
         private static GameObject FindObjectByName(
