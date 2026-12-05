@@ -405,10 +405,9 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
     private float ApproachStoppingRange(CombatTargetSelection target, float range, bool basicAttack)
     {
         float stoppingRange = Mathf.Max(0f, range - Mathf.Min(Mathf.Max(0f, approachRangeMargin), range * 0.1f));
-        // A positive radius is supplied only when the server supports body-edge basic attacks.
         if (basicAttack && target.EntityType == "monster"
             && target.TargetTransform.TryGetComponent(out MonsterNetworkView monster))
-            stoppingRange += monster.BasicAttackTargetRadius;
+            stoppingRange += monster.CollisionRadius;
         return stoppingRange;
     }
 

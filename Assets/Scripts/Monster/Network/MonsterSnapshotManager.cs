@@ -435,7 +435,7 @@ public class MonsterSnapshotManager : MonoBehaviour, IMonsterBattleSyncModule, I
             monsterId=item.monsterId, prefabId=item.prefabId, name=item.name, level=item.level, sceneId=item.sceneId,
             mapId=item.mapId, instanceId=item.instanceId, spawnGroupId=item.spawnGroupId, x=item.x,y=item.y,z=item.z,
             rotY=item.rotY,hp=item.hp,maxHp=item.maxHp,state=item.state,aoiRevision=item.aoiRevision,
-            basicAttackTargetRadius=item.basicAttackTargetRadius };
+            collisionRadius=item.collisionRadius };
     }
 
     private void RemoveMessageRegistration()
@@ -930,7 +930,7 @@ public class MonsterSnapshotManager : MonoBehaviour, IMonsterBattleSyncModule, I
             locomotionMode = locomotionMode,
             hp = item.hp,
             maxHp = item.maxHp,
-            basicAttackTargetRadius = item.basicAttackTargetRadius
+            collisionRadius = item.collisionRadius
         };
     }
 

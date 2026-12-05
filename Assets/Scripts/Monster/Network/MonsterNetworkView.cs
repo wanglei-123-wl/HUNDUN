@@ -19,7 +19,7 @@ public class MonsterNetworkView : MonoBehaviour
     public long LastEventSequence => lastEventSequence;
     public int CurrentHp { get; private set; }
     public int MaxHp { get; private set; }
-    internal float BasicAttackTargetRadius { get; private set; }
+    internal float CollisionRadius { get; private set; }
     internal bool HasAuthoritativeSpawnGeneration { get; private set; }
     internal long SpawnGeneration { get; private set; }
 
@@ -52,7 +52,7 @@ public class MonsterNetworkView : MonoBehaviour
     {
         HasAuthoritativeSpawnGeneration = false;
         SpawnGeneration = 0;
-        ApplyBasicAttackTargetRadius(initialState.basicAttackTargetRadius.GetValueOrDefault());
+        ApplyCollisionRadius(initialState.collisionRadius.GetValueOrDefault());
         ResolveViewRoot();
 
         lastStateSequence = initialState.stateSequence;
@@ -119,8 +119,8 @@ public class MonsterNetworkView : MonoBehaviour
 
         lastStateSequence = state.stateSequence;
         hasStateSequence = true;
-        if (state.basicAttackTargetRadius.HasValue)
-            ApplyBasicAttackTargetRadius(state.basicAttackTargetRadius.Value);
+        if (state.collisionRadius.HasValue)
+            ApplyCollisionRadius(state.collisionRadius.Value);
         viewRoot.ApplyState(state);
         ApplyHealth(state.hp, state.maxHp);
         return true;
@@ -160,13 +160,13 @@ public class MonsterNetworkView : MonoBehaviour
         hasEventSequence = false;
         CurrentHp = 0;
         MaxHp = 0;
-        BasicAttackTargetRadius = 0f;
+        CollisionRadius = 0f;
         viewRoot?.ResetView();
     }
 
-    private void ApplyBasicAttackTargetRadius(float radius)
+    private void ApplyCollisionRadius(float radius)
     {
-        BasicAttackTargetRadius = radius > 0f && !float.IsInfinity(radius) ? radius : 0f;
+        CollisionRadius = radius > 0f && !float.IsInfinity(radius) ? radius : 0f;
     }
 
     public void StopNetworkInterpolation()
