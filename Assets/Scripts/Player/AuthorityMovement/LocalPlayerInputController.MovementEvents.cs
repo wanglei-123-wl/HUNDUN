@@ -255,7 +255,7 @@ public sealed partial class LocalPlayerInputController
         if (input.HasAction(PlayerInputActions.PrimaryAction))
         {
             if (predictedMotor.CanStartBasicAttack
-                && combatController?.TrySendBasicAttack(input.ClientTick, input.CameraYaw) == true)
+                && combatController?.TrySendBasicAttack(input.ClientTick, input.CameraYaw, movementSession) == true)
                 RecordBasicAttackRequest();
             else
                 input.Actions &= ~PlayerInputActions.PrimaryAction;

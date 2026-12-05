@@ -46,7 +46,7 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
     [SerializeField] private 技能栏控制器 技能栏;
     [SerializeField] private string basicAttackActionId = "basic_attack";
     [Header("自动接近攻击目标")]
-    [SerializeField, Min(0.1f), Tooltip("与服务端 basic_attack 的 Range 保持一致；当前服务端默认值为 3。")]
+    [SerializeField, Min(0.1f), Tooltip("玩家对战的普攻中心距离；对怪物使用 Gate 下发的边缘距离。")]
     private float basicAttackRange = 3f;
     [SerializeField, Min(0f)] private float approachRangeMargin = 0.1f;
     [SerializeField, Min(0f), Tooltip("与服务端普攻和技能的最大目标高度差保持一致。")]
@@ -325,7 +325,7 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         return true;
     }
 
-    public bool TrySendBasicAttack(long clientTick, float aimYaw)
+    public bool TrySendBasicAttack(long clientTick, float aimYaw, GameSession session)
     {
         CancelCombatApproach();
         if (!combatEnabled || NetworkManager.Instance?.AreLocalPlayerActionsBlocked == true
@@ -340,11 +340,20 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
             && targetingController.TryResolveCombatTarget(out target)
             && target.IsValid;
 
-        if (hasTarget && SameTarget(target, LockedTarget)
-            && !IsInsideApproachRange(target, basicAttackRange, basicAttack: true))
+        if (hasTarget && SameTarget(target, LockedTarget))
         {
-            BeginCombatApproach(target, null, basicAttackRange, FindObjectOfType<GameSession>());
-            return false;
+            float startRange = ApproachStoppingRange(basicAttackRange);
+            if (target.EntityType == "monster"
+                && !TryGetMonsterBasicAttackRanges(target, session, out startRange, out _))
+            {
+                GameNoticeService.Show("暂未同步普攻距离或怪物体型，请稍后重试");
+                return false;
+            }
+            if (!IsInsideApproachRange(target.TargetTransform.position - transform.position, startRange))
+            {
+                BeginCombatApproach(target, null, basicAttackRange, session);
+                return false;
+            }
         }
 
         if (hasTarget && target.TryGetHorizontalYaw(transform.position, out float targetYaw))
@@ -402,20 +411,30 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         first.IsValid && second.IsValid && first.TargetTransform == second.TargetTransform
         && first.EntityType == second.EntityType && first.EntityId == second.EntityId;
 
-    private float ApproachStoppingRange(CombatTargetSelection target, float range, bool basicAttack)
+    private float ApproachStoppingRange(float range) =>
+        Mathf.Max(0f, range - Mathf.Min(Mathf.Max(0f, approachRangeMargin), range * 0.1f));
+
+    private bool TryGetMonsterBasicAttackRanges(CombatTargetSelection target, GameSession session,
+        out float startRange, out float stoppingRange)
     {
-        float stoppingRange = Mathf.Max(0f, range - Mathf.Min(Mathf.Max(0f, approachRangeMargin), range * 0.1f));
-        if (basicAttack && target.EntityType == "monster"
-            && target.TargetTransform.TryGetComponent(out MonsterNetworkView monster))
-            stoppingRange += monster.CollisionRadius;
-        return stoppingRange;
+        startRange = 0f;
+        stoppingRange = 0f;
+        if (session == null || !session.TryGetMonsterBasicAttackSettings(out float edgeRange, out float playerRadius)
+            || !target.TargetTransform.TryGetComponent(out MonsterNetworkView monster) || monster.CollisionRadius <= 0f)
+            return false;
+
+        float bodyRadii = playerRadius + monster.CollisionRadius;
+        float margin = Mathf.Min(Mathf.Max(0f, approachRangeMargin), edgeRange * 0.2f);
+        startRange = bodyRadii + edgeRange;
+        stoppingRange = bodyRadii + (edgeRange - margin);
+        return true;
     }
 
-    private bool IsInsideApproachRange(CombatTargetSelection target, float range, bool basicAttack = false)
+    private bool IsInsideApproachRange(CombatTargetSelection target, float range)
     {
         if (!target.IsValid) return false;
         Vector3 delta = target.TargetTransform.position - transform.position;
-        return IsInsideApproachRange(delta, ApproachStoppingRange(target, range, basicAttack));
+        return IsInsideApproachRange(delta, ApproachStoppingRange(range));
     }
 
     private bool IsInsideApproachRange(Vector3 delta, float stoppingRange) =>
@@ -472,7 +491,13 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
             pending.Range = (float)range;
         }
         Vector3 delta = pending.Target.TargetTransform.position - transform.position;
-        float stoppingRange = ApproachStoppingRange(pending.Target, pending.Range, basicAttack);
+        float stoppingRange = ApproachStoppingRange(pending.Range);
+        if (basicAttack && pending.Target.EntityType == "monster"
+            && !TryGetMonsterBasicAttackRanges(pending.Target, pending.Session, out _, out stoppingRange))
+        {
+            CancelCombatApproach("暂未同步普攻距离或怪物体型，请稍后重试");
+            return false;
+        }
         if (IsInsideApproachRange(delta, stoppingRange)) return true;
         delta.y = 0f;
         if (delta.sqrMagnitude <= stoppingRange * stoppingRange

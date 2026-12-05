@@ -75,7 +75,7 @@ public sealed class LocalPlayerCombatController
     public int Requests;
     public readonly System.Collections.Generic.List<string> TargetIds =
         new System.Collections.Generic.List<string>();
-    public bool TrySendBasicAttack(long tick, float yaw)
+    public bool TrySendBasicAttack(long tick, float yaw, GameSession session)
     {
         if (!SendSucceeds) return false;
         Requests++;

@@ -35,6 +35,7 @@ public class EnterWorldResult : NetMessageBase
     public int monsterSyncVersion;
     public MovementEventControl movementControl;
     public MovementEventPolicy movementPolicy;
+    public PlayerMovementSettings movementSettings;
     public bool success;
     public string message;
     public string sceneSessionId;
@@ -85,6 +86,13 @@ public class EnterWorldResult : NetMessageBase
     {
         return Quaternion.Euler(0f, rotY, 0f);
     }
+}
+
+[Serializable]
+public sealed class PlayerMovementSettings
+{
+    public float playerRadius;
+    public float playerMonsterBasicAttackEdgeRange;
 }
 
 [Serializable]

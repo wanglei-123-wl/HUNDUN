@@ -243,10 +243,21 @@ public class LocalPlayerCombatController : MonoBehaviour
     private void CancelCombatApproach() { }
     private bool SameTarget(CombatTargetSelection first, CombatTargetSelection second) =>
         first.IsValid && second.IsValid && first.EntityId == second.EntityId && first.EntityType == second.EntityType;
-    private bool IsInsideApproachRange(CombatTargetSelection target, float range, bool basicAttack = false) => true;
+    private float ApproachStoppingRange(float range) => range;
+    private bool IsInsideApproachRange(Vector3 delta, float range) => true;
+    private bool TryGetMonsterBasicAttackRanges(CombatTargetSelection target, GameSession session,
+        out float startRange, out float stoppingRange)
+    {
+        startRange = stoppingRange = basicAttackRange;
+        return true;
+    }
     private void BeginCombatApproach(CombatTargetSelection target, string skill, float range, GameSession session) { }
     private void TrackAttackForLock(NetworkManager network, string action, long sequence) { }
 __COMBAT__
+}
+public static class GameNoticeService
+{
+    public static void Show(string message) { }
 }
 public class LocalPlayerInputController : MonoBehaviour
 {
@@ -342,7 +353,7 @@ public static class PlayerTargetLockTests
         var monsterBody = Body(monster); PointAt(monsterBody);
         Check(targeting.TryResolveCombatTarget(out var selected) && selected.EntityId == "41",
             "A locked player must remain the combat target after moving the pointer onto a monster.");
-        Check(combat.TrySendBasicAttack(1, 0) && NetworkManager.Instance.LastAttack.targetType == "player"
+        Check(combat.TrySendBasicAttack(1, 0, new GameSession()) && NetworkManager.Instance.LastAttack.targetType == "player"
             && NetworkManager.Instance.LastAttack.targetId == "41" && Math.Abs(NetworkManager.Instance.LastAttack.aimYaw - 90) < .001f
             && Math.Abs(combat.visualSmoother.FacingYaw - 90) < .001f,
             "Basic attack requests and character facing must use the locked player's identity and yaw.");

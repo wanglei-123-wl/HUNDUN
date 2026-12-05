@@ -140,6 +140,8 @@ public partial class GameSession : MonoBehaviour
     private long manaCombatRevision = -1;
     private long nextAttackModeRequestSequence;
     private long defaultAttackModeConnectionEpoch;
+    private PlayerMovementSettings playerMovementSettings;
+    private long playerMovementSettingsConnectionEpoch;
     private string defaultAttackModeSceneSessionId;
     private AttackModeSetRequest pendingDefaultAttackMode;
     private float defaultAttackModeReplyDeadline;
@@ -169,6 +171,22 @@ public partial class GameSession : MonoBehaviour
     internal BattleSyncRuntime BattleSync => battleSyncRuntime;
     public string SceneSessionId => networkManager == null ? null
         : networkManager.SceneSessionId;
+    internal bool TryGetMonsterBasicAttackSettings(out float edgeRange, out float playerRadius)
+    {
+        edgeRange = 0f;
+        playerRadius = 0f;
+        PlayerMovementSettings settings = playerMovementSettings;
+        if (settings == null || !IsWorldReady || networkManager == null || !networkManager.IsConnected
+            || networkManager.ConnectionEpoch != playerMovementSettingsConnectionEpoch
+            || !(settings.playerMonsterBasicAttackEdgeRange > 0f)
+            || float.IsInfinity(settings.playerMonsterBasicAttackEdgeRange)
+            || !(settings.playerRadius > 0f) || float.IsInfinity(settings.playerRadius))
+            return false;
+        edgeRange = settings.playerMonsterBasicAttackEdgeRange;
+        playerRadius = settings.playerRadius;
+        return true;
+    }
+
     public bool IsCurrentMap(string worldSceneId, string mapId) => IsWorldReady
         && string.Equals(sceneId, worldSceneId, System.StringComparison.Ordinal)
         && string.Equals(activeMapId, mapId, System.StringComparison.Ordinal);
@@ -299,6 +317,7 @@ public partial class GameSession : MonoBehaviour
     {
         if (returningToLogin) return;
         returningToLogin = true;
+        playerMovementSettings = null;
         mapTraversal.Dispose();
         WorldEntryLoadingView entryView = WorldEntryLoadingView.ActiveWorldEntry;
         LocalNickname = string.Empty;
@@ -416,6 +435,7 @@ public partial class GameSession : MonoBehaviour
         worldRecoveryDeadline = Time.realtimeSinceStartup + Mathf.Max(
             worldRecoveryTimeout, gateHeartbeatTimeout + (advertisedWindow > 0 ? advertisedWindow : 60));
         gameSessionAccepted = false;
+        playerMovementSettings = null;
         enterWorldConfirmed = false;
         localCharacterDbId = 0;
         LocalNickname = string.Empty;
@@ -818,6 +838,7 @@ public partial class GameSession : MonoBehaviour
         }
 
         sessionStarted = false;
+        playerMovementSettings = null;
         mapTraversal.Dispose();
         pendingDefaultAttackMode = null;
         defaultAttackModeSceneSessionId = null;
@@ -1281,6 +1302,8 @@ public partial class GameSession : MonoBehaviour
             return;
         }
 
+        playerMovementSettings = result.movementSettings;
+        playerMovementSettingsConnectionEpoch = epoch;
         localCharacterDbId = resultCharacterDbId;
         PvpEnabled = result.pvpEnabled;
         activeSafeZone = result.safeZone;
