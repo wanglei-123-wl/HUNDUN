@@ -408,8 +408,11 @@ public class MonsterSnapshotManager : MonoBehaviour, IMonsterBattleSyncModule, I
                 CombatRevisionGapDetected?.Invoke(state.EntityId);
         }
         if (beforeAttack || unknownAi) return BattleSyncApplyResult.Applied;
-        if (state.HasPathUpdate || !CanPlayPath(entry,aiState))
-            entry.networkView.SetMovementPath(CanPlayPath(entry,aiState) ? state.Path : null,serverTime);
+        bool allowsPath = CanPlayPath(entry, aiState);
+        if (allowsPath && state.HasPathUpdate && state.Path == null)
+            entry.networkView.StopMovement();
+        else if (state.HasPathUpdate || !allowsPath)
+            entry.networkView.SetMovementPath(allowsPath ? state.Path : null, serverTime);
         else if (state.HasPosition)
             entry.networkView.CorrectMovementPath(position,serverTime);
         return BattleSyncApplyResult.Applied;

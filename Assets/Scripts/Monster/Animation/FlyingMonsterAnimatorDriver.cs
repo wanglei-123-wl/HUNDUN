@@ -27,6 +27,7 @@ public class FlyingMonsterAnimatorDriver : MonoBehaviour, IMonsterAnimatorDriver
     private bool hasActionTrigger;
     private bool hasDead;
     private bool isDead;
+    private MonsterLocomotionMode locomotionMode;
 
     private void Awake()
     {
@@ -86,7 +87,6 @@ public class FlyingMonsterAnimatorDriver : MonoBehaviour, IMonsterAnimatorDriver
             case "fly":
             case "flying":
                 SetLocomotion(MonsterLocomotionMode.Flying);
-                SetMoveSpeed(1f);
                 PlayState(FlyingStateHash);
                 break;
 
@@ -98,7 +98,7 @@ public class FlyingMonsterAnimatorDriver : MonoBehaviour, IMonsterAnimatorDriver
 
             case "attack":
                 SetLocomotion(MonsterLocomotionMode.Flying);
-                SetMoveSpeed(1f);
+                SetMoveSpeed(0f);
                 PlayState(ActionStateHash);
                 break;
 
@@ -125,6 +125,7 @@ public class FlyingMonsterAnimatorDriver : MonoBehaviour, IMonsterAnimatorDriver
     public void ResetView()
     {
         isDead = false;
+        locomotionMode = MonsterLocomotionMode.Grounded;
         if (animator == null)
         {
             return;
@@ -163,17 +164,19 @@ public class FlyingMonsterAnimatorDriver : MonoBehaviour, IMonsterAnimatorDriver
 
     public void SetLocomotion(MonsterLocomotionMode mode)
     {
-        if (!isDead && animator != null && hasLocomotionMode)
-        {
+        if (isDead) return;
+        locomotionMode = mode;
+        if (animator != null && hasLocomotionMode)
             animator.SetInteger(LocomotionModeHash, (int)mode);
-        }
+        if (mode != MonsterLocomotionMode.Flying) SetMoveSpeed(0f);
     }
 
     public void SetMoveSpeed(float normalizedSpeed)
     {
         if (!isDead && animator != null && hasMoveSpeed)
         {
-            animator.SetFloat(MoveSpeedHash, Mathf.Clamp01(normalizedSpeed));
+            animator.SetFloat(MoveSpeedHash,
+                locomotionMode == MonsterLocomotionMode.Flying ? Mathf.Clamp01(normalizedSpeed) : 0f);
         }
     }
 

@@ -2,6 +2,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $controller = Get-Content -LiteralPath (
     Join-Path $root 'Assets/怪物状态机/Ls006.controller') -Raw
+$controller = $controller -replace '\r\n', "`n"
 
 foreach ($parameter in @(
     @{ Name = 'IsMoving'; Type = 4 },

@@ -104,7 +104,6 @@ $networkField = $type.GetField('monsterNetworkView', $flags)
 $awake = $type.GetMethod('Awake', $flags)
 $enable = $type.GetMethod('OnEnable', $flags)
 $disable = $type.GetMethod('OnDisable', $flags)
-$update = $type.GetMethod('Update', $flags)
 $idle = [UnityEngine.Animator]::StringToHash('Base Layer.待机')
 $attack = [UnityEngine.Animator]::StringToHash('Base Layer.攻击')
 $moving = [UnityEngine.Animator]::StringToHash('IsMoving')
@@ -113,11 +112,9 @@ $dead = [UnityEngine.Animator]::StringToHash('Dead')
 $animator = [UnityEngine.Animator]::new()
 $network = [MonsterNetworkView]::new()
 $driver = [GorosaurusMonsterAnimatorDriver]::new()
-$motion = [MonsterTransformInterpolator]::new()
 $animatorField.SetValue($driver, $animator)
 $networkField.SetValue($driver, $network)
 $awake.Invoke($driver, @()) | Out-Null
-$type.GetField('motion', $flags).SetValue($driver, $motion)
 $enable.Invoke($driver, @()) | Out-Null
 $driver.RebindAnimator()
 if ($animator.Resets -ne 1 -or $animator.CurrentState -ne $idle -or
@@ -126,15 +123,12 @@ if ($animator.Resets -ne 1 -or $animator.CurrentState -ne $idle -or
 }
 
 $driver.BootstrapState('chase')
-$update.Invoke($driver, @()) | Out-Null
+$driver.SetMoveSpeed(0)
 if ($animator.CurrentState -ne $idle -or $animator.Bools[$moving]) {
     throw 'A stationary chase must remain idle.'
 }
-$velocity = [UnityEngine.Vector3]::new()
-$velocity.z = 1
-$motion.CurrentVelocity = $velocity
 $driver.BootstrapState('return')
-$update.Invoke($driver, @()) | Out-Null
+$driver.SetMoveSpeed(1)
 if (-not $animator.Bools[$moving]) {
     throw 'Actual movement must drive the walk transition.'
 }
@@ -156,14 +150,12 @@ if ($animator.AttackTriggers -ne 1) {
     throw 'Action slot zero must trigger an attack.'
 }
 $animator.CurrentState = $attack
-$motion.CurrentVelocity = [UnityEngine.Vector3]::new()
 $driver.BootstrapState('chase')
-$update.Invoke($driver, @()) | Out-Null
+$driver.SetMoveSpeed(0)
 if ($animator.CurrentState -ne $attack -or $animator.Bools[$moving]) {
     throw 'Stationary chase must leave the current attack playing.'
 }
-$motion.CurrentVelocity = $velocity
-$update.Invoke($driver, @()) | Out-Null
+$driver.SetMoveSpeed(1)
 if (-not $animator.Bools[$moving]) {
     throw 'Actual movement must allow an immediate blend back to walking.'
 }

@@ -64,6 +64,8 @@ public sealed class MonsterNetworkView
     public int MaxHp = 100;
     public int DeathSignals;
     public int ArrivalSignals;
+    public int Stops;
+    public object ActivePath;
     public string PendingRestingState;
     public string BootstrappedState;
     public bool IsFinishingMovement => PendingRestingState != null;
@@ -76,7 +78,8 @@ public sealed class MonsterNetworkView
         LastState = state;
         return true;
     }
-    public void SetMovementPath(object path,long time) {}
+    public void SetMovementPath(object path,long time) { ActivePath = path; }
+    public void StopMovement() { Stops++; ActivePath = null; }
     public void CorrectMovementPath(Vector3 p,long time) {}
     public void FinishMovement(long time, string state) { ArrivalSignals++; PendingRestingState = state; }
     public void BootstrapState(string state)
@@ -178,7 +181,7 @@ $state.AiState = 3
 $manager.ApplyMonsterDynamicState($state, 1, 1) | Out-Null
 if ($view.DeathSignals -ne 0 -or
     $view.LastLocomotionMode -ne [MonsterLocomotionMode]::Flying) {
-    throw 'Chase must animate movement without triggering death.'
+    throw 'Chase must select its locomotion mode without triggering death.'
 }
 $state.HasPosition = $true
 $state.X = -12
@@ -293,4 +296,25 @@ if ($view.IsFinishingMovement -or $view.DeathSignals -ne 1) {
     throw 'Death must interrupt a patrol arrival immediately.'
 }
 
-Write-Output 'PASS: monster compact movement, deferred Idle and Hover, and immediate death.'
+$view = [MonsterNetworkView]::new()
+$manager.AddMonster('chase-stop', $view, 'Chase')
+$step = [DecodedMonsterState]::new()
+$step.EntityId = 'chase-stop'
+$step.HasPathUpdate = $true
+$step.Path = [object]::new()
+$manager.ApplyMonsterDynamicState($step, 10, 5000) | Out-Null
+if ($null -eq $view.ActivePath) { throw 'A new chase path must be accepted.' }
+$step.HasPathUpdate = $false
+$step.Path = $null
+$manager.ApplyMonsterDynamicState($step, 11, 5050) | Out-Null
+if ($null -eq $view.ActivePath -or $view.Stops -ne 0) { throw 'An omitted path update must preserve movement.' }
+$step.HasPathUpdate = $true
+$manager.ApplyMonsterDynamicState($step, 12, 5100) | Out-Null
+if ($null -ne $view.ActivePath -or $view.Stops -ne 1 -or $manager.GetAiState('chase-stop') -ne 'Chase') {
+    throw 'An explicit path clear must stop movement while Chase remains active.'
+}
+$step.Path = [object]::new()
+$manager.ApplyMonsterDynamicState($step, 13, 5150) | Out-Null
+if ($null -eq $view.ActivePath -or $view.Stops -ne 1) { throw 'A later path must resume chase movement.' }
+
+Write-Output 'PASS: monster compact movement, explicit Chase stop and restart, deferred Idle and Hover, and immediate death.'

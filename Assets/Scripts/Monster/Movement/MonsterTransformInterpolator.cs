@@ -13,6 +13,7 @@ public class MonsterTransformInterpolator : MonoBehaviour
 
     private Vector3 targetPosition;
     private Quaternion targetRotation;
+    private Quaternion serverRotation;
     private Vector3 previousPosition;
     private bool hasTarget;
     private MonsterPathDto movementPath;
@@ -60,6 +61,7 @@ public class MonsterTransformInterpolator : MonoBehaviour
         if (distance >= snapDistance)
         {
             targetTransform.SetPositionAndRotation(desiredPosition, targetRotation);
+            CurrentVelocity = Vector3.zero;
         }
         else
         {
@@ -68,10 +70,9 @@ public class MonsterTransformInterpolator : MonoBehaviour
 
             targetTransform.position = Vector3.Lerp(previousPosition, desiredPosition, positionWeight);
             targetTransform.rotation = Quaternion.Slerp(targetTransform.rotation, targetRotation, rotationWeight);
+            CurrentVelocity = (targetTransform.position - previousPosition)
+                / Mathf.Max(Time.deltaTime, 0.0001f);
         }
-
-        CurrentVelocity = (targetTransform.position - previousPosition)
-            / Mathf.Max(Time.deltaTime, 0.0001f);
 
         if (IsFinishingMovement && Vector3.Distance(targetTransform.position, targetPosition) <= ArrivalTolerance
             && Vector3.Distance(desiredPosition, targetPosition) <= ArrivalTolerance)
@@ -83,7 +84,7 @@ public class MonsterTransformInterpolator : MonoBehaviour
         CancelArrival();
         playback.Clear();
         targetPosition = position;
-        targetRotation = rotation;
+        serverRotation = targetRotation = rotation;
         hasTarget = true;
     }
 
@@ -94,7 +95,7 @@ public class MonsterTransformInterpolator : MonoBehaviour
             && !state.finishMovement && !state.resetMovement)
         {
             if (state.preserveTransform) return;
-            targetRotation = state.rotation;
+            serverRotation = targetRotation = state.rotation;
             if ((state.position - targetPosition).sqrMagnitude >= .000001f)
             {
                 targetPosition = state.position;
@@ -106,7 +107,7 @@ public class MonsterTransformInterpolator : MonoBehaviour
         if (!state.preserveTransform)
         {
             targetPosition = state.position;
-            targetRotation = state.rotation;
+            serverRotation = targetRotation = state.rotation;
             hasTarget = true;
             allowGroundPrediction = state.allowGroundPrediction;
         }
@@ -184,6 +185,8 @@ public class MonsterTransformInterpolator : MonoBehaviour
         CancelArrival();
         playback.Clear();
         movementPath = null;
+        allowGroundPrediction = false;
+        targetRotation = serverRotation;
         if (hasTarget && targetTransform != null)
             targetTransform.position = targetPosition;
         CurrentVelocity = Vector3.zero;
@@ -194,7 +197,11 @@ public class MonsterTransformInterpolator : MonoBehaviour
         bool hadPath = movementPath != null;
         movementPath = path != null && path.IsValid && serverTime > 0 ? path : null;
         if (hadPath != (movementPath != null)) playback.Clear();
-        if (movementPath == null) return;
+        if (movementPath == null)
+        {
+            if (hadPath) targetRotation = serverRotation;
+            return;
+        }
         CancelArrival();
         pathReceivedAt = Time.realtimeSinceStartupAsDouble;
         pathAgeAtReceipt = AgeAt(path, serverTime);
@@ -231,7 +238,7 @@ public class MonsterTransformInterpolator : MonoBehaviour
         }
 
         targetPosition = position;
-        targetRotation = rotation;
+        serverRotation = targetRotation = rotation;
         targetTransform.SetPositionAndRotation(position, rotation);
         previousPosition = position;
         CurrentVelocity = Vector3.zero;
@@ -251,7 +258,7 @@ public class MonsterTransformInterpolator : MonoBehaviour
         }
 
         targetPosition = targetTransform.position;
-        targetRotation = targetTransform.rotation;
+        serverRotation = targetRotation = targetTransform.rotation;
         previousPosition = targetTransform.position;
         CurrentVelocity = Vector3.zero;
         hasTarget = false;

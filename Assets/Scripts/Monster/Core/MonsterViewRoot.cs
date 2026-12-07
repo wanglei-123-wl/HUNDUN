@@ -2,12 +2,16 @@ using UnityEngine;
 
 public class MonsterViewRoot : MonoBehaviour
 {
+    private const float MoveStartSpeed = 0.10f;
+    private const float MoveStopSpeed = 0.05f;
+
     [Header("References")]
     [SerializeField] private MonsterTransformInterpolator transformInterpolator;
     [SerializeField] private MonoBehaviour animatorDriverComponent;
     [SerializeField] private Transform modelRoot;
 
     private IMonsterAnimatorDriver animatorDriver;
+    private bool movingHorizontally;
 
     public string EntityId { get; private set; }
     public Transform ModelRoot => modelRoot;
@@ -16,6 +20,21 @@ public class MonsterViewRoot : MonoBehaviour
     private void Awake()
     {
         ResolveReferences();
+    }
+
+    private void LateUpdate() => RefreshMoveSpeed();
+
+    private void RefreshMoveSpeed(bool force = false)
+    {
+        if (transformInterpolator == null || animatorDriver == null) return;
+
+        Vector3 velocity = transformInterpolator.CurrentVelocity;
+        float threshold = movingHorizontally ? MoveStopSpeed : MoveStartSpeed;
+        bool moving = velocity.x * velocity.x + velocity.z * velocity.z >= threshold * threshold;
+        if (!force && moving == movingHorizontally) return;
+
+        movingHorizontally = moving;
+        animatorDriver.SetMoveSpeed(moving ? 1f : 0f);
     }
 
     public void Initialize(string entityId, MonsterViewState initialState)
@@ -41,6 +60,7 @@ public class MonsterViewRoot : MonoBehaviour
     {
         ResolveReferences();
         animatorDriver?.BootstrapState(state);
+        RefreshMoveSpeed(force: true);
     }
 
     public void ApplyState(MonsterViewState state)
@@ -86,6 +106,7 @@ public class MonsterViewRoot : MonoBehaviour
     {
         ResolveReferences();
         EntityId = "";
+        movingHorizontally = false;
         transformInterpolator?.ResetView();
         animatorDriver?.ResetView();
     }
@@ -94,7 +115,10 @@ public class MonsterViewRoot : MonoBehaviour
     {
         if (state.preservePresentation) return;
         animatorDriver?.SetLocomotion(state.locomotionMode);
-        animatorDriver?.SetMoveSpeed(state.moveSpeed);
+        if (transformInterpolator == null)
+            animatorDriver?.SetMoveSpeed(state.moveSpeed);
+        else
+            RefreshMoveSpeed(force: true);
     }
 
     private void ResolveReferences()

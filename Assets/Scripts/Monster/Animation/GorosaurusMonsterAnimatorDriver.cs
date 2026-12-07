@@ -2,8 +2,6 @@ using UnityEngine;
 
 public sealed class GorosaurusMonsterAnimatorDriver : MonoBehaviour, IMonsterAnimatorDriver
 {
-    private const float WalkStartSpeed = .10f;
-    private const float WalkStopSpeed = .05f;
     private static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
     private static readonly int AttackHash = Animator.StringToHash("Attack");
     private static readonly int DeadHash = Animator.StringToHash("Dead");
@@ -18,24 +16,11 @@ public sealed class GorosaurusMonsterAnimatorDriver : MonoBehaviour, IMonsterAni
     private bool hasDead;
     private bool isDead;
     private bool allowWalk;
-    private MonsterTransformInterpolator motion;
 
     private void Awake()
     {
         ResolveAnimator();
-        motion = GetComponentInParent<MonsterTransformInterpolator>();
         CacheParameters();
-    }
-
-    private void Update()
-    {
-        if (!allowWalk || isDead || motion == null || animator == null || !hasIsMoving)
-            return;
-
-        // Chase also covers standing in range while the server waits for the next attack.
-        Vector3 velocity = motion.CurrentVelocity;
-        float threshold = animator.GetBool(IsMovingHash) ? WalkStopSpeed : WalkStartSpeed;
-        SetMoving(velocity.x * velocity.x + velocity.z * velocity.z >= threshold * threshold);
     }
 
     private void OnEnable()
@@ -134,7 +119,7 @@ public sealed class GorosaurusMonsterAnimatorDriver : MonoBehaviour, IMonsterAni
 
     public void SetMoveSpeed(float normalizedSpeed)
     {
-        // Walking follows the network interpolator's displayed movement.
+        SetMoving(allowWalk && normalizedSpeed > 0f);
     }
 
     public void PlayAction(int actionSlot, float actionSpeed)

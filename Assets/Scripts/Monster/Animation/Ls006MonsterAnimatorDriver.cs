@@ -6,7 +6,6 @@ public sealed class Ls006MonsterAnimatorDriver : MonoBehaviour, IMonsterAnimator
     private static readonly int AttackHash = Animator.StringToHash("Attack");
     private static readonly int DeadHash = Animator.StringToHash("Dead");
     private static readonly int IdleStateHash = Animator.StringToHash("Base Layer.待机");
-    private static readonly int WalkStateHash = Animator.StringToHash("Base Layer.行走");
     private static readonly int AttackStateHash = Animator.StringToHash("Base Layer.攻击");
 
     [SerializeField] private Animator animator;
@@ -16,6 +15,7 @@ public sealed class Ls006MonsterAnimatorDriver : MonoBehaviour, IMonsterAnimator
     private bool hasAttack;
     private bool hasDead;
     private bool isDead;
+    private bool allowWalk;
 
     private void Awake()
     {
@@ -80,11 +80,10 @@ public sealed class Ls006MonsterAnimatorDriver : MonoBehaviour, IMonsterAnimator
             case "returning":
             case "fly":
             case "flying":
-                SetMoving(true);
-                PlayState(WalkStateHash);
+                SetLocomotion(MonsterLocomotionMode.Flying);
                 break;
             default:
-                SetMoving(false);
+                SetLocomotion(MonsterLocomotionMode.Grounded);
                 PlayState(IdleStateHash);
                 break;
         }
@@ -93,6 +92,7 @@ public sealed class Ls006MonsterAnimatorDriver : MonoBehaviour, IMonsterAnimator
     public void ResetView()
     {
         isDead = false;
+        allowWalk = false;
         if (animator == null)
         {
             return;
@@ -114,12 +114,13 @@ public sealed class Ls006MonsterAnimatorDriver : MonoBehaviour, IMonsterAnimator
 
     public void SetLocomotion(MonsterLocomotionMode mode)
     {
-        SetMoving(mode == MonsterLocomotionMode.Flying);
+        allowWalk = mode == MonsterLocomotionMode.Flying;
+        if (!allowWalk) SetMoving(false);
     }
 
     public void SetMoveSpeed(float normalizedSpeed)
     {
-        // Dynamic snapshots may omit speed; locomotion is the stop/start signal.
+        SetMoving(allowWalk && normalizedSpeed > 0f);
     }
 
     public void PlayAction(int actionSlot, float actionSpeed)

@@ -118,12 +118,21 @@ if ($animator.Resets -ne 1 -or $animator.CurrentState -ne $idle -or
 }
 
 $driver.BootstrapState('chase')
-if ($animator.CurrentState -ne $walk -or -not $animator.Bools[$moving]) {
-    throw 'Chase must enter the moving state.'
+if ($animator.CurrentState -ne $idle -or $animator.Bools[$moving]) {
+    throw 'Stationary chase must remain idle.'
+}
+$driver.SetMoveSpeed(1)
+if (-not $animator.Bools[$moving]) {
+    throw 'Displayed motion must enable the walking transition.'
+}
+$driver.SetMoveSpeed(0)
+if ($animator.Bools[$moving]) {
+    throw 'Stopping must clear the walking parameter while Chase is unchanged.'
 }
 $driver.BootstrapState('return')
-if ($animator.CurrentState -ne $walk) {
-    throw 'Return must use the moving state.'
+$driver.SetMoveSpeed(1)
+if (-not $animator.Bools[$moving]) {
+    throw 'A moving return must allow walking to resume.'
 }
 $driver.SetLocomotion([MonsterLocomotionMode]::Grounded)
 if ($animator.Bools[$moving]) {
