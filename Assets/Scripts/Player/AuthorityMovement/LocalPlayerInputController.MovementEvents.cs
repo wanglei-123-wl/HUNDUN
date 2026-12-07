@@ -353,7 +353,7 @@ public sealed partial class LocalPlayerInputController
         while (stepAt < now)
         {
             long end = Math.Min(stepAt + MovementStepMilliseconds, now);
-            if (!StepMovement(end)) return false;
+            if (!StepMovement(end, now)) return false;
             if (!IsActive)
             {
                 stepAt = now;
@@ -365,7 +365,7 @@ public sealed partial class LocalPlayerInputController
         return true;
     }
 
-    private bool StepMovement(long end)
+    private bool StepMovement(long end, long now)
     {
         float dt = (end - stepAt) * .001f;
         bool onGround = (movementFlags & MovementEventFlags.Falling) == 0;
@@ -388,6 +388,9 @@ public sealed partial class LocalPlayerInputController
         float deltaY = onGround ? -.015f : (vertical - .5f * predictedMotor.Gravity * dt) * dt;
         Vector3 before = transform.position;
         Vector3 requestedDisplacement = travelDirection * (MovementSpeed * dt) + Vector3.up * deltaY;
+        bool reachedApproachBoundary = onGround && combatController != null &&
+            combatController.LimitMonsterApproachMovement((stepAt - now) * .001d, (end - now) * .001d,
+                ref requestedDisplacement);
         CollisionFlags collisions = predictedMotor.MoveLocally(requestedDisplacement, query,
             movementControl.radius, movementControl.height, onGround, out bool horizontalBlocked,
             limitGroundSegment: IsGroundSliding || groundSlideIntent != Vector3.zero);
@@ -420,6 +423,18 @@ public sealed partial class LocalPlayerInputController
         onGround = (movementFlags & MovementEventFlags.Falling) == 0;
         predictedMotor.SetLocalMotion(horizontalVelocity, onGround ? 0f : vertical, onGround);
         bool edgeReported = edge == null || Report(edge, end);
+        if (edgeReported && onGround && !horizontalBlocked && reachedApproachBoundary &&
+            combatController.TryHoldMonsterApproachAtAttackRange())
+        {
+            movementFlags &= ~DirectionFlags;
+            SetTravelDirection(Vector3.zero);
+            predictedMotor.SetLocalMotion(Vector3.zero, 0f, true);
+            basicAttackMovementGate.Observe(false, Time.unscaledTime);
+            traversalStopPending = true;
+            if (!Report("stop", end, Vector3.zero)) return false;
+            traversalStopPending = false;
+            return true;
+        }
         if (!horizontalBlocked || (movementFlags & DirectionFlags) == 0) return edgeReported;
 
         if (edgeReported && onGround && TryChooseGroundSlide(query, end, out Vector3 slideDirection,

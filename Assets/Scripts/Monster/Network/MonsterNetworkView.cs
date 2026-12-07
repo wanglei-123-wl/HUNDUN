@@ -26,6 +26,7 @@ public class MonsterNetworkView : MonoBehaviour
     public int CurrentHp { get; private set; }
     public int MaxHp { get; private set; }
     internal float CollisionRadius { get; private set; }
+    internal float DesiredGap { get; private set; } = float.NaN;
     internal CapsuleCollider BodyCollider => bodyCollider;
     internal bool HasAuthoritativeSpawnGeneration { get; private set; }
     internal long SpawnGeneration { get; private set; }
@@ -76,6 +77,7 @@ public class MonsterNetworkView : MonoBehaviour
 
         viewRoot?.Initialize(initialState.entityId, initialState);
         ApplyCollisionRadius(initialState.collisionRadius.GetValueOrDefault());
+        DesiredGap = initialState.desiredGap ?? float.NaN;
         ApplyHealth(initialState.hp, initialState.maxHp);
     }
 
@@ -135,6 +137,8 @@ public class MonsterNetworkView : MonoBehaviour
         hasStateSequence = true;
         if (state.collisionRadius.HasValue)
             ApplyCollisionRadius(state.collisionRadius.Value);
+        if (state.desiredGap.HasValue)
+            DesiredGap = state.desiredGap.Value;
         viewRoot.ApplyState(state);
         ApplyHealth(state.hp, state.maxHp);
         return true;
@@ -175,7 +179,16 @@ public class MonsterNetworkView : MonoBehaviour
         CurrentHp = 0;
         MaxHp = 0;
         ApplyCollisionRadius(0f);
+        DesiredGap = float.NaN;
         viewRoot?.ResetView();
+    }
+
+    internal bool TryGetApproachPositions(double secondsUntilStepStart, double secondsUntilStepEnd,
+        out Vector3 start, out Vector3 end)
+    {
+        start = end = transform.position;
+        return viewRoot?.TransformInterpolator != null
+            && viewRoot.TransformInterpolator.TryGetApproachPositions(secondsUntilStepStart, secondsUntilStepEnd, out start, out end);
     }
 
     private void ApplyCollisionRadius(float radius)

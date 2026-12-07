@@ -29,6 +29,7 @@ public struct MonsterViewState
     public int hp;
     public int maxHp;
     internal float? collisionRadius;
+    internal float? desiredGap;
 }
 
 [Serializable]
@@ -71,6 +72,7 @@ public class MonsterSnapshotItem
     public string state;
     public long aoiRevision;
     public float collisionRadius;
+    public float desiredGap;
 }
 
 [Serializable]

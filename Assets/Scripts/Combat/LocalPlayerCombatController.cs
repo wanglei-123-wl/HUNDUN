@@ -22,6 +22,7 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         public Vector3 LastProgressPosition;
         public float LastProgressAt;
         public float? InMonsterAttackRangeSince;
+        public bool StoppedForMonsterAttack;
     }
 
     private sealed class PendingSkillRequest
@@ -345,14 +346,20 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         if (hasTarget && SameTarget(target, LockedTarget))
         {
             float startRange = ApproachStoppingRange(basicAttackRange);
+            float stoppingRange = startRange;
             if (target.EntityType == "monster"
-                && !TryGetMonsterBasicAttackRanges(target, session, out startRange, out _))
+                && !TryGetMonsterBasicAttackRanges(target, session, out startRange, out stoppingRange))
             {
                 GameNoticeService.Show("暂未同步普攻距离或怪物体型，请稍后重试");
                 return false;
             }
-            if (!IsInsideApproachRange(target.TargetTransform.position - transform.position, startRange))
+            if (!IsInsideApproachRange(ApproachTargetPosition(target) - transform.position, startRange))
             {
+                if (stoppingRange > startRange)
+                {
+                    GameNoticeService.Show("当前普攻距离小于怪物分离间隙，无法自动靠近");
+                    return false;
+                }
                 BeginCombatApproach(target, null, basicAttackRange, session);
                 return false;
             }
@@ -411,7 +418,8 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
 
     private static bool SameTarget(CombatTargetSelection first, CombatTargetSelection second) =>
         first.IsValid && second.IsValid && first.TargetTransform == second.TargetTransform
-        && first.EntityType == second.EntityType && first.EntityId == second.EntityId;
+        && first.EntityType == second.EntityType && first.EntityId == second.EntityId
+        && first.SpawnGeneration == second.SpawnGeneration;
 
     private float ApproachStoppingRange(float range) =>
         Mathf.Max(0f, range - Mathf.Min(Mathf.Max(0f, approachRangeMargin), range * 0.1f));
@@ -422,14 +430,22 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         startRange = 0f;
         stoppingRange = 0f;
         if (session == null || !session.TryGetMonsterBasicAttackSettings(out float edgeRange, out float playerRadius)
-            || !target.TargetTransform.TryGetComponent(out MonsterNetworkView monster) || monster.CollisionRadius <= 0f)
+            || !target.TargetTransform.TryGetComponent(out MonsterNetworkView monster) || monster.CollisionRadius <= 0f
+            || float.IsNaN(monster.DesiredGap) || float.IsInfinity(monster.DesiredGap) || monster.DesiredGap < 0f)
             return false;
 
         float bodyRadii = playerRadius + monster.CollisionRadius;
-        float margin = Mathf.Min(Mathf.Max(0f, approachRangeMargin), edgeRange * 0.2f);
         startRange = bodyRadii + edgeRange;
-        stoppingRange = bodyRadii + (edgeRange - margin);
+        stoppingRange = bodyRadii + monster.DesiredGap;
         return true;
+    }
+
+    private static Vector3 ApproachTargetPosition(CombatTargetSelection target)
+    {
+        if (target.EntityType == "monster" && target.TargetTransform.TryGetComponent(out MonsterNetworkView monster)
+            && monster.TryGetApproachPositions(0d, 0d, out Vector3 confirmedPosition, out _))
+            return confirmedPosition;
+        return target.TargetTransform.position;
     }
 
     private bool IsInsideApproachRange(CombatTargetSelection target, float range)
@@ -462,12 +478,10 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         };
     }
 
-    internal bool TryReadCombatApproach(out Vector3 direction, out bool basicAttack)
+    private PendingCombatApproach GetCurrentCombatApproach()
     {
-        direction = Vector3.zero;
-        basicAttack = false;
         PendingCombatApproach pending = pendingCombatApproach;
-        if (pending == null) return false;
+        if (pending == null) return null;
         NetworkManager network = NetworkManager.Instance;
         if (!combatEnabled || !isActiveAndEnabled || pending.Session == null || !pending.Session.IsWorldReady
             || pending.Session.IsLocalPlayerDead || network == null || !network.MovementReady
@@ -477,8 +491,67 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
             || !MonsterTargetingController.IsValidTarget(pending.Target))
         {
             CancelCombatApproach();
-            return false;
+            return null;
         }
+        return pending;
+    }
+
+    internal bool LimitMonsterApproachMovement(double secondsUntilStepStart, double secondsUntilStepEnd,
+        ref Vector3 displacement)
+    {
+        PendingCombatApproach pending = pendingCombatApproach;
+        if (pending == null || pending.SkillId != null || pending.Target.EntityType != "monster"
+            || GetCurrentCombatApproach() == null)
+            return false;
+        if (!TryGetMonsterBasicAttackRanges(pending.Target, pending.Session, out float attackRange, out float stoppingRange)
+            || stoppingRange > attackRange)
+            return false;
+        if (!pending.Target.TargetTransform.TryGetComponent(out MonsterNetworkView monster)
+            || !monster.TryGetApproachPositions(secondsUntilStepStart, secondsUntilStepEnd,
+                out Vector3 targetStart, out Vector3 targetEnd))
+            return false;
+        return LimitMonsterApproachStep(transform.position, targetStart, targetEnd, stoppingRange, ref displacement);
+    }
+
+    internal static bool LimitMonsterApproachStep(Vector3 playerPosition, Vector3 targetStart, Vector3 targetEnd,
+        float stoppingRange, ref Vector3 displacement)
+    {
+        Vector3 toward = targetStart - playerPosition;
+        toward.y = 0f;
+        float distance = toward.magnitude;
+        float fraction = 0f;
+        if (distance > 0f)
+        {
+            toward /= distance;
+            // Reserve any inward travel of the monster for the whole substep.
+            float targetAdvance = Mathf.Min(0f, Vector3.Dot(targetEnd - targetStart, toward));
+            float available = distance + targetAdvance - stoppingRange;
+            float playerAdvance = Vector3.Dot(displacement, toward);
+            if (available > 0f && playerAdvance < available) return false;
+            if (available > 0f) fraction = available / playerAdvance;
+        }
+        displacement.x *= fraction;
+        displacement.z *= fraction;
+        return true;
+    }
+
+    internal bool TryHoldMonsterApproachAtAttackRange()
+    {
+        PendingCombatApproach pending = GetCurrentCombatApproach();
+        if (pending == null || pending.SkillId != null || pending.Target.EntityType != "monster"
+            || !TryGetMonsterBasicAttackRanges(pending.Target, pending.Session, out float attackRange, out _)
+            || !IsInsideApproachRange(ApproachTargetPosition(pending.Target) - transform.position, attackRange))
+            return false;
+        pending.StoppedForMonsterAttack = true;
+        return true;
+    }
+
+    internal bool TryReadCombatApproach(out Vector3 direction, out bool basicAttack)
+    {
+        direction = Vector3.zero;
+        basicAttack = false;
+        PendingCombatApproach pending = GetCurrentCombatApproach();
+        if (pending == null) return false;
         basicAttack = pending.SkillId == null;
         if (!basicAttack)
         {
@@ -492,7 +565,8 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
             }
             pending.Range = (float)range;
         }
-        Vector3 delta = pending.Target.TargetTransform.position - transform.position;
+        Vector3 delta = (basicAttack ? ApproachTargetPosition(pending.Target) : pending.Target.TargetTransform.position)
+            - transform.position;
         float stoppingRange = ApproachStoppingRange(pending.Range);
         float attackRange = stoppingRange;
         bool monsterBasicAttack = basicAttack && pending.Target.EntityType == "monster";
@@ -502,10 +576,16 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
             CancelCombatApproach("暂未同步普攻距离或怪物体型，请稍后重试");
             return false;
         }
+        if (monsterBasicAttack && stoppingRange > attackRange)
+        {
+            CancelCombatApproach("当前普攻距离小于怪物分离间隙，无法自动靠近");
+            return false;
+        }
         if (IsInsideApproachRange(delta, stoppingRange)) return true;
         bool insideMonsterAttackRange = monsterBasicAttack && IsInsideApproachRange(delta, attackRange);
         if (insideMonsterAttackRange)
         {
+            if (pending.StoppedForMonsterAttack) return true;
             // A moving target can hold the gap steady even while both bodies advance.
             pending.InMonsterAttackRangeSince ??= Time.unscaledTime;
             if (Time.unscaledTime - pending.InMonsterAttackRangeSince.Value >= MonsterAttackMarginWaitSeconds)
@@ -513,6 +593,7 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         }
         else
         {
+            pending.StoppedForMonsterAttack = false;
             pending.InMonsterAttackRangeSince = null;
         }
         Vector3 horizontalDelta = new Vector3(delta.x, 0f, delta.z);

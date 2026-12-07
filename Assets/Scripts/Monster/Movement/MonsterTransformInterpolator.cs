@@ -225,6 +225,19 @@ public class MonsterTransformInterpolator : MonoBehaviour
         return Vector3.MoveTowards(origin,end,(float)(path.speed * Math.Max(0d,age)));
     }
 
+    internal bool TryGetApproachPositions(double secondsUntilStepStart, double secondsUntilStepEnd,
+        out Vector3 start, out Vector3 end)
+    {
+        start = end = targetPosition;
+        if (!hasTarget) return false;
+        if (movementPath == null) return true;
+
+        double elapsed = Time.realtimeSinceStartupAsDouble - pathReceivedAt;
+        start = SamplePath(movementPath, pathAgeAtReceipt + Math.Max(0d, elapsed + secondsUntilStepStart));
+        end = SamplePath(movementPath, pathAgeAtReceipt + Math.Max(0d, elapsed + secondsUntilStepEnd));
+        return true;
+    }
+
     public void Snap(Vector3 position, Quaternion rotation)
     {
         CancelArrival();

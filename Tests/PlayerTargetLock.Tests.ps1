@@ -26,6 +26,13 @@ $combatMethods = @(
     (Read-Method $combat 'internal void ToggleClickedTargetLock(')
     (Read-Method $combat 'public bool TrySendBasicAttack(')
     (Read-Method $combat 'private sealed class PendingCombatApproach')
+    [regex]::Match($combat, '(?s)private static bool SameTarget\(.*?;').Value
+    (Read-Method $combat 'private bool TryGetMonsterBasicAttackRanges(')
+    (Read-Method $combat 'private static Vector3 ApproachTargetPosition(')
+    (Read-Method $combat 'private PendingCombatApproach GetCurrentCombatApproach(')
+    (Read-Method $combat 'internal bool LimitMonsterApproachMovement(')
+    (Read-Method $combat 'internal static bool LimitMonsterApproachStep(')
+    (Read-Method $combat 'internal bool TryHoldMonsterApproachAtAttackRange(')
     (Read-Method $combat 'internal bool TryReadCombatApproach(')
     [regex]::Match($combat, '(?s)private bool IsInsideApproachRange\(Vector3 delta,.*?;').Value
     (Read-Method $combat 'private void FaceAttackTarget(')
@@ -124,12 +131,15 @@ namespace UnityEngine
         public static Vector3 up => new Vector3(0,1,0);
         public static Vector3 operator +(Vector3 a, Vector3 b) => new Vector3(a.x+b.x, a.y+b.y, a.z+b.z);
         public static Vector3 operator -(Vector3 a, Vector3 b) => new Vector3(a.x-b.x, a.y-b.y, a.z-b.z);
+        public static Vector3 operator /(Vector3 a, float divisor) => new Vector3(a.x/divisor, a.y/divisor, a.z/divisor);
+        public static float Dot(Vector3 a, Vector3 b) => a.x * b.x + a.y * b.y + a.z * b.z;
         public static float Angle(Vector3 a, Vector3 b) => (float)(Math.Acos(Math.Clamp((a.x*b.x+a.y*b.y+a.z*b.z)/(a.magnitude*b.magnitude), -1f, 1f))*180d/Math.PI);
     }
     public static class Mathf
     {
         public const float Rad2Deg = (float)(180d/Math.PI);
         public static float Abs(float n) => Math.Abs(n);
+        public static float Min(float a, float b) => Math.Min(a, b);
         public static float Atan2(float a, float b) => (float)Math.Atan2(a,b);
         public static float Repeat(float a, float b) => a-(float)Math.Floor(a/b)*b;
     }
@@ -166,8 +176,17 @@ public class MonsterNetworkView : MonoBehaviour
     public string EntityId;
     public bool Alive = true;
     public bool OverheadSelected;
+    public float CollisionRadius = .6f;
+    public float DesiredGap = .2f;
+    public Vector3 ApproachTravel;
     public bool IsTargetable => Alive && isActiveAndEnabled;
     public GameObject SelectionRing = new GameObject();
+    internal bool TryGetApproachPositions(double startTime, double endTime, out Vector3 start, out Vector3 end)
+    {
+        start = transform.position;
+        end = start + ApproachTravel;
+        return true;
+    }
     public void SetSelected(bool selected)
     {
         SelectionRing.SetActive(selected);
@@ -201,6 +220,13 @@ public sealed class GameSession : MonoBehaviour {
     public long LocalCharacterDbId = 42;
     public string SceneSessionId = "map-a";
     public SkillSnapshot LocalSkillSnapshot;
+    public float PlayerRadius = .5f, AttackEdgeRange = .3f;
+    internal bool TryGetMonsterBasicAttackSettings(out float edgeRange, out float playerRadius)
+    {
+        edgeRange = AttackEdgeRange;
+        playerRadius = PlayerRadius;
+        return true;
+    }
     internal bool CanCycleToPlayer(Vector3 from, Vector3 target) => PvpEnabled && !InSafeZone;
 }
 public sealed class SkillSnapshot { public SkillSnapshotEntry[] skills; }
@@ -257,16 +283,7 @@ public class LocalPlayerCombatController : MonoBehaviour
     private readonly List<int> recentAttacks = new List<int>();
     private void ResolveReferences() { }
     private void CancelCombatApproach(string reason = null) { pendingCombatApproach = null; }
-    private bool SameTarget(CombatTargetSelection first, CombatTargetSelection second) =>
-        first.IsValid && second.IsValid && first.EntityId == second.EntityId && first.EntityType == second.EntityType;
     private float ApproachStoppingRange(float range) => range;
-    private bool TryGetMonsterBasicAttackRanges(CombatTargetSelection target, GameSession session,
-        out float startRange, out float stoppingRange)
-    {
-        startRange = 1.4f;
-        stoppingRange = 1.3f;
-        return true;
-    }
     private void BeginCombatApproach(CombatTargetSelection target, string skill, float range, GameSession session)
     {
         pendingCombatApproach = new PendingCombatApproach
@@ -391,6 +408,65 @@ public static class PlayerTargetLockTests
         Check(!combat.TryReadCombatApproach(out _, out _), "The fallback must respect the height limit.");
     }
 
+    private static void CheckMonsterApproachStop()
+    {
+        var targeting = new MonsterTargetingController();
+        var combat = new LocalPlayerCombatController { targetingController = targeting };
+        var monster = new MonsterNetworkView { EntityId = "red-flower", CollisionRadius = 1.5f, DesiredGap = .2f };
+        var session = new GameSession { PlayerRadius = .3f, AttackEdgeRange = .5f };
+        monster.transform.position = new Vector3(4f, 0f, 0f);
+        Check(targeting.TryLockMonster(monster), "Lock the test monster.");
+        Check(!combat.TrySendBasicAttack(10, 0f, session), "Start approaching from outside attack reach.");
+
+        combat.transform.position = new Vector3(122.0352f, 20.7577648f, 12.0716629f);
+        monster.transform.position = new Vector3(123.6558944f, 20.7999937f, 13.2435657f);
+        foreach (int ms in new[] { 16, 16, 16, 6 })
+        {
+            var movement = new Vector3(4.0314646f * ms * .001f, -.015f, 2.9151187f * ms * .001f);
+            Check(combat.LimitMonsterApproachMovement(0, ms * .001, ref movement) &&
+                Math.Abs(movement.x) < .00001f && Math.Abs(movement.z) < .00001f && movement.y == -.015f,
+                "The logged 54 ms movement must stop at the push-out boundary while preserving ground support.");
+        }
+        Check(combat.TryHoldMonsterApproachAtAttackRange(), "Stopping at two meters is within legal attack reach.");
+        monster.transform.position = new Vector3(123.77829f, 20.7999937f, 13.33207f);
+        Check(combat.TryReadCombatApproach(out var direction, out bool basic) && basic && direction.sqrMagnitude == 0f,
+            "After stopping, remain idle if the target only retreats within attack reach.");
+        monster.transform.position = new Vector3(125f, 20.7999937f, 14f);
+        Check(combat.TryReadCombatApproach(out direction, out basic) && basic && direction.sqrMagnitude > 0f,
+            "Resume approach when the target retreats out of reach.");
+
+        combat.transform.position = Vector3.zero;
+        monster.transform.position = new Vector3(2.13f, 0f, 0f);
+        monster.ApproachTravel = new Vector3(-.08f, 0f, 0f);
+        var headOn = new Vector3(.09f, -.015f, 0f);
+        Check(combat.LimitMonsterApproachMovement(0, .016, ref headOn) && Math.Abs(headOn.x - .05f) < .00001f,
+            "Reserve the approaching monster's whole substep when clipping the player's movement.");
+        monster.ApproachTravel = new Vector3(.08f, 0f, 0f);
+        var retreating = new Vector3(.09f, -.015f, 0f);
+        Check(!combat.LimitMonsterApproachMovement(0, .016, ref retreating) && retreating.x == .09f,
+            "A retreating monster does not cause premature stopping.");
+
+        monster.CollisionRadius = .7f;
+        monster.DesiredGap = .12f;
+        monster.transform.position = new Vector3(1.2f, 2.5f, 0f);
+        monster.ApproachTravel = new Vector3(-.03f, 0f, 0f);
+        var smallerFlyingMonster = new Vector3(.08f, -.015f, 0f);
+        Check(combat.LimitMonsterApproachMovement(0, .016, ref smallerFlyingMonster) &&
+            Math.Abs(smallerFlyingMonster.x - .05f) < .00001f,
+            "A smaller moving monster uses its own radius, gap and travel on the horizontal plane.");
+        monster.transform.position = new Vector3(1.2f, 4f, 0f);
+        Check(!combat.TryHoldMonsterApproachAtAttackRange(), "Stopping horizontally does not bypass attack height.");
+
+        session.AttackEdgeRange = .1f;
+        var incompatible = new Vector3(.08f, 0f, 0f);
+        Check(!combat.LimitMonsterApproachMovement(0, .016, ref incompatible),
+            "An incompatible attack range must not be treated as a legal stop.");
+        combat.ClearCombatTarget();
+        var unchanged = new Vector3(.08f, 0f, 0f);
+        Check(!combat.LimitMonsterApproachMovement(0, .016, ref unchanged) && unchanged.x == .08f,
+            "A cancelled approach must leave ordinary movement alone.");
+    }
+
     public static void Run()
     {
         MonoBehaviour.ResetObjects(); Camera.main = new Camera();
@@ -458,6 +534,7 @@ public static class PlayerTargetLockTests
         Check(!targeting.LockedTarget.IsValid && !player.SelectionRing.activeSelf, "Clearing combat must clear the player's ring.");
         CheckTargetCycling();
         CheckBlockedMonsterApproach();
+        CheckMonsterApproachStop();
     }
 }
 '@
@@ -466,4 +543,4 @@ $sources = (@($targeting, $selection, $harness) -join "`n") -replace '(?m)^using
 $sources = "using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using UnityEngine; using UnityEngine.EventSystems;`n" + $sources
 Add-Type -TypeDefinition $sources -IgnoreWarnings -WarningAction SilentlyContinue
 [PlayerTargetLockTests]::Run()
-Write-Output 'PASS: right-click locking, monster overhead selection, target switching, attack identity/facing, lifecycle invalidation and input guards.'
+Write-Output 'PASS: target locking, attack facing, stationary and head-on monster approach, and range/lifecycle guards.'
