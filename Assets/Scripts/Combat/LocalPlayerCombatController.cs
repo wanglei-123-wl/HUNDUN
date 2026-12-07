@@ -9,6 +9,7 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
 {
     private const int RecentAttackCapacity = 128;
     private const float ApproachStallSeconds = 1.5f;
+    private const float MonsterAttackMarginWaitSeconds = 0.25f;
 
     private sealed class PendingCombatApproach
     {
@@ -20,6 +21,7 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         public string SceneSessionId;
         public Vector3 LastProgressPosition;
         public float LastProgressAt;
+        public float? InMonsterAttackRangeSince;
     }
 
     private sealed class PendingSkillRequest
@@ -492,16 +494,30 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         }
         Vector3 delta = pending.Target.TargetTransform.position - transform.position;
         float stoppingRange = ApproachStoppingRange(pending.Range);
-        if (basicAttack && pending.Target.EntityType == "monster"
-            && !TryGetMonsterBasicAttackRanges(pending.Target, pending.Session, out _, out stoppingRange))
+        float attackRange = stoppingRange;
+        bool monsterBasicAttack = basicAttack && pending.Target.EntityType == "monster";
+        if (monsterBasicAttack
+            && !TryGetMonsterBasicAttackRanges(pending.Target, pending.Session, out attackRange, out stoppingRange))
         {
             CancelCombatApproach("暂未同步普攻距离或怪物体型，请稍后重试");
             return false;
         }
         if (IsInsideApproachRange(delta, stoppingRange)) return true;
-        delta.y = 0f;
-        if (delta.sqrMagnitude <= stoppingRange * stoppingRange
-            || delta.sqrMagnitude < 0.0001f)
+        bool insideMonsterAttackRange = monsterBasicAttack && IsInsideApproachRange(delta, attackRange);
+        if (insideMonsterAttackRange)
+        {
+            // A moving target can hold the gap steady even while both bodies advance.
+            pending.InMonsterAttackRangeSince ??= Time.unscaledTime;
+            if (Time.unscaledTime - pending.InMonsterAttackRangeSince.Value >= MonsterAttackMarginWaitSeconds)
+                return true;
+        }
+        else
+        {
+            pending.InMonsterAttackRangeSince = null;
+        }
+        Vector3 horizontalDelta = new Vector3(delta.x, 0f, delta.z);
+        if (horizontalDelta.sqrMagnitude <= stoppingRange * stoppingRange
+            || horizontalDelta.sqrMagnitude < 0.0001f)
         {
             CancelCombatApproach("目标高度差过大，自动追击已停止");
             return false;
@@ -513,10 +529,12 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
         }
         else if (Time.unscaledTime - pending.LastProgressAt >= ApproachStallSeconds)
         {
+            // The target can be in reach even if a collider prevents reaching the preferred stop point.
+            if (insideMonsterAttackRange) return true;
             CancelCombatApproach("前方道路受阻，自动追击已停止");
             return false;
         }
-        direction = delta.normalized;
+        direction = horizontalDelta.normalized;
         return true;
     }
 

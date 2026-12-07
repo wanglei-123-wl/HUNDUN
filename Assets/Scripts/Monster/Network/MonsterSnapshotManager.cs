@@ -852,11 +852,11 @@ public class MonsterSnapshotManager : MonoBehaviour, IMonsterBattleSyncModule, I
         networkView.RebindAnimator();
         networkView.Initialize(BuildViewState(item));
         bool isFlyingModel = instance.GetComponentInChildren<FlyingMonsterAnimatorDriver>(true) != null;
-        if (prefab != null && !isFlyingModel && instance.TryGetComponent(out CapsuleCollider body)
+        if (prefab != null && !isFlyingModel && networkView.BodyCollider != null
             && instance.TryGetComponent(out MonsterTransformInterpolator interpolator))
         {
             if (gameSession == null) gameSession = FindObjectOfType<GameSession>();
-            interpolator.BindGroundPrediction(GetCurrentPredictionMap, body);
+            interpolator.BindGroundPrediction(GetCurrentPredictionMap, networkView.BodyCollider);
         }
         networkView.BootstrapState(
             snapshotRoutingMode == BattleSyncSnapshotRoutingMode.CoordinatorOwned

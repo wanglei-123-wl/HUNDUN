@@ -508,7 +508,9 @@ public class NetworkManager
             return false;
         }
 
-        return Send(message);
+        if (!Send(message)) return false;
+        BattleSyncDiagnosticsLogger.LogCombatActionSent(ConnectionEpoch, message);
+        return true;
     }
 
     public bool SendSkillCast(SkillCastRequest message)

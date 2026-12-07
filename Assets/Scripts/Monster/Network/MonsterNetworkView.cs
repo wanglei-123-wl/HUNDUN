@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Client.BattleSync;
 using Game.Client.BattleSync.Protocol;
 using UnityEngine;
 
@@ -13,6 +14,11 @@ public class MonsterNetworkView : MonoBehaviour
     private bool hasEventSequence;
     private bool receivedDeathState;
     private readonly Dictionary<Collider, bool> deathColliderStates = new Dictionary<Collider, bool>();
+    private CapsuleCollider bodyCollider;
+    private CapsuleCollider selectionCollider;
+    private float prefabBodyRadius;
+    private float prefabBodyHeight;
+    private Vector3 prefabBodyCenter;
 
     public string EntityId => viewRoot == null ? "" : viewRoot.EntityId;
     public long LastStateSequence => lastStateSequence;
@@ -20,6 +26,7 @@ public class MonsterNetworkView : MonoBehaviour
     public int CurrentHp { get; private set; }
     public int MaxHp { get; private set; }
     internal float CollisionRadius { get; private set; }
+    internal CapsuleCollider BodyCollider => bodyCollider;
     internal bool HasAuthoritativeSpawnGeneration { get; private set; }
     internal long SpawnGeneration { get; private set; }
 
@@ -38,6 +45,13 @@ public class MonsterNetworkView : MonoBehaviour
     private void Awake()
     {
         ResolveViewRoot();
+        if (TryGetComponent(out CapsuleCollider body) && !body.isTrigger && body.direction == 1)
+        {
+            bodyCollider = body;
+            prefabBodyRadius = body.radius;
+            prefabBodyHeight = body.height;
+            prefabBodyCenter = body.center;
+        }
     }
 
     internal void SetSelected(bool selected)
@@ -52,7 +66,6 @@ public class MonsterNetworkView : MonoBehaviour
     {
         HasAuthoritativeSpawnGeneration = false;
         SpawnGeneration = 0;
-        ApplyCollisionRadius(initialState.collisionRadius.GetValueOrDefault());
         ResolveViewRoot();
 
         lastStateSequence = initialState.stateSequence;
@@ -62,6 +75,7 @@ public class MonsterNetworkView : MonoBehaviour
         receivedDeathState = false;
 
         viewRoot?.Initialize(initialState.entityId, initialState);
+        ApplyCollisionRadius(initialState.collisionRadius.GetValueOrDefault());
         ApplyHealth(initialState.hp, initialState.maxHp);
     }
 
@@ -160,13 +174,54 @@ public class MonsterNetworkView : MonoBehaviour
         hasEventSequence = false;
         CurrentHp = 0;
         MaxHp = 0;
-        CollisionRadius = 0f;
+        ApplyCollisionRadius(0f);
         viewRoot?.ResetView();
     }
 
     private void ApplyCollisionRadius(float radius)
     {
-        CollisionRadius = radius > 0f && !float.IsInfinity(radius) ? radius : 0f;
+        float serverRadius = radius > 0f && !float.IsInfinity(radius) ? radius : 0f;
+        if (CollisionRadius == serverRadius) return;
+        CollisionRadius = serverRadius;
+        if (bodyCollider == null) return;
+
+        if (serverRadius == 0f)
+        {
+            bodyCollider.radius = prefabBodyRadius;
+            bodyCollider.height = prefabBodyHeight;
+            bodyCollider.center = prefabBodyCenter;
+            return;
+        }
+
+        Vector3 scale = bodyCollider.transform.lossyScale;
+        float horizontalScale = Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+        float verticalScale = Mathf.Abs(scale.y);
+        if (horizontalScale <= 0f || verticalScale <= 0f) return;
+
+        float bodyRadius = serverRadius / horizontalScale;
+        float bodyHeight = Mathf.Max(prefabBodyHeight, Mathf.Max(bodyRadius, serverRadius / verticalScale) * 2f);
+        Vector3 bodyCenter = new Vector3(0f, prefabBodyCenter.y + (bodyHeight - prefabBodyHeight) * 0.5f, 0f);
+        if (bodyRadius == bodyCollider.radius && bodyHeight == bodyCollider.height
+            && bodyCenter == bodyCollider.center) return;
+
+        // Keep the original pick volume while the solid body uses the battle server's footprint.
+        if (selectionCollider == null)
+        {
+            selectionCollider = gameObject.AddComponent<CapsuleCollider>();
+            selectionCollider.isTrigger = true;
+            selectionCollider.direction = bodyCollider.direction;
+            selectionCollider.radius = prefabBodyRadius;
+            selectionCollider.height = prefabBodyHeight;
+            selectionCollider.center = prefabBodyCenter;
+            selectionCollider.enabled = bodyCollider.enabled;
+            if (deathColliderStates.TryGetValue(bodyCollider, out bool enabledBeforeDeath))
+                deathColliderStates.Add(selectionCollider, enabledBeforeDeath);
+        }
+
+        bodyCollider.radius = bodyRadius;
+        bodyCollider.height = bodyHeight;
+        bodyCollider.center = bodyCenter;
+        BattleSyncDiagnosticsLogger.LogMonsterBodyRadius(EntityId, prefabBodyRadius * horizontalScale, serverRadius);
     }
 
     public void StopNetworkInterpolation()

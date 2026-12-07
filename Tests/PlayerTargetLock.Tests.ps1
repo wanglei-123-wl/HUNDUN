@@ -25,6 +25,9 @@ $combatMethods = @(
     (Read-Method $combat 'internal bool TryCycleEnemyTarget(')
     (Read-Method $combat 'internal void ToggleClickedTargetLock(')
     (Read-Method $combat 'public bool TrySendBasicAttack(')
+    (Read-Method $combat 'private sealed class PendingCombatApproach')
+    (Read-Method $combat 'internal bool TryReadCombatApproach(')
+    [regex]::Match($combat, '(?s)private bool IsInsideApproachRange\(Vector3 delta,.*?;').Value
     (Read-Method $combat 'private void FaceAttackTarget(')
 ) -join "`n"
 $clickMethod = Read-Method $input 'private void HandleTargetRightClick('
@@ -117,6 +120,7 @@ namespace UnityEngine
         public float sqrMagnitude => x*x + y*y + z*z;
         public float magnitude => (float)Math.Sqrt(sqrMagnitude);
         public Vector3 normalized => magnitude > 0 ? new Vector3(x/magnitude,y/magnitude,z/magnitude) : default;
+        public static Vector3 zero => default;
         public static Vector3 up => new Vector3(0,1,0);
         public static Vector3 operator +(Vector3 a, Vector3 b) => new Vector3(a.x+b.x, a.y+b.y, a.z+b.z);
         public static Vector3 operator -(Vector3 a, Vector3 b) => new Vector3(a.x-b.x, a.y-b.y, a.z-b.z);
@@ -125,6 +129,7 @@ namespace UnityEngine
     public static class Mathf
     {
         public const float Rad2Deg = (float)(180d/Math.PI);
+        public static float Abs(float n) => Math.Abs(n);
         public static float Atan2(float a, float b) => (float)Math.Atan2(a,b);
         public static float Repeat(float a, float b) => a-(float)Math.Floor(a/b)*b;
     }
@@ -185,16 +190,23 @@ public class NetworkManager
     public static NetworkManager Instance = new NetworkManager();
     public bool IsConnected = true;
     public long ConnectionEpoch = 1;
+    public bool MovementReady = true, SceneOperationsPaused;
+    public string SceneSessionId = "map-a";
     public bool AreLocalPlayerActionsBlocked;
     public CombatActionRequest LastAttack;
     public bool SendCombatAction(CombatActionRequest request) { LastAttack = request; return true; }
 }
 public sealed class GameSession : MonoBehaviour {
-    public bool IsWorldReady = true, PvpEnabled = true, InSafeZone;
+    public bool IsWorldReady = true, PvpEnabled = true, InSafeZone, IsLocalPlayerDead;
     public long LocalCharacterDbId = 42;
     public string SceneSessionId = "map-a";
+    public SkillSnapshot LocalSkillSnapshot;
     internal bool CanCycleToPlayer(Vector3 from, Vector3 target) => PvpEnabled && !InSafeZone;
 }
+public sealed class SkillSnapshot { public SkillSnapshotEntry[] skills; }
+public sealed class SkillSnapshotEntry { public string skillId; public SkillProgress progress; }
+public sealed class SkillProgress { public SkillAttributes attributes; }
+public sealed class SkillAttributes { public double range; }
 public sealed class CombatEntityMessage { public string entityType, entityId; }
 public sealed class CombatEventMessage {
     public string eventType;
@@ -238,20 +250,32 @@ public class LocalPlayerCombatController : MonoBehaviour
     private long nextActionSequence;
     private string basicAttackActionId = "basic_attack";
     private float basicAttackRange = 15f;
+    private const float ApproachStallSeconds = 1.5f;
+    private const float MonsterAttackMarginWaitSeconds = 0.25f;
+    private float attackMaxVerticalDifference = 3f;
+    private PendingCombatApproach pendingCombatApproach;
     private readonly List<int> recentAttacks = new List<int>();
     private void ResolveReferences() { }
-    private void CancelCombatApproach() { }
+    private void CancelCombatApproach(string reason = null) { pendingCombatApproach = null; }
     private bool SameTarget(CombatTargetSelection first, CombatTargetSelection second) =>
         first.IsValid && second.IsValid && first.EntityId == second.EntityId && first.EntityType == second.EntityType;
     private float ApproachStoppingRange(float range) => range;
-    private bool IsInsideApproachRange(Vector3 delta, float range) => true;
     private bool TryGetMonsterBasicAttackRanges(CombatTargetSelection target, GameSession session,
         out float startRange, out float stoppingRange)
     {
-        startRange = stoppingRange = basicAttackRange;
+        startRange = 1.4f;
+        stoppingRange = 1.3f;
         return true;
     }
-    private void BeginCombatApproach(CombatTargetSelection target, string skill, float range, GameSession session) { }
+    private void BeginCombatApproach(CombatTargetSelection target, string skill, float range, GameSession session)
+    {
+        pendingCombatApproach = new PendingCombatApproach
+        {
+            Target = target, SkillId = skill, Range = range, Session = session,
+            ConnectionEpoch = NetworkManager.Instance.ConnectionEpoch, SceneSessionId = NetworkManager.Instance.SceneSessionId,
+            LastProgressPosition = transform.position, LastProgressAt = Time.unscaledTime
+        };
+    }
     private void TrackAttackForLock(NetworkManager network, string action, long sequence) { }
 __COMBAT__
 }
@@ -337,6 +361,36 @@ public static class PlayerTargetLockTests
         Check(!combat.TryCycleEnemyTarget() && targeting.LockedTarget.EntityId == "near",
             "Combat targeting history must not carry across map transfers.");
     }
+    private static void CheckBlockedMonsterApproach()
+    {
+        var targeting = new MonsterTargetingController();
+        var combat = new LocalPlayerCombatController { targetingController = targeting };
+        var monster = new MonsterNetworkView { EntityId = "blocked-monster" };
+        var session = new GameSession();
+        monster.transform.position = new Vector3(2f, 0f, 0f);
+        Check(targeting.TryLockMonster(monster), "The monster must be eligible for combat.");
+        Time.unscaledTime = 0f;
+        Check(!combat.TrySendBasicAttack(2, 0, session), "An out-of-range request must start an approach.");
+        monster.transform.position = new Vector3(1.35f, 0f, 0f);
+        Check(combat.TryReadCombatApproach(out var direction, out var basic) && basic && direction.x > 0f,
+            "An unobstructed approach should still aim for the preferred stopping distance.");
+        combat.transform.position = new Vector3(1f, 0f, 0f);
+        monster.transform.position = new Vector3(2.35f, 0f, 0f);
+        Time.unscaledTime = 0.3f;
+        Check(combat.TryReadCombatApproach(out direction, out basic) && basic && direction.sqrMagnitude == 0f,
+            "An approach must stop when a moving monster remains inside legal reach without closing the gap.");
+        Check(combat.TrySendBasicAttack(3, 0, session) && NetworkManager.Instance.LastAttack.targetId == "blocked-monster",
+            "The attack must be sent with the locked monster after the approach stops.");
+        monster.transform.position = new Vector3(3f, 0f, 0f);
+        Check(!combat.TrySendBasicAttack(4, 0, session), "A second out-of-range request must start an approach.");
+        Time.unscaledTime = 2f;
+        Check(!combat.TryReadCombatApproach(out _, out _), "A stalled approach outside legal reach must cancel.");
+        Check(!combat.TrySendBasicAttack(5, 0, session), "The approach must be available again after cancellation.");
+        monster.transform.position = new Vector3(2.35f, 4f, 0f);
+        Time.unscaledTime = 4f;
+        Check(!combat.TryReadCombatApproach(out _, out _), "The fallback must respect the height limit.");
+    }
+
     public static void Run()
     {
         MonoBehaviour.ResetObjects(); Camera.main = new Camera();
@@ -403,6 +457,7 @@ public static class PlayerTargetLockTests
         combat.combatEnabled = true; combat.ClearCombatTarget();
         Check(!targeting.LockedTarget.IsValid && !player.SelectionRing.activeSelf, "Clearing combat must clear the player's ring.");
         CheckTargetCycling();
+        CheckBlockedMonsterApproach();
     }
 }
 '@

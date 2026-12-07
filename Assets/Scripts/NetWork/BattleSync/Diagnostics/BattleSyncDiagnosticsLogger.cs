@@ -390,7 +390,7 @@ namespace Game.Client.BattleSync
         {
             if (!Enabled || message?.info == null) return;
             MovementEventInfo info = message.info;
-            WriteMovementRecord("movement_event_sent",
+            WriteGameplayRecord("movement_event_sent",
                 "connectionEpoch=" + connectionEpoch,
                 "sceneSessionId=" + message.sceneSessionId,
                 "movementEpoch=" + message.movementEpoch,
@@ -404,11 +404,33 @@ namespace Game.Client.BattleSync
                 "fallTimeMs=" + info.fallTimeMs);
         }
 
+        public static void LogCombatActionSent(long connectionEpoch, CombatActionRequest message)
+        {
+            if (!Enabled) return;
+            WriteGameplayRecord("combat_action_sent",
+                "connectionEpoch=" + connectionEpoch,
+                "actionSequence=" + message.actionSequence,
+                "clientTick=" + message.clientTick,
+                "actionId=" + message.actionId,
+                "targetType=" + message.targetType,
+                "targetId=" + message.targetId,
+                "aimYaw=" + message.aimYaw.ToString("R", CultureInfo.InvariantCulture));
+        }
+
+        public static void LogMonsterBodyRadius(string entityId, float prefabRadius, float serverRadius)
+        {
+            if (!Enabled) return;
+            WriteGameplayRecord("monster_body_radius_synced",
+                "entityId=" + entityId,
+                "prefabRadius=" + prefabRadius.ToString("R", CultureInfo.InvariantCulture),
+                "serverRadius=" + serverRadius.ToString("R", CultureInfo.InvariantCulture));
+        }
+
         public static void LogMovementControlReply(long connectionEpoch, string sceneId, string mapId,
             MovementControlEvaluation result, bool correction)
         {
             if (!Enabled || result == null) return;
-            WriteMovementRecord(correction ? "movement_correction_received" : "movement_control_result_received",
+            WriteGameplayRecord(correction ? "movement_correction_received" : "movement_control_result_received",
                 "connectionEpoch=" + connectionEpoch,
                 "sceneId=" + sceneId,
                 "mapId=" + mapId,
@@ -428,7 +450,7 @@ namespace Game.Client.BattleSync
             Vector3 localVelocityBefore, CharacterController controller, bool accepted)
         {
             if (!Enabled || control == null) return;
-            WriteMovementRecord("movement_control_received",
+            WriteGameplayRecord("movement_control_received",
                 "connectionEpoch=" + connectionEpoch,
                 "sceneId=" + sceneId,
                 "mapId=" + mapId,
@@ -462,7 +484,7 @@ namespace Game.Client.BattleSync
             float radius, float height, bool grounded)
         {
             if (!Enabled) return;
-            WriteMovementRecord("local_traversal_blocked",
+            WriteGameplayRecord("local_traversal_blocked",
                 "connectionEpoch=" + connectionEpoch,
                 "movementEpoch=" + movementEpoch,
                 "sceneId=" + sceneId,
@@ -482,7 +504,7 @@ namespace Game.Client.BattleSync
         private static string FormatControllerValue(CharacterController controller, float value) =>
             controller == null ? "unavailable" : value.ToString("R", CultureInfo.InvariantCulture);
 
-        private static void WriteMovementRecord(string eventName, params string[] fields)
+        private static void WriteGameplayRecord(string eventName, params string[] fields)
         {
             try
             {
