@@ -2591,6 +2591,8 @@ public partial class GameSession : MonoBehaviour
             localPlayerInputController = localPlayerRoot.AddComponent<LocalPlayerInputController>();
         }
 
+        predictedCharacterMotor.BindPlayerCollisions(entityManagerObject == null
+            ? null : entityManagerObject.GetComponent<EntityManager>());
         localPlayerReconciler.Bind(predictedCharacterMotor, localPlayerVisualSmoother);
         localPlayerInputController.Bind(
             predictedCharacterMotor,

@@ -422,6 +422,7 @@ public class ThirdPersonCameraFollow : MonoBehaviour
             if (hitCollider == null
                 || IsPlayerCollider(hitCollider.transform, activeFollowTarget, activeRotationTarget)
                 || IsSameHierarchy(hitCollider.transform, collisionIgnoredTarget)
+                || hitCollider.GetComponentInParent<RemotePlayerSync>() != null
                 || hitCollider.GetComponentInParent<MonsterNetworkView>() != null)
                 continue;
 

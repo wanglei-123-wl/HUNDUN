@@ -51,6 +51,15 @@ public partial class RemotePlayerSync : MonoBehaviour
     private long lifeCombatRevision = -1;
     private readonly Dictionary<Collider, bool> deathColliderStates = new Dictionary<Collider, bool>();
     public bool IsDead { get; private set; }
+    private Collider[] bodyColliders;
+    internal Collider[] BodyColliders =>
+        bodyColliders ?? (bodyColliders = GetComponentsInChildren<Collider>(true));
+
+    internal bool TryGetBodyPosition(out Vector3 position)
+    {
+        position = transform.position;
+        return isActiveAndEnabled && initialized && hasReceivedState && !IsDead;
+    }
 
     public long CharacterDbId => characterDbId;
     public string CharacterId => characterId;
@@ -125,6 +134,7 @@ public partial class RemotePlayerSync : MonoBehaviour
 
     public void BindPresentation(GameObject visual, Transform skillReleasePoint)
     {
+        bodyColliders = null;
         SkillReleasePoint = skillReleasePoint;
         animator = null;
         nameText = null;

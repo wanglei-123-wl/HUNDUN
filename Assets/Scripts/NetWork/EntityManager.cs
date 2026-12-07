@@ -21,6 +21,7 @@ public partial class EntityManager : MonoBehaviour, IPlayerBattleSyncModule, IBa
     [SerializeField] private CombatStateStore combatStateStore;
 
     private readonly Dictionary<long, RemotePlayerSync> remotePlayers = new Dictionary<long, RemotePlayerSync>();
+    internal Dictionary<long, RemotePlayerSync>.ValueCollection RemotePlayers => remotePlayers.Values;
     private readonly Dictionary<long, long> playerLeaveTimes = new Dictionary<long, long>();
     private readonly RemoteSkillCastEventInbox remoteSkillCastInbox = new RemoteSkillCastEventInbox();
     private readonly RemoteSkillCastTimeline remoteSkillTimeline = new RemoteSkillCastTimeline();

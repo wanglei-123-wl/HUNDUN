@@ -38,7 +38,9 @@ public sealed partial class LocalPlayerInputController
         Vector3 from = transform.position;
         Vector3 endpoint = from + direction * GroundSlideProbeDistance;
         return query != null && query.CanTraverseGroundSegment(from.x, from.y, from.z,
-            endpoint.x, endpoint.z, movementControl.radius, movementControl.height, out _);
+            endpoint.x, endpoint.z, movementControl.radius, movementControl.height, out _)
+            && !predictedMotor.IsPlayerPathBlocked(from, endpoint - from,
+                movementControl.radius, movementControl.height);
     }
 
     private bool TryChooseGroundSlide(MapTraversalQuery query, long now, out Vector3 direction,

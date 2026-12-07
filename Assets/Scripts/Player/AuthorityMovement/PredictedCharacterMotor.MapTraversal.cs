@@ -46,9 +46,12 @@ public sealed partial class PredictedCharacterMotor
     }
 
     internal CollisionFlags MoveLocally(Vector3 displacement, MapTraversalQuery query,
-        float radius, float height, bool onGround, out bool horizontalBlocked, bool limitGroundSegment = false)
+        float radius, float height, bool onGround, out bool horizontalBlocked, out bool playerBlocked,
+        bool allowPlayerSlide, bool limitGroundSegment = false)
     {
         Vector3 from = transform.position;
+        displacement = LimitPlayerDisplacement(query, from, displacement, radius, height,
+            onGround, allowPlayerSlide, out playerBlocked);
         Vector3 requested = from + displacement;
         Vector3 target = requested;
         bool landed = false;
@@ -141,10 +144,12 @@ public sealed partial class PredictedCharacterMotor
             if ((collisions & CollisionFlags.Sides) != 0 && (horizontal - permitted).sqrMagnitude > .000001f)
                 horizontalBlocked = true;
         }
-        if (actual != from && !actualValid)
+        bool movedIntoPlayer = IsPlayerPathBlocked(from, actual - from, radius, height);
+        playerBlocked |= movedIntoPlayer;
+        if (actual != from && (!actualValid || movedIntoPlayer))
         {
             SetTransform(from, transform.rotation);
-            horizontalBlocked |= displacement.x != 0f || displacement.z != 0f;
+            horizontalBlocked |= !actualValid && (displacement.x != 0f || displacement.z != 0f);
             collisions = onGround || displacement.y < 0f ? CollisionFlags.Below
                 : displacement.y > 0f ? CollisionFlags.Above : CollisionFlags.None;
         }

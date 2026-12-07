@@ -161,6 +161,7 @@ public sealed partial class LocalPlayerInputController
             else
                 direction = Vector3.zero;
         }
+        bool playerBlocksStart = false;
         if (direction != Vector3.zero && IsGroundSliding)
         {
             direction = travelDirection;
@@ -173,7 +174,19 @@ public sealed partial class LocalPlayerInputController
             Vector3 from = transform.position;
             Vector3 probe = from + direction * (probeSpeed * MovementStepMilliseconds * .001f);
             var query = MovementMap;
-            if (!PredictedCharacterMotor.TryTraversalTarget(query, from, probe, movementControl.radius,
+            if (groundedForTraversal)
+            {
+                Vector3 allowed = predictedMotor.LimitPlayerDisplacement(query, from, probe - from,
+                    movementControl.radius, movementControl.height, true, CanSlidePastPlayer, out bool stopped);
+                playerBlocksStart = stopped && allowed.x == 0f && allowed.z == 0f;
+                probe = from + allowed;
+            }
+
+            if (playerBlocksStart)
+            {
+                direction = Vector3.zero;
+            }
+            else if (!PredictedCharacterMotor.TryTraversalTarget(query, from, probe, movementControl.radius,
                 movementControl.height, groundedForTraversal, out _, out _))
             {
                 if (TryChooseGroundSlide(query, now, out Vector3 slideDirection))
@@ -201,7 +214,8 @@ public sealed partial class LocalPlayerInputController
         // facing forward. Rolls keep their existing directional facing.
         float? facingYaw = (directional & MovementEventFlags.Backward) != 0
             && rollDirection == PlayerInputKeys.None ? input.CameraYaw : (float?)null;
-        if (direction == Vector3.zero && HasDirectionalInput(input.Keys) && combatController?.HasCombatApproach == true)
+        if (!playerBlocksStart && direction == Vector3.zero && HasDirectionalInput(input.Keys)
+            && combatController?.HasCombatApproach == true)
             CancelCombatIntent("前方道路受阻，自动追击已停止");
         MovementEventFlags turning = ResolveTurnFlags(input, direction, now);
 
@@ -344,6 +358,9 @@ public sealed partial class LocalPlayerInputController
         if (now - stepAt >= movementPolicy.movingTimeoutMs && IsActive)
             return false; // The server will supply a fresh control point for the interrupted segment.
 
+        float travelBudget = Mathf.Max(predictedMotor.Speed(true), predictedMotor.Speed(false))
+            * (Math.Max(0, now - stepAt) + MovementStepMilliseconds) * .001f;
+        predictedMotor.PreparePlayerCollisions(travelBudget);
         if (!IsActive)
         {
             stepAt = now;
@@ -393,6 +410,7 @@ public sealed partial class LocalPlayerInputController
                 ref requestedDisplacement);
         CollisionFlags collisions = predictedMotor.MoveLocally(requestedDisplacement, query,
             movementControl.radius, movementControl.height, onGround, out bool horizontalBlocked,
+            out bool playerBlocked, allowPlayerSlide: onGround && CanSlidePastPlayer,
             limitGroundSegment: IsGroundSliding || groundSlideIntent != Vector3.zero);
         stepAt = end;
 
@@ -423,7 +441,7 @@ public sealed partial class LocalPlayerInputController
         onGround = (movementFlags & MovementEventFlags.Falling) == 0;
         predictedMotor.SetLocalMotion(horizontalVelocity, onGround ? 0f : vertical, onGround);
         bool edgeReported = edge == null || Report(edge, end);
-        if (edgeReported && onGround && !horizontalBlocked && reachedApproachBoundary &&
+        if (edgeReported && onGround && !horizontalBlocked && !playerBlocked && reachedApproachBoundary &&
             combatController.TryHoldMonsterApproachAtAttackRange())
         {
             movementFlags &= ~DirectionFlags;
@@ -434,6 +452,12 @@ public sealed partial class LocalPlayerInputController
             if (!Report("stop", end, Vector3.zero)) return false;
             traversalStopPending = false;
             return true;
+        }
+
+        if (playerBlocked && !horizontalBlocked && onGround && (movementFlags & DirectionFlags) != 0)
+        {
+            ClearGroundSlide();
+            return ReportTraversalStop(end, edgeReported);
         }
         if (!horizontalBlocked || (movementFlags & DirectionFlags) == 0) return edgeReported;
 
@@ -450,6 +474,14 @@ public sealed partial class LocalPlayerInputController
         BattleSyncDiagnosticsLogger.LogLocalTraversalBlocked(NetworkManager.Instance.ConnectionEpoch,
             movementControl.epoch, query?.SceneId, query?.MapId, query?.PackageFingerprint,
             before, before + requestedDisplacement, transform.position, movementControl.radius, movementControl.height, onGround);
+        return ReportTraversalStop(end, edgeReported);
+    }
+
+    private bool CanSlidePastPlayer =>
+        rollDirection == PlayerInputKeys.None && !rollReported && !IsRollAnimationPlaying();
+
+    private bool ReportTraversalStop(long end, bool edgeReported)
+    {
         movementFlags &= ~DirectionFlags;
         SetTravelDirection(Vector3.zero);
         traversalStopPending = true;
