@@ -48,6 +48,12 @@ namespace Game.Inventory.Model.V2
             RemainingUses = IsTeleportStone(itemId) && remainingUses == 0 ? 50 : remainingUses;
         }
 
+        internal bool CanMergeWith(InventoryStackState other) =>
+            other != null && StackId != other.StackId
+            && Count > 0 && other.Count > 0
+            && ItemId == other.ItemId && IsBound == other.IsBound
+            && RemainingUses == 0 && other.RemainingUses == 0;
+
         internal static bool IsTeleportStone(string itemId) =>
             itemId == "huicheng_stone_01" || itemId == "suiji_stone_01";
     }

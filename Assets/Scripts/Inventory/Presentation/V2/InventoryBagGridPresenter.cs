@@ -22,6 +22,7 @@ namespace Game.Inventory.Presentation.V2
         public event Action<string> StackDoubleClicked;
         public event Action<string> SlotRightClicked;
         public event Action<string> WorldDropOffered;
+        public event Action<InventoryStackState, InventoryStackState> StackMergeRequested;
 
         public InventoryBagGridPresenter(InventoryBagLocalController controller,
             InventoryPanelView panel, ItemDefinitionTable items)
@@ -219,6 +220,35 @@ namespace Game.Inventory.Presentation.V2
 
         private void HandleDropRequested(int source, int target, string identity)
         {
+            InventoryBagLayout layout = controller.Layout;
+            if (snapshot == null || layout == null || identity == null
+                || layout.GetIdentity(source) != identity || source == target
+                || target < 0 || target >= layout.Capacity)
+                return;
+
+            string targetIdentity = layout.GetIdentity(target);
+            if (identity.StartsWith("s:", StringComparison.Ordinal)
+                && targetIdentity != null && targetIdentity.StartsWith("s:", StringComparison.Ordinal))
+            {
+                InventoryStackState sourceStack = null;
+                InventoryStackState targetStack = null;
+                foreach (InventoryStackState stack in snapshot.Stacks)
+                {
+                    if (stack.Identity == identity) sourceStack = stack;
+                    if (stack.Identity == targetIdentity) targetStack = stack;
+                }
+                if (sourceStack?.CanMergeWith(targetStack) == true)
+                {
+                    CultivationItemDefinitionDto definition = null;
+                    CultivationSessionRuntime.Instance?.TryGetItem(sourceStack.ItemId,
+                        out definition);
+                    if (definition?.maxStack != 1)
+                    {
+                        StackMergeRequested?.Invoke(sourceStack, targetStack);
+                        return;
+                    }
+                }
+            }
             if (panel.CurrentCategory == InventoryItemCategory.All)
                 controller.TryDrop(source, target, identity);
         }

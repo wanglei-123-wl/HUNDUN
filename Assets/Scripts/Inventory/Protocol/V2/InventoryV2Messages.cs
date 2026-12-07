@@ -21,6 +21,7 @@ namespace Game.Inventory.Protocol.V2
         public const string ItemUse = "item_use";
         public const string ItemUseResult = "item_use_result";
         public const string InventoryDiscard = "inventory_discard";
+        public const string InventoryMerge = "inventory_merge";
         public const string InventoryWorldDrop = "inventory_world_drop";
         public const string InventoryOperationResult = "inventory_operation_result";
         public const string EquipmentDiscard = "equipment_discard";
@@ -302,7 +303,28 @@ namespace Game.Inventory.Protocol.V2
     }
 
     [Serializable]
-    public sealed class InventoryV2DiscardResultDto : NetMessageBase
+    public sealed class InventoryV2MergeRequestDto : NetMessageBase
+    {
+        public long requestSequence;
+        public long expectedInventoryRevision;
+        public long sourceStackId;
+        public long targetStackId;
+        public int count;
+
+        public InventoryV2MergeRequestDto(long sequence, long revision,
+            long sourceId, long targetId, int amount)
+        {
+            msgId = type = InventoryV2Protocol.InventoryMerge;
+            requestSequence = sequence;
+            expectedInventoryRevision = revision;
+            sourceStackId = sourceId;
+            targetStackId = targetId;
+            count = amount;
+        }
+    }
+
+    [Serializable]
+    public sealed class InventoryV2StackOperationResultDto : NetMessageBase
     {
         public long requestSequence;
         public string operationType;

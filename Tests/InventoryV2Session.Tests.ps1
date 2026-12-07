@@ -1,4 +1,4 @@
-param([switch]$EquipmentOnly)
+param([switch]$EquipmentOnly, [switch]$MergeOnly)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -440,6 +440,7 @@ namespace Game.Inventory.Presentation.V2
         public event System.Action<string> StackDoubleClicked;
         public event System.Action<string> SlotRightClicked;
         public event System.Action<string> WorldDropOffered;
+        public event System.Action<InventoryStackState, InventoryStackState> StackMergeRequested;
         public InventoryBagGridPresenter(Game.Inventory.Integration.V2.InventoryBagLocalController controller,
             Game.Inventory.InventoryPanelView panel, Game.Items.ItemDefinitionTable items)
         {
@@ -451,6 +452,8 @@ namespace Game.Inventory.Presentation.V2
         public void TriggerDoubleClick(string identity) => StackDoubleClicked?.Invoke(identity);
         public void TriggerRightClick(string identity) => SlotRightClicked?.Invoke(identity);
         public void TriggerWorldDrop(string identity) => WorldDropOffered?.Invoke(identity);
+        public void TriggerMerge(InventoryStackState source, InventoryStackState target) =>
+            StackMergeRequested?.Invoke(source, target);
         public string BagAt(int index) => bag.Layout.GetIdentity(index);
         public Game.Inventory.Model.V2.InventoryBagLayout CurrentLayout => bag.Layout;
         public Game.Inventory.Model.V2.InventoryBagLayout PrepareSnapshot(
@@ -550,6 +553,116 @@ Add-Type -TypeDefinition ($sources + "`n" + $stubs) -IgnoreWarnings
 
 function Assert-True($condition, [string]$message) {
     if (-not $condition) { throw $message }
+}
+
+function Test-StackMerge {
+    $mergeNetwork = [NetworkManager]::new()
+    $mergeDispatcher = [NetMessageDispatcher]::new()
+    $mergePanel = [Game.Inventory.InventoryPanelView]::new()
+    $mergeNotices = [System.Collections.Generic.List[string]]::new()
+    $mergeNotice = [System.Action[string]]{ param($message) $mergeNotices.Add($message) }
+    $mergeSession = [Game.Inventory.Integration.V2.InventoryV2Session]::new(
+        $mergeNetwork, $mergeDispatcher, $mergePanel, [Game.Items.ItemDefinitionTable]::new(), $null,
+        $null, $null, $null, $null, $null, $mergeNotice)
+    $mergeSession.BeginSession(280, 'world_001')
+    $mergeSnapshot = @{
+        msgId = 'inventory_snapshot_result'; type = 'inventory_snapshot_result'
+        equipmentProtocolVersion = 2; equipmentCatalogVersion = 2
+        requestSequence = 0; success = $true; capacity = 60; equipmentRevision = 0
+        equipmentItems = @(); wallets = @()
+        attributeBonus = @{ maxHp = 0; attack = 0; defense = 0 }
+        serverTime = 1790470800000; reason = 'enter_world'
+    }
+    $mergeSnapshot.characterDbId = 280
+    $mergeSnapshot.inventoryRevision = 13
+    $mergeSnapshot.stackItems = @(
+        @{ stackId = 101; itemId = 'ling_shi'; count = 20; isBound = $false }
+        @{ stackId = 102; itemId = 'ling_shi'; count = 10; isBound = $false }
+        @{ stackId = 103; itemId = 'ling_shi'; count = 99; isBound = $false }
+        @{ stackId = 104; itemId = 'ling_shi'; count = 71; isBound = $false }
+    )
+    $mergeDispatcher.Dispatch(($mergeSnapshot | ConvertTo-Json -Depth 10 -Compress))
+    $mergeSession.Open()
+    $mergeView = [Game.Inventory.Presentation.V2.InventoryBagGridPresenter]::LastCreated
+    $mergeView.TriggerMerge($mergeSession.CurrentSnapshot.Stacks[0], $mergeSession.CurrentSnapshot.Stacks[1])
+    $mergeRequest = $mergeNetwork.Sent[-1] | ConvertFrom-Json
+    Assert-True ($mergeRequest.msgId -eq 'inventory_merge' -and
+        $mergeRequest.type -eq 'inventory_merge' -and $mergeRequest.requestSequence -gt 0 -and
+        $mergeRequest.expectedInventoryRevision -eq 13 -and $mergeRequest.count -eq 20 -and
+        $mergeRequest.sourceStackId -eq 101 -and $mergeRequest.targetStackId -eq 102) `
+        'Drag merge must send the stable stack IDs, current revision and source count.'
+    Assert-True ($mergeSession.CurrentSnapshot.Stacks[0].Count -eq 20 -and
+        $mergeSession.CurrentSnapshot.Stacks[1].Count -eq 10) 'Keep counts until Gate confirms.'
+    $mergeView.TriggerMerge($mergeSession.CurrentSnapshot.Stacks[0], $mergeSession.CurrentSnapshot.Stacks[1])
+    Assert-True ($mergeNetwork.Sent.Count -eq 1) 'Only one stack operation can be in flight.'
+
+    $mergeResult = @{
+        msgId = 'inventory_operation_result'; type = 'inventory_operation_result'
+        operationType = 'merge'; requestSequence = $mergeRequest.requestSequence + 1
+        success = $true; inventoryRevision = 14; serverInventoryRevision = 14
+        stackItemChanges = @(
+            @{ stackId = 102; itemId = 'ling_shi'; previousCount = 10; newCount = 30 }
+            @{ stackId = 101; itemId = 'ling_shi'; previousCount = 20; newCount = 0 }
+        )
+    }
+    $mergeDispatcher.Dispatch(($mergeResult | ConvertTo-Json -Depth 10 -Compress))
+    Assert-True ($mergeSession.CurrentSnapshot.InventoryRevision -eq 13) 'Ignore unrelated results.'
+    $mergeResult.requestSequence = $mergeRequest.requestSequence
+    $mergeDispatcher.Dispatch(($mergeResult | ConvertTo-Json -Depth 10 -Compress))
+    Assert-True ($mergeSession.CurrentSnapshot.InventoryRevision -eq 14 -and
+        $mergeSession.CurrentSnapshot.Stacks.Count -eq 3 -and
+        ($mergeSession.CurrentSnapshot.Stacks | Where-Object StackId -eq 102).Count -eq 30 -and
+        $null -eq $mergeView.BagAt(0) -and $mergeView.BagAt(1) -eq 's:102') `
+        'Full merge must remove the empty source and retain the destination slot.'
+
+    $mergeView.TriggerMerge(
+        ($mergeSession.CurrentSnapshot.Stacks | Where-Object StackId -eq 103),
+        ($mergeSession.CurrentSnapshot.Stacks | Where-Object StackId -eq 104))
+    $partialRequest = $mergeNetwork.Sent[-1] | ConvertFrom-Json
+    Assert-True ($partialRequest.requestSequence -gt $mergeRequest.requestSequence -and
+        $partialRequest.expectedInventoryRevision -eq 14) 'A new merge must use a new sequence and revision.'
+    [UnityEngine.Time]::unscaledTime += 11
+    $mergeSession.Tick()
+    Assert-True ($mergeNetwork.Sent.Count -eq 3 -and
+        $mergeNetwork.Sent[-1] -ceq $mergeNetwork.Sent[-2]) 'A retry must reuse the original request.'
+    $mergeResult.requestSequence = $partialRequest.requestSequence
+    $mergeResult.inventoryRevision = $mergeResult.serverInventoryRevision = 15
+    $mergeResult.stackItemChanges = @(
+        @{ stackId = 103; itemId = 'ling_shi'; previousCount = 99; newCount = 71 }
+        @{ stackId = 104; itemId = 'ling_shi'; previousCount = 71; newCount = 99 }
+    )
+    $mergeDispatcher.Dispatch(($mergeResult | ConvertTo-Json -Depth 10 -Compress))
+    $mergeDispatcher.Dispatch(($mergeResult | ConvertTo-Json -Depth 10 -Compress))
+    Assert-True ($mergeSession.CurrentSnapshot.InventoryRevision -eq 15 -and
+        ($mergeSession.CurrentSnapshot.Stacks | Where-Object StackId -eq 103).Count -eq 71 -and
+        ($mergeSession.CurrentSnapshot.Stacks | Where-Object StackId -eq 104).Count -eq 99 -and
+        $mergeView.BagAt(2) -eq 's:103' -and $mergeView.BagAt(3) -eq 's:104') `
+        'Partial merge must keep the remainder; a duplicate reply must have no effect.'
+
+    $mergeSource = $mergeSession.CurrentSnapshot.Stacks | Where-Object StackId -eq 103
+    $mergeTarget = $mergeSession.CurrentSnapshot.Stacks | Where-Object StackId -eq 104
+    $mergeView.TriggerMerge($mergeSource, $mergeTarget)
+    $mergeResult.requestSequence = ($mergeNetwork.Sent[-1] | ConvertFrom-Json).requestSequence
+    $mergeResult.success = $false
+    $mergeResult.errorCode = 'inventory_stack_full'
+    $mergeResult.stackItemChanges = @()
+    $mergeDispatcher.Dispatch(($mergeResult | ConvertTo-Json -Depth 10 -Compress))
+    Assert-True ($mergeNotices[-1] -eq '目标堆叠已满' -and
+        $mergeSession.CurrentSnapshot.InventoryRevision -eq 15) 'A full target must leave contents alone.'
+
+    $mergeView.TriggerMerge($mergeSource, $mergeTarget)
+    $mergeResult.requestSequence = ($mergeNetwork.Sent[-1] | ConvertFrom-Json).requestSequence
+    $mergeResult.requiresSnapshot = $true
+    $mergeDispatcher.Dispatch(($mergeResult | ConvertTo-Json -Depth 10 -Compress))
+    Assert-True (($mergeNetwork.Sent[-1] | ConvertFrom-Json).msgId -eq 'inventory_snapshot') `
+        'A merge result requiring a snapshot must request a fresh bag.'
+    $mergeSession.Dispose()
+}
+
+if ($MergeOnly) {
+    Test-StackMerge
+    Write-Output 'PASS: V2 merge request, full and partial merge, retries and snapshot repair.'
+    return
 }
 
 $nullableParser = [Game.Cultivation.Protocol.CultivationCatalogWireState]
@@ -2386,6 +2499,8 @@ Assert-True (-not $claimInventory.ApplyForgingClaimInventoryChanges(
     'An existing instance with a new revision must request repair.'
 $claimInventory.Dispose()
 
+Test-StackMerge
+
 $slotSource = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/InventorySlotView.cs') -Raw
 Assert-True ($slotSource.Contains('eventData.clickCount == 2') -and
     $slotSource.Contains('V2DoubleClicked?.Invoke(this)')) 'V2 click must require a double-click.'
@@ -2409,4 +2524,4 @@ Assert-True (-not $slotSource.Contains('SetUnknownPlaceholder') -and
     $equipmentSlotSource.Contains('unknownPlaceholder.gameObject.SetActive(itemIdentity != null && sprite == null)') -and
     $equipmentSlotSource.Contains('unknownPlaceholder.raycastTarget = false')) `
     'Bag slots must use only prefab visuals; equipment unknown placeholders remain unchanged.'
-Write-Output 'PASS: V2 snapshot, equipment, pickup, item use, stack/equipment world drop and repair.'
+Write-Output 'PASS: V2 snapshot, equipment, pickup, item use, merge, stack/equipment world drop and repair.'

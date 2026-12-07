@@ -13,6 +13,37 @@ namespace Game.Inventory.Model.V2
 
     public static class InventoryV2DeltaChanges
     {
+        public static InventoryV2DeltaResult TryApplyMerge(
+            InventoryOwnershipSnapshot current, long revision,
+            long sourceId, long targetId, int count, InventoryV2StackChangeDto[] changes,
+            out InventoryOwnershipSnapshot next, out string error)
+        {
+            next = null;
+            error = string.Empty;
+            if (current == null)
+                return Fail("No V2 ownership snapshot is available.", out error);
+            if (revision <= current.InventoryRevision)
+                return InventoryV2DeltaResult.Stale;
+            if (sourceId == targetId || changes == null || changes.Length != 2
+                || changes[0] == null || changes[1] == null)
+                return Fail("Merge must include both stack changes.", out error);
+
+            bool sourceFirst = changes[0].stackId == sourceId;
+            InventoryV2StackChangeDto source = sourceFirst ? changes[0] : changes[1];
+            InventoryV2StackChangeDto target = sourceFirst ? changes[1] : changes[0];
+            long moved = (long)source.previousCount - source.newCount;
+            if (source.stackId != sourceId || target.stackId != targetId
+                || source.itemId != target.itemId || source.isBound != target.isBound
+                || source.remainingUses != 0 || target.remainingUses != 0
+                || target.previousCount <= 0 || moved <= 0 || moved > count
+                || (long)target.newCount - target.previousCount != moved)
+                return Fail("Merge changes do not match the requested stacks and count.", out error);
+
+            return TryApplyPickup(current, revision, changes,
+                Array.Empty<InventoryV2EquipmentDto>(),
+                Array.Empty<InventoryV2WalletChangeDto>(), out next, out error);
+        }
+
         public static InventoryV2DeltaResult TryApplyDiscard(
             InventoryOwnershipSnapshot current, long revision,
             long stackId, int count, InventoryV2StackChangeDto[] changes,

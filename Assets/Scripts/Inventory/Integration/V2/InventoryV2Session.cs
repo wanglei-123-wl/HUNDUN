@@ -73,8 +73,10 @@ namespace Game.Inventory.Integration.V2
         private long unresolvedItemUseCharacterDbId;
         private long nextInventoryOperationSequence;
         private InventoryV2DiscardRequestDto pendingDiscard;
-        private float discardStartedAt;
-        private bool discardRetried;
+        private InventoryV2MergeRequestDto pendingMerge;
+        private float stackOperationStartedAt;
+        private bool stackOperationRetried;
+        private bool HasPendingStackOperation => pendingDiscard != null || pendingMerge != null;
         private PendingWorldDrop pendingWorldDrop;
         private float worldDropStartedAt;
         private bool worldDropRetried;
@@ -136,6 +138,7 @@ namespace Game.Inventory.Integration.V2
             presenter = new InventoryBagGridPresenter(bag, panel, items);
             discardConfirmation = InventoryDiscardConfirmationView.Create(panel);
             presenter.WorldDropOffered += HandleWorldDropOffered;
+            presenter.StackMergeRequested += HandleStackMergeRequested;
             if (discardConfirmation != null)
                 discardConfirmation.Confirmed += HandleStackWorldDropConfirmed;
             if (InventoryEquipmentPanelView.TryCreate(equipmentRoot, items,
@@ -154,7 +157,7 @@ namespace Game.Inventory.Integration.V2
             dispatcher.Register(InventoryV2Protocol.WorldDropResult, HandleWorldDropResult);
             dispatcher.Register(InventoryV2Protocol.ItemUseResult, HandleItemUseResult);
             dispatcher.Register(InventoryV2Protocol.InventoryOperationResult,
-                HandleDiscardResult);
+                HandleStackOperationResult);
             dispatcher.Register("error", HandleServerError);
             presenter.StackDoubleClicked += HandleStackDoubleClicked;
             if (selectedDetailPanel != null)
@@ -211,7 +214,8 @@ namespace Game.Inventory.Integration.V2
             lastItemUseTick = 0;
             itemCooldownDeadlines.Clear();
             pendingDiscard = null;
-            discardRetried = false;
+            pendingMerge = null;
+            stackOperationRetried = false;
             pendingWorldDrop = null;
             worldDropRetried = false;
             characterDbId = 0;
@@ -252,7 +256,7 @@ namespace Game.Inventory.Integration.V2
         {
             if (pendingSequence != 0 || pendingOperation != null
                 || (pendingItemUse != null && !pendingItemUseMayHaveConsumed)
-                || pendingDiscard != null
+                || HasPendingStackOperation
                 || pendingWorldDrop != null) return;
             if (characterDbId <= 0 || !network.IsConnected)
             {
@@ -293,7 +297,7 @@ namespace Game.Inventory.Integration.V2
             refreshAfterPending = true;
             if (pendingSequence == 0 && pendingOperation == null
                 && (pendingItemUse == null || pendingItemUseMayHaveConsumed)
-                && pendingDiscard == null
+                && !HasPendingStackOperation
                 && pendingWorldDrop == null)
                 RequestSnapshot();
         }
@@ -305,7 +309,7 @@ namespace Game.Inventory.Integration.V2
         {
             if (characterDbId <= 0) return;
             if (pendingOperation != null || pendingItemUse != null
-                || pendingDiscard != null || pendingWorldDrop != null)
+                || HasPendingStackOperation || pendingWorldDrop != null)
             {
                 NotifyAuthoritativeInventoryChanged();
                 return;
@@ -357,7 +361,7 @@ namespace Game.Inventory.Integration.V2
                 return true;
             if (requiresSnapshot || snapshot == null || pendingSequence != 0
                 || pendingOperation != null || pendingItemUse != null
-                || pendingDiscard != null || pendingWorldDrop != null)
+                || HasPendingStackOperation || pendingWorldDrop != null)
             {
                 error = "Inventory snapshot or local operation is pending.";
                 NotifyAuthoritativeInventoryChanged();
@@ -498,7 +502,7 @@ namespace Game.Inventory.Integration.V2
             error = string.Empty;
             if (characterDbId <= 0 || snapshot == null || pendingSequence != 0
                 || pendingOperation != null || pendingItemUse != null
-                || pendingDiscard != null || pendingWorldDrop != null)
+                || HasPendingStackOperation || pendingWorldDrop != null)
             {
                 error = "Inventory snapshot or local operation is pending.";
                 NotifyAuthoritativeInventoryChanged();
@@ -880,22 +884,26 @@ namespace Game.Inventory.Integration.V2
                     NotifyAuthoritativeInventoryChanged();
                 }
             }
-            if (pendingDiscard != null
-                && Time.unscaledTime - discardStartedAt >= RequestTimeoutSeconds)
+            if (HasPendingStackOperation
+                && Time.unscaledTime - stackOperationStartedAt >= RequestTimeoutSeconds)
             {
-                if (!discardRetried && network.IsConnected)
+                NetMessageBase request = (NetMessageBase)pendingMerge ?? pendingDiscard;
+                if (!stackOperationRetried && network.IsConnected)
                 {
-                    discardRetried = true;
-                    discardStartedAt = Time.unscaledTime;
-                    if (!network.Send(pendingDiscard))
-                        Debug.LogWarning("V2 inventory discard retry could not be sent.");
+                    stackOperationRetried = true;
+                    stackOperationStartedAt = Time.unscaledTime;
+                    if (!network.Send(request))
+                        Debug.LogWarning("V2 inventory retry could not be sent: " + request.msgId);
                 }
                 else
                 {
+                    bool mergeTimedOut = pendingMerge != null;
                     pendingDiscard = null;
-                    if (discardConfirmation != null) discardConfirmation.Hide();
-                    Debug.LogWarning("V2 inventory discard timed out; refreshing ownership.");
-                    ShowNotice("丢弃请求超时，请稍后重试");
+                    pendingMerge = null;
+                    if (!mergeTimedOut) discardConfirmation?.Hide();
+                    ShowNotice(mergeTimedOut
+                        ? "合堆请求超时，正在刷新背包" : "丢弃请求超时，请稍后重试");
+                    Debug.LogWarning("V2 inventory operation timed out; refreshing ownership: " + request.msgId);
                     NotifyAuthoritativeInventoryChanged();
                 }
             }
@@ -933,7 +941,7 @@ namespace Game.Inventory.Integration.V2
             if (refreshAfterPending && pendingSequence == 0
                 && pendingOperation == null
                 && (pendingItemUse == null || pendingItemUseMayHaveConsumed)
-                && pendingDiscard == null && pendingWorldDrop == null
+                && !HasPendingStackOperation && pendingWorldDrop == null
                 && Time.unscaledTime - lastRequestAt >= MinimumSnapshotRequestInterval)
                 RequestSnapshot();
         }
@@ -945,7 +953,7 @@ namespace Game.Inventory.Integration.V2
             dispatcher.Unregister(InventoryV2Protocol.WorldDropResult, HandleWorldDropResult);
             dispatcher.Unregister(InventoryV2Protocol.ItemUseResult, HandleItemUseResult);
             dispatcher.Unregister(InventoryV2Protocol.InventoryOperationResult,
-                HandleDiscardResult);
+                HandleStackOperationResult);
             dispatcher.Unregister("error", HandleServerError);
             presenter.StackDoubleClicked -= HandleStackDoubleClicked;
             if (selectedDetailPanel != null)
@@ -956,6 +964,7 @@ namespace Game.Inventory.Integration.V2
                 selectedDetailPanel.SetAttributesResolver(null);
             }
             presenter.WorldDropOffered -= HandleWorldDropOffered;
+            presenter.StackMergeRequested -= HandleStackMergeRequested;
             if (discardConfirmation != null)
                 discardConfirmation.Confirmed -= HandleStackWorldDropConfirmed;
             panel.CloseClicked -= Close;
@@ -1470,7 +1479,7 @@ namespace Game.Inventory.Integration.V2
             if (snapshot == null || characterDbId <= 0 || !network.IsConnected
                 || string.IsNullOrWhiteSpace(itemUseOperationSessionId)
                 || pendingSequence != 0 || pendingOperation != null || pendingItemUse != null
-                || pendingDiscard != null || pendingWorldDrop != null
+                || HasPendingStackOperation || pendingWorldDrop != null
                 || clientTick == null || combatRevision == null) return false;
             if (unresolvedItemUseCharacterDbId == characterDbId)
             {
@@ -1549,7 +1558,7 @@ namespace Game.Inventory.Integration.V2
         {
             if (!IsOpen || snapshot == null
                 || pendingSequence != 0 || pendingOperation != null
-                || pendingItemUse != null || pendingDiscard != null
+                || pendingItemUse != null || HasPendingStackOperation
                 || pendingWorldDrop != null) return;
             foreach (InventoryStackState stack in snapshot.Stacks)
             {
@@ -1611,7 +1620,7 @@ namespace Game.Inventory.Integration.V2
             if (snapshot == null || characterDbId <= 0 || !network.IsConnected
                 || !Guid.TryParseExact(worldDropOperationSessionId, "D", out _)
                 || pendingSequence != 0 || pendingOperation != null
-                || pendingItemUse != null || pendingDiscard != null
+                || pendingItemUse != null || HasPendingStackOperation
                 || pendingWorldDrop != null)
             {
                 discardConfirmation?.ShowFailure();
@@ -1649,11 +1658,44 @@ namespace Game.Inventory.Integration.V2
             discardConfirmation?.Hide();
         }
 
+        private void HandleStackMergeRequested(InventoryStackState source, InventoryStackState target)
+        {
+            if (snapshot == null || snapshot != presenter.PresentedSnapshot
+                || source?.CanMergeWith(target) != true
+                || characterDbId <= 0 || !network.IsConnected
+                || pendingSequence != 0 || pendingOperation != null
+                || pendingItemUse != null || HasPendingStackOperation
+                || pendingWorldDrop != null)
+            {
+                ShowNotice("暂时无法合堆，请稍后重试");
+                return;
+            }
+
+            var request = new InventoryV2MergeRequestDto(
+                StartStackOperation(), snapshot.InventoryRevision,
+                source.StackId, target.StackId, source.Count);
+            pendingMerge = request;
+            if (!network.Send(request))
+            {
+                pendingMerge = null;
+                ShowNotice("合堆请求发送失败，请稍后重试");
+            }
+        }
+
+        private long StartStackOperation()
+        {
+            nextInventoryOperationSequence = Math.Max(nextInventoryOperationSequence + 1,
+                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            stackOperationRetried = false;
+            stackOperationStartedAt = Time.unscaledTime;
+            return nextInventoryOperationSequence;
+        }
+
         private void HandlePermanentDiscardConfirmed(string identity, int count)
         {
             if (snapshot == null || characterDbId <= 0 || !network.IsConnected
                 || pendingSequence != 0 || pendingOperation != null
-                || pendingItemUse != null || pendingDiscard != null
+                || pendingItemUse != null || HasPendingStackOperation
                 || pendingWorldDrop != null)
             {
                 discardConfirmation?.ShowFailure();
@@ -1669,14 +1711,9 @@ namespace Game.Inventory.Integration.V2
                     ShowNotice("丢弃数量无效");
                     return;
                 }
-                long sequence = Math.Max(nextInventoryOperationSequence + 1,
-                    DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-                nextInventoryOperationSequence = sequence;
                 var request = new InventoryV2DiscardRequestDto(
-                    sequence, snapshot.InventoryRevision, stack.StackId, count);
+                    StartStackOperation(), snapshot.InventoryRevision, stack.StackId, count);
                 pendingDiscard = request;
-                discardRetried = false;
-                discardStartedAt = Time.unscaledTime;
                 discardConfirmation?.SetPending(true);
                 if (!network.Send(request))
                 {
@@ -1797,14 +1834,79 @@ namespace Game.Inventory.Integration.V2
                 ? "物品已离开背包，但地面掉落已过期" : "物品已丢到地上");
         }
 
-        private void HandleDiscardResult(string json)
+        private void HandleStackOperationResult(string json)
         {
-            InventoryV2DiscardResultDto result;
-            try { result = JsonUtility.FromJson<InventoryV2DiscardResultDto>(json); }
+            InventoryV2StackOperationResultDto result;
+            try { result = JsonUtility.FromJson<InventoryV2StackOperationResultDto>(json); }
             catch (Exception) { return; }
-            if (pendingDiscard == null || result == null
-                || result.requestSequence != pendingDiscard.requestSequence
-                || result.operationType != "discard") return;
+            if (result == null) return;
+            switch (result.operationType)
+            {
+                case "merge": HandleMergeResult(result); break;
+                case "discard": HandleDiscardResult(result); break;
+            }
+        }
+
+        private void HandleMergeResult(InventoryV2StackOperationResultDto result)
+        {
+            InventoryV2MergeRequestDto request = pendingMerge;
+            if (request == null || result.requestSequence != request.requestSequence) return;
+            pendingMerge = null;
+            long knownRevision = snapshot.InventoryRevision;
+            if (result.requiresSnapshot
+                || (result.success && result.inventoryRevision <= request.expectedInventoryRevision)
+                || (!result.success && result.inventoryRevision > knownRevision)
+                || result.serverInventoryRevision > Math.Max(knownRevision, result.inventoryRevision))
+            {
+                ShowNotice("背包状态已变化，正在刷新");
+                NotifyAuthoritativeInventoryChanged();
+                return;
+            }
+            if (!result.success)
+            {
+                Debug.LogWarning("V2 inventory merge failed: "
+                    + result.errorCode + " " + result.message);
+                switch (result.errorCode)
+                {
+                    case "inventory_stack_full": ShowNotice("目标堆叠已满"); break;
+                    case "inventory_item_not_stackable": ShowNotice("该物品无法堆叠"); break;
+                    default: ShowNotice("合堆失败，请稍后重试"); break;
+                }
+                RefreshIfNeeded();
+                return;
+            }
+
+            InventoryV2DeltaResult applied = InventoryV2DeltaChanges.TryApplyMerge(
+                snapshot, result.inventoryRevision, request.sourceStackId,
+                request.targetStackId, request.count, result.stackItemChanges,
+                out InventoryOwnershipSnapshot next, out string error);
+            if (applied == InventoryV2DeltaResult.NeedsSnapshot)
+            {
+                Debug.LogWarning("V2 inventory merge needs snapshot: " + error);
+                NotifyAuthoritativeInventoryChanged();
+                return;
+            }
+            if (applied == InventoryV2DeltaResult.Applied)
+            {
+                try
+                {
+                    presenter.ApplySnapshot(next);
+                    snapshot = next;
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogWarning("V2 inventory merge display failed: " + exception.Message);
+                    NotifyAuthoritativeInventoryChanged();
+                    return;
+                }
+            }
+            RefreshIfNeeded();
+        }
+
+        private void HandleDiscardResult(InventoryV2StackOperationResultDto result)
+        {
+            if (pendingDiscard == null
+                || result.requestSequence != pendingDiscard.requestSequence) return;
 
             InventoryV2DiscardRequestDto request = pendingDiscard;
             pendingDiscard = null;
@@ -2145,7 +2247,7 @@ namespace Game.Inventory.Integration.V2
         {
             if (snapshot == null || characterDbId <= 0 || !network.IsConnected
                 || pendingSequence != 0 || pendingOperation != null
-                || pendingItemUse != null || pendingDiscard != null
+                || pendingItemUse != null || HasPendingStackOperation
                 || pendingWorldDrop != null)
             {
                 ShowNotice("装备操作暂不可用，请稍后重试");
@@ -2325,7 +2427,7 @@ namespace Game.Inventory.Integration.V2
             if (refreshAfterPending && pendingSequence == 0
                 && pendingOperation == null
                 && (pendingItemUse == null || pendingItemUseMayHaveConsumed)
-                && pendingDiscard == null && pendingWorldDrop == null)
+                && !HasPendingStackOperation && pendingWorldDrop == null)
                 RequestSnapshot();
         }
 
