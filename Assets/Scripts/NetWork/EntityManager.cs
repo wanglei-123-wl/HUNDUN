@@ -852,12 +852,12 @@ public partial class EntityManager : MonoBehaviour, IPlayerBattleSyncModule, IBa
         BindPlayerOverheadHealth(healthBarObject, remotePlayer.CharacterDbId);
     }
 
-    internal void BindPlayerOverheadHealth(GameObject overhead, long characterDbId)
+    internal void BindPlayerOverheadHealth(GameObject overhead, long characterDbId, bool isLocalPlayer = false)
     {
         if (!overhead.TryGetComponent(out RemotePlayerHealthBarPresenter presenter))
             presenter = overhead.AddComponent<RemotePlayerHealthBarPresenter>();
         ResolveCombatStateStore();
-        presenter.Bind(combatStateStore, characterDbId);
+        presenter.Bind(combatStateStore, characterDbId, isLocalPlayer);
     }
 
     private void ResolveCombatStateStore()

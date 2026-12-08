@@ -1,5 +1,4 @@
 using System;
-using Game.InputSettings;
 using Game.MonsterInspection;
 using Game.UI.Notice;
 using TMPro;
@@ -51,23 +50,28 @@ public sealed class MonsterInspectionPanelToggle : MonoBehaviour
             else if (session.CheckTimeout(Time.realtimeSinceStartupAsDouble, out string timeout))
             { ClosePanel(); GameNoticeService.Show(timeout); }
         }
-        if (panelContent == null || !GameKeyboardInput.WasPressed(GameInputAction.MonsterInspection)
-            || GameplayUiInputGuard.BlocksWindowShortcuts)
-            return;
-
-        if (panelContent.activeSelf) { ClosePanel(); return; }
-        OpenPanel();
     }
 
-    private void OpenPanel()
+    internal bool IsOpenFor(CombatTargetSelection target, long revision)
     {
-        if (monsterName == null || attributesText == null || dropsText == null || attributesScroll == null || dropsScroll == null)
+        var network = NetworkManager.Instance;
+        return panelContent != null && panelContent.activeSelf && network != null && network.IsConnected
+            && !network.SceneOperationsPaused && target.EntityType == "monster" && target.SpawnGeneration.HasValue
+            && session.Matches(network.ConnectionEpoch, network.SceneSessionId, target.EntityId,
+                target.SpawnGeneration.Value, revision);
+    }
+
+    internal void OpenPanel(CombatTargetSelection target, long revision)
+    {
+        EnsureServices();
+        if (panelContent == null || monsterName == null || attributesText == null || dropsText == null
+            || attributesScroll == null || dropsScroll == null)
         { GameNoticeService.Show("探查面板尚未配置完整。"); return; }
         var network = NetworkManager.Instance;
         if (network == null || !network.IsConnected || network.SceneOperationsPaused || string.IsNullOrEmpty(network.SceneSessionId)
             || dispatcher == null)
         { GameNoticeService.Show("尚未进入游戏，请稍后重试。"); return; }
-        if (!TrySelected(out var target, out long revision))
+        if (target.EntityType != "monster" || !MonsterTargetingController.IsValidTarget(target))
         { GameNoticeService.Show("请先选中一只存活的怪物。"); return; }
         if (!target.SpawnGeneration.HasValue)
         {
@@ -89,28 +93,13 @@ public sealed class MonsterInspectionPanelToggle : MonoBehaviour
         { ClosePanel(); GameNoticeService.Show("探查请求未发送，请稍后重试。"); }
     }
 
-    private static bool TrySelected(out CombatTargetSelection target, out long revision)
-    {
-        target = default;
-        revision = 0;
-        LocalPlayerProvider provider = LocalPlayerProvider.Instance;
-        Transform player = provider != null ? provider.PlayerTransform : null;
-        if (player != null && player.TryGetComponent(out LocalPlayerCombatController combat)
-            && combat.LockedTarget.EntityType == "monster")
-        {
-            target = combat.LockedTarget;
-            revision = combat.LockedTargetRevision;
-            return MonsterTargetingController.IsValidTarget(target);
-        }
-        return false;
-    }
-
     private bool CurrentContext(out NetworkManager network, out CombatTargetSelection target, out long revision)
     {
         network = NetworkManager.Instance;
-        target = default; revision = 0;
+        TargetInspectionPanelToggle.ReadSelection(out target, out revision);
         return network != null && network.IsConnected && !network.SceneOperationsPaused
-            && TrySelected(out target, out revision) && target.SpawnGeneration.HasValue
+            && target.EntityType == "monster" && MonsterTargetingController.IsValidTarget(target)
+            && target.SpawnGeneration.HasValue
             && session.Matches(network.ConnectionEpoch, network.SceneSessionId, target.EntityId, target.SpawnGeneration.Value, revision)
             && AliveInCombatStore(target);
     }
@@ -189,7 +178,7 @@ public sealed class MonsterInspectionPanelToggle : MonoBehaviour
         dispatcher = null;
     }
 
-    private void ClosePanel()
+    internal void ClosePanel()
     {
         session.Close();
         if (panelContent != null) panelContent.SetActive(false);

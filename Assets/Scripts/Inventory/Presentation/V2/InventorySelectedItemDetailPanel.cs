@@ -168,7 +168,7 @@ namespace Game.Inventory.Presentation.V2
             return text.ToString();
         }
 
-        private static void FitScroll(ScrollRect scroll, TMP_Text text)
+        internal static void FitScroll(ScrollRect scroll, TMP_Text text)
         {
             if (scroll == null || scroll.content == null || text == null)
                 return;

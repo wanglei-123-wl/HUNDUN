@@ -334,11 +334,7 @@ namespace Game.Friend.UI
 
         private bool IsRequested(long id)
         {
-            if (runtime == null) return false;
-            if (runtime.State.SentRequestIds.ContainsKey(id)) return true;
-            foreach (FriendRequestDto request in runtime.State.PendingSent.Values)
-                if (request.toCharacterDbId == id) return true;
-            return false;
+            return runtime != null && runtime.State.HasPendingSentTo(id);
         }
 
         private void Refresh()
@@ -394,7 +390,7 @@ namespace Game.Friend.UI
                 GameNoticeService.Show("昵称需为 1-16 个 UTF8 字节");
         }
 
-        private static string DescribeError(string code)
+        internal static string DescribeError(string code)
         {
             switch (code)
             {

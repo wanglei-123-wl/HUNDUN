@@ -1,5 +1,6 @@
 using System;
 using Game.UI.Notice;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -7,6 +8,9 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class VillageTeleportPanel : MonoBehaviour
 {
+    private static readonly Color UnavailableBackground = new Color32(160, 160, 160, 150);
+    private static readonly Color UnavailableLabel = new Color32(64, 64, 64, 150);
+
     [Serializable]
     private sealed class Destination
     {
@@ -15,10 +19,10 @@ public sealed class VillageTeleportPanel : MonoBehaviour
         public string mapId;
         public Button button;
 
-        [NonSerialized] public ColorBlock normalColors;
+        [NonSerialized] public Graphic[] rowGraphics;
+        [NonSerialized] public Color[] normalGraphicColors;
         [NonSerialized] public UnityAction click;
         [NonSerialized] public MapTransferRoute route;
-        [NonSerialized] public bool ambiguous;
     }
 
     [Serializable]
@@ -52,6 +56,7 @@ public sealed class VillageTeleportPanel : MonoBehaviour
     private long queryEpoch;
     private float queryDeadline;
     private bool queryPending;
+    private bool routeOptionsReceived;
     private bool initialized;
 
     private void Awake()
@@ -68,7 +73,10 @@ public sealed class VillageTeleportPanel : MonoBehaviour
         closeButton.onClick.AddListener(Close);
         foreach (var destination in destinations)
         {
-            destination.normalColors = destination.button.colors;
+            // The click target is transparent. The destination row owns the visible background and label.
+            Transform row = destination.button.transform.parent ?? destination.button.transform;
+            destination.rowGraphics = row.GetComponentsInChildren<Graphic>(true);
+            destination.normalGraphicColors = Array.ConvertAll(destination.rowGraphics, graphic => graphic.color);
             destination.click = () => SelectDestination(destination);
             destination.button.onClick.AddListener(destination.click);
         }
@@ -185,18 +193,22 @@ public sealed class VillageTeleportPanel : MonoBehaviour
             return;
 
         queryPending = false;
+        routeOptionsReceived = true;
         bool anyRoute = false;
         bool anyAmbiguous = false;
         foreach (var destination in destinations)
         {
+            if (!destination.button.gameObject.activeInHierarchy)
+                continue;
             DestinationRoute allowed = FindAllowedRoute(destination);
             if (allowed == null)
                 continue;
             destination.route = FindRoute(result.routes, destination.sceneId, destination.mapId,
-                allowed.routeId, out destination.ambiguous);
+                allowed.routeId, out bool ambiguous);
             anyRoute |= destination.route != null;
-            anyAmbiguous |= destination.ambiguous;
+            anyAmbiguous |= ambiguous;
         }
+        RefreshDestinationButtons();
         if (anyAmbiguous)
             GameNoticeService.Show("目的地路线配置不明确");
         else if (!anyRoute)
@@ -241,9 +253,11 @@ public sealed class VillageTeleportPanel : MonoBehaviour
 
     private void SelectDestination(Destination destination)
     {
-        if (FindAllowedRoute(destination) == null)
+        if (!destination.button.gameObject.activeInHierarchy)
+            return;
+        if (IsRouteUnavailable(destination))
         {
-            GameNoticeService.Show("目前所在位置无法前往该地区");
+            GameNoticeService.Show("当前所处位置不能前往");
             return;
         }
         if (transferHandler == null || !IsQueryCurrent())
@@ -254,11 +268,6 @@ public sealed class VillageTeleportPanel : MonoBehaviour
         if (queryPending)
         {
             GameNoticeService.Show("正在查询传送路线，请稍候");
-            return;
-        }
-        if (destination.ambiguous)
-        {
-            GameNoticeService.Show("前往" + destination.name + "的路线配置不明确");
             return;
         }
         if (destination.route == null)
@@ -298,28 +307,34 @@ public sealed class VillageTeleportPanel : MonoBehaviour
 
     private void ClearRoutes()
     {
+        routeOptionsReceived = false;
         foreach (var destination in destinations)
-        {
             destination.route = null;
-            destination.ambiguous = false;
-        }
+    }
+
+    private bool IsRouteUnavailable(Destination destination)
+    {
+        return FindAllowedRoute(destination) == null
+            || (routeOptionsReceived && destination.route == null);
     }
 
     private void RefreshDestinationButtons()
     {
         foreach (var destination in destinations)
         {
-            ColorBlock colors = destination.normalColors;
-            // Keep the click target active so a grey button can explain why the route is unavailable.
-            if (FindAllowedRoute(destination) == null)
+            bool visible = destination.button.gameObject.activeInHierarchy;
+            bool unavailable = visible && IsRouteUnavailable(destination);
+            for (int index = 0; index < destination.rowGraphics.Length; index++)
             {
-                colors.normalColor = colors.disabledColor;
-                colors.highlightedColor = colors.disabledColor;
-                colors.pressedColor = colors.disabledColor;
-                colors.selectedColor = colors.disabledColor;
+                Graphic graphic = destination.rowGraphics[index];
+                Color normal = destination.normalGraphicColors[index];
+                if (graphic == null || normal.a <= 0f)
+                    continue;
+                graphic.color = unavailable
+                    ? (graphic is TMP_Text || graphic is Text ? UnavailableLabel : UnavailableBackground)
+                    : normal;
             }
-            destination.button.colors = colors;
-            destination.button.interactable = IsOpen;
+            destination.button.interactable = IsOpen && visible;
         }
     }
 

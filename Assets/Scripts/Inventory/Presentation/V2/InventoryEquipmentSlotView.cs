@@ -21,6 +21,8 @@ namespace Game.Inventory.Presentation.V2
         private RectTransform ghost;
         private Canvas dragCanvas;
         private ItemDetailHoverTrigger detailHoverTrigger;
+        private Action<Transform, ItemDetailData> openDetail;
+        private ItemDetailData boundDetail;
         private string identity;
         private string dragIdentity;
         private int dragPointerId;
@@ -33,15 +35,17 @@ namespace Game.Inventory.Presentation.V2
         public event Action<int, int, string> MoveRequested;
         public event Action<int, string> UnequipRequested;
 
-        public void Configure(int slotCode, Image icon, GameObject label)
+        public void Configure(int slotCode, Image icon, GameObject label,
+            Action<Transform, ItemDetailData> detailHandler = null)
         {
             if (slotCode < 1 || slotCode > InventoryV2Protocol.EquipmentSlotCount || icon == null)
                 throw new ArgumentException("Equipment slot binding is invalid.");
             SlotCode = slotCode;
             itemIcon = icon;
             emptySlotLabel = label;
+            openDetail = detailHandler;
             detailHoverTrigger = GetComponent<ItemDetailHoverTrigger>();
-            if (detailHoverTrigger == null
+            if (openDetail == null && detailHoverTrigger == null
                 && ItemDetailHoverService.IsConfiguredInScene(this))
                 detailHoverTrigger = gameObject.AddComponent<ItemDetailHoverTrigger>();
             if (unknownMark == null)
@@ -99,8 +103,9 @@ namespace Game.Inventory.Presentation.V2
 
         internal void RefreshDetail(string itemIdentity, ItemDetailData detail)
         {
-            if (detailHoverTrigger == null
-                || !string.Equals(identity, itemIdentity, StringComparison.Ordinal)) return;
+            if (!string.Equals(identity, itemIdentity, StringComparison.Ordinal)) return;
+            boundDetail = detail;
+            if (detailHoverTrigger == null || openDetail != null) return;
             if (detail == null || !detail.IsValid)
                 detailHoverTrigger.ClearBinding();
             else
@@ -115,6 +120,7 @@ namespace Game.Inventory.Presentation.V2
         public void Clear()
         {
             identity = null;
+            boundDetail = null;
             if (detailHoverTrigger != null)
                 detailHoverTrigger.ClearBinding();
             if (itemIcon != null)
@@ -130,9 +136,13 @@ namespace Game.Inventory.Presentation.V2
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (eventData == null || !GamePointerInput.MatchesUi(GameInputAction.UnequipWornItem, eventData)
-                || eventData.dragging || pending || identity == null || dragIdentity != null) return;
-            UnequipRequested?.Invoke(SlotCode, identity);
+            if (eventData == null || eventData.dragging || pending
+                || identity == null || dragIdentity != null) return;
+            if (GamePointerInput.MatchesUi(GameInputAction.UnequipWornItem, eventData))
+                UnequipRequested?.Invoke(SlotCode, identity);
+            else if (openDetail != null && boundDetail?.IsValid == true
+                && GamePointerInput.MatchesUi(GameInputAction.ItemDetail, eventData))
+                openDetail(transform, boundDetail);
         }
 
         public void OnBeginDrag(PointerEventData eventData)

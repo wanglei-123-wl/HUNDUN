@@ -165,6 +165,7 @@ namespace UnityEngine.EventSystems
 public class RemotePlayerSync : MonoBehaviour
 {
     public long CharacterDbId;
+    public long VisibilityRevision;
     public bool IsDead;
     public GameObject SelectionRing = new GameObject();
     public void SetSelectionRingVisible(bool visible) { SelectionRing.SetActive(visible); }
@@ -508,9 +509,19 @@ public static class PlayerTargetLockTests
             "Switching back to a player must clear the monster ring and overhead selection.");
         Click(input);
         Check(!targeting.LockedTarget.IsValid && !player.SelectionRing.activeSelf, "Right clicking the same player again must cancel its lock.");
-        Click(input); player.IsDead = true; Update(targeting);
+        Click(input); player.IsDead = true;
+        targeting.ReadInspectionSelection(out var downedSelection, out long inspectionRevision);
+        Check(downedSelection.TargetTransform == player.transform, "Inspection can read a selected player on the frame they go down.");
+        Update(targeting);
         Check(!targeting.LockedTarget.IsValid && !player.SelectionRing.activeSelf, "A player's death must release its lock and ring.");
         Check(!targeting.TryPickTargetUnderPointer(out _), "Dead players must not be selectable.");
+        targeting.ReadInspectionSelection(out downedSelection, out long retainedRevision);
+        Check(downedSelection.TargetTransform == player.transform && inspectionRevision == retainedRevision,
+            "Dropping a dead player's combat lock must preserve an existing inspection of the same visible instance.");
+        player.VisibilityRevision++;
+        targeting.ReadInspectionSelection(out downedSelection, out _);
+        Check(!downedSelection.IsValid, "An old inspection selection must not follow the same player into a new visibility lifetime.");
+        Update(targeting);
         player.IsDead = false; Click(input); player.gameObject.SetActive(false); Update(targeting);
         Check(!targeting.LockedTarget.IsValid && !player.SelectionRing.activeSelf, "A leaving player must release its lock and ring.");
         player.gameObject.SetActive(true); Click(input); player.CharacterDbId = 42; Update(targeting);

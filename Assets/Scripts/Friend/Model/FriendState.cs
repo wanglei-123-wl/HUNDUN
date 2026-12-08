@@ -36,6 +36,14 @@ namespace Game.Friend.Model
         public IReadOnlyDictionary<string, FriendReceived> ReceivedNotices => receivedNotices;
         public event Action Changed;
 
+        internal bool HasPendingSentTo(long characterDbId)
+        {
+            if (sentRequestIds.ContainsKey(characterDbId)) return true;
+            foreach (FriendRequestDto request in sent.Values)
+                if (request.toCharacterDbId == characterDbId) return true;
+            return false;
+        }
+
         public void Reset(long epoch)
         {
             ConnectionEpoch = epoch;

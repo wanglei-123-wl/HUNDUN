@@ -29,13 +29,17 @@ public sealed class RemotePlayerHealthBarPresenter : MonoBehaviour
         Unsubscribe();
     }
 
-    public void Bind(CombatStateStore store, long characterDbId)
+    public void Bind(CombatStateStore store, long characterDbId, bool isLocalPlayer = false)
     {
         Unsubscribe();
         stateStore = store != null ? store : FindObjectOfType<CombatStateStore>();
         entityKey = new CombatEntityKey("player", characterDbId.ToString(CultureInfo.InvariantCulture));
         bound = characterDbId > 0 && entityKey.IsValid;
         ResolveViewReferences();
+        // The shared bar container is rotated 180 degrees, so local right appears on screen left.
+        if (isLocalPlayer && fillImage != null && fillImage.type == Image.Type.Filled
+            && fillImage.fillMethod == Image.FillMethod.Horizontal)
+            fillImage.fillOrigin = (int)Image.OriginHorizontal.Right;
         Subscribe();
         RefreshFromStore();
     }

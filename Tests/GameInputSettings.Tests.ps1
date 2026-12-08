@@ -173,7 +173,7 @@ namespace Game.InputSettings
                 "Rejecting a conflict must preserve both the active binding and disk.");
             Check(settings.GetBinding(GameInputAction.MonsterInspection, 0).key == KeyCode.R
                 && !settings.TrySetBinding(GameInputAction.Meditate, 0, InputBinding.ForKey(KeyCode.R), out error)
-                && error.Contains("怪物探查"), "The default R shortcut must report inspection conflicts.");
+                && error.Contains("探查目标"), "The default R shortcut must report inspection conflicts.");
             Check(settings.TrySetBinding(GameInputAction.Meditate, 0, InputBinding.ForKey(KeyCode.G), out error), error);
             Check(new GameInputSettings(path).GetBinding(GameInputAction.Meditate, 0).DisplayName == "G",
                 "Changing Q to G must persist with the new label.");

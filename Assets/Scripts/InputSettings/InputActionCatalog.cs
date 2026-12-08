@@ -105,7 +105,7 @@ namespace Game.InputSettings
 
             Define(GameInputAction.BasicAttack, Combat, "普通攻击", InputContext.World, InputGesture.Click, KeyCode.Mouse0),
             Define(GameInputAction.CycleEnemyTarget, Combat, "切换目标", InputContext.World, InputGesture.Press, KeyCode.Tab),
-            Define(GameInputAction.MonsterInspection, Combat, "怪物探查", InputContext.Shortcut, InputGesture.Press, KeyCode.R),
+            Define(GameInputAction.MonsterInspection, Combat, "探查目标", InputContext.Shortcut, InputGesture.Press, KeyCode.R),
             Define(GameInputAction.Skill1, Combat, "技能槽 1", InputContext.World, InputGesture.Press, KeyCode.Alpha1),
             Define(GameInputAction.Skill2, Combat, "技能槽 2", InputContext.World, InputGesture.Press, KeyCode.Alpha2),
             Define(GameInputAction.Skill3, Combat, "技能槽 3", InputContext.World, InputGesture.Press, KeyCode.Alpha3),

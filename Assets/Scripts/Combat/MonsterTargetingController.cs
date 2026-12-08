@@ -18,6 +18,7 @@ public sealed class MonsterTargetingController : MonoBehaviour
     private CombatTargetSelection currentTarget;
     private MonsterNetworkView targetMonster;
     private RemotePlayerSync targetPlayer;
+    private (CombatTargetSelection Target, RemotePlayerSync Player, long VisibilityRevision, long SelectionRevision) downedInspection;
     private GameSession gameSession;
     private CombatMessageReceiver combatReceiver;
     private long engagementEpoch;
@@ -51,7 +52,44 @@ public sealed class MonsterTargetingController : MonoBehaviour
     private void LateUpdate()
     {
         if (currentTarget.EntityId != null && !CurrentTarget.IsValid)
-            ClearTarget();
+            ClearInvalidTarget();
+        if (downedInspection.Target.IsValid && !IsVisiblePlayer(downedInspection.Target,
+                downedInspection.Player, downedInspection.VisibilityRevision))
+            downedInspection = default;
+    }
+
+    internal void ReadInspectionSelection(out CombatTargetSelection target, out long revision)
+    {
+        target = CurrentTarget;
+        revision = SelectionRevision;
+        if (target.IsValid) return;
+        if (IsSelectedPlayerDowned())
+        {
+            target = currentTarget;
+            return;
+        }
+        if (IsVisiblePlayer(downedInspection.Target, downedInspection.Player, downedInspection.VisibilityRevision))
+        {
+            target = downedInspection.Target;
+            revision = downedInspection.SelectionRevision;
+        }
+    }
+
+    private bool IsSelectedPlayerDowned() => targetPlayer != null && targetPlayer.IsDead
+        && IsVisiblePlayer(currentTarget, targetPlayer, targetPlayer.VisibilityRevision);
+
+    private static bool IsVisiblePlayer(CombatTargetSelection target, RemotePlayerSync player, long revision) =>
+        target.EntityType == "player" && player != null && player.isActiveAndEnabled
+        && player.VisibilityRevision == revision && player.CharacterDbId > 0
+        && player.CharacterDbId.ToString(CultureInfo.InvariantCulture) == target.EntityId;
+
+    private void ClearInvalidTarget()
+    {
+        var inspection = IsSelectedPlayerDowned()
+            ? (currentTarget, targetPlayer, targetPlayer.VisibilityRevision, SelectionRevision)
+            : default;
+        ClearTarget();
+        downedInspection = inspection;
     }
 
     private void OnDisable()
@@ -211,7 +249,7 @@ public sealed class MonsterTargetingController : MonoBehaviour
 
         CombatTargetSelection previousTarget = CurrentTarget;
         if (currentTarget.EntityId != null && !previousTarget.IsValid)
-            ClearTarget();
+            ClearInvalidTarget();
 
         ResolveCamera();
         if (targetCamera == null)
@@ -238,6 +276,7 @@ public sealed class MonsterTargetingController : MonoBehaviour
 
     public void ClearTarget()
     {
+        downedInspection = default;
         if (currentTarget.EntityId != null) SelectionRevision++;
         if (targetMonster != null)
             targetMonster.SetSelected(false);

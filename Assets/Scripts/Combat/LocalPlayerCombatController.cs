@@ -97,11 +97,21 @@ public sealed class LocalPlayerCombatController : MonoBehaviour
     internal bool HasCombatApproach => pendingCombatApproach != null;
 
     public long LastSentActionSequence => nextActionSequence;
-    internal long LockedTargetRevision => targetingController != null ? targetingController.SelectionRevision : 0;
     internal CombatTargetSelection LockedTarget => this != null && isActiveAndEnabled
         && combatEnabled && targetingController != null
         ? targetingController.LockedTarget
         : default;
+
+    internal void ReadInspectionSelection(out CombatTargetSelection target, out long revision)
+    {
+        if (isActiveAndEnabled && combatEnabled && targetingController != null)
+            targetingController.ReadInspectionSelection(out target, out revision);
+        else
+        {
+            target = default;
+            revision = 0;
+        }
+    }
 
     private void Awake()
     {

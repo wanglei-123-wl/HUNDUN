@@ -2663,7 +2663,7 @@ public partial class GameSession : MonoBehaviour
 
         localPlayerOverhead.BindModel(animator, entityManager.PlayerOverheadOffset);
         localPlayerOverhead.SetNickname(LocalNickname);
-        entityManager.BindPlayerOverheadHealth(localPlayerOverhead.gameObject, LocalCharacterDbId);
+        entityManager.BindPlayerOverheadHealth(localPlayerOverhead.gameObject, LocalCharacterDbId, isLocalPlayer: true);
     }
 
     private void BindLocalGroundRing(Transform followTarget, Transform playerRoot)

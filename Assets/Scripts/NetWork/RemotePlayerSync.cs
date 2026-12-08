@@ -63,6 +63,7 @@ public partial class RemotePlayerSync : MonoBehaviour
 
     public long CharacterDbId => characterDbId;
     public string CharacterId => characterId;
+    internal string DisplayName => displayName;
     public long LastServerTick => lastServerTick;
     public Animator VisualAnimator => animator;
     public Transform SkillReleasePoint { get; private set; }

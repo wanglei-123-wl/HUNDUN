@@ -27,11 +27,12 @@ if ($destinations.Count -ne 8 -or @($destinations.buttonId | Sort-Object -Unique
     throw 'WorldShell must link eight distinct destination buttons and eight departure rows.'
 }
 
-$methods = foreach ($name in 'HandleOptionsResult', 'FindAllowedRoute', 'SelectDestination', 'FindRoute', 'RefreshDestinationButtons') {
+$methods = foreach ($name in 'HandleOptionsResult', 'FindAllowedRoute', 'SelectDestination', 'FindRoute', 'IsRouteUnavailable', 'RefreshDestinationButtons') {
     $method = [regex]::Match($panel, "(?ms)^    private [^\r\n]* $name\([^)]*\).*?^    \}\r?$").Value
     if (!$method) { throw "Production method missing: $name" }
     $method
 }
+$colors = [regex]::Matches($panel, '(?m)^    private static readonly Color Unavailable\w+ = [^;]+;').Value -join [char]10
 
 $stubs = @'
 using System;
@@ -50,18 +51,34 @@ public static class GameNoticeService
     public static string Last;
     public static void Show(string notice) => Last = notice;
 }
-public struct ColorBlock { public int normalColor, highlightedColor, selectedColor, pressedColor, disabledColor; }
-public sealed class Button { public ColorBlock colors; public bool interactable; }
+public struct Color
+{
+    public float r, g, b, a;
+    public Color(float r, float g, float b, float a) { this.r = r; this.g = g; this.b = b; this.a = a; }
+}
+public struct Color32
+{
+    private Color color;
+    public Color32(byte r, byte g, byte b, byte a) { color = new Color(r / 255f, g / 255f, b / 255f, a / 255f); }
+    public static implicit operator Color(Color32 value) => value.color;
+}
+public class Graphic { public Color color; }
+public sealed class TMP_Text : Graphic { }
+public sealed class Text : Graphic { }
+public sealed class GameObject { public bool activeInHierarchy = true; }
+public sealed class Button { public GameObject gameObject = new GameObject(); public bool interactable; }
 
 public sealed class TeleportPanelRouteHarness
 {
+__PANEL_COLORS__
+
     public sealed class Destination
     {
         public string name, sceneId, mapId;
         public Button button;
-        public ColorBlock normalColors;
+        public Graphic[] rowGraphics;
+        public Color[] normalGraphicColors;
         public MapTransferRoute route;
-        public bool ambiguous;
     }
     public sealed class DestinationRoute { public string sceneId, routeId; }
     public sealed class Departure { public string sceneId, mapId; public DestinationRoute[] allowedRoutes; }
@@ -71,6 +88,7 @@ public sealed class TeleportPanelRouteHarness
     private Action<MapTransferRoute> transferHandler;
     private string querySessionId = "scene-session";
     private bool queryPending;
+    private bool routeOptionsReceived;
     private bool IsOpen => true;
     private bool IsQueryCurrent() => true;
 
@@ -100,7 +118,11 @@ __PANEL_METHODS__
         foreach (var d in destinations)
         {
             d.button = new Button();
-            d.normalColors = new ColorBlock { normalColor = 1, highlightedColor = 2, pressedColor = 3, selectedColor = 4 };
+            d.button.gameObject.activeInHierarchy = d.sceneId != "world_001";
+            d.normalGraphicColors = new[] { new Color(1, 1, 1, 1), new Color(.1f, .3f, .4f, 1), new Color(1, 1, 1, 0) };
+            d.rowGraphics = new Graphic[] { new Graphic(), new TMP_Text(), new Graphic() };
+            for (int i = 0; i < d.rowGraphics.Length; i++)
+                d.rowGraphics[i].color = d.normalGraphicColors[i];
         }
         foreach (var row in departures)
         {
@@ -112,22 +134,29 @@ __PANEL_METHODS__
             foreach (var dest in destinations)
             {
                 bool allowed = expected[row.sceneId].Contains(dest.sceneId);
-                var colors = dest.button.colors;
-                Check(dest.button.interactable && colors.normalColor == (allowed ? 1 : colors.disabledColor), "Wrong map button style.");
-                if (!allowed)
-                    Check(colors.highlightedColor == colors.disabledColor && colors.pressedColor == colors.disabledColor
-                          && colors.selectedColor == colors.disabledColor, "Blocked button changed color on hover or click.");
                 int previous = used.Count;
                 GameNoticeService.Last = null;
                 menu.SelectDestination(dest);
+                if (!dest.button.gameObject.activeInHierarchy)
+                {
+                    Check(!dest.button.interactable && used.Count == previous && GameNoticeService.Last == null,
+                        "The hidden destination must remain inaccessible.");
+                    CheckOriginalColors(dest);
+                    continue;
+                }
+                Check(dest.button.interactable, "All displayed buttons should accept clicks.");
                 if (allowed)
                 {
+                    CheckOriginalColors(dest);
                     string expectedId = row.sceneId == "world_002" && dest.sceneId == "world007"
                         ? "luxian005" : "confirmed-" + dest.sceneId;
                     Check(used.Count == previous + 1 && used.Last().routeId == expectedId, "Wrong server route selected.");
                 }
                 else
-                    Check(used.Count == previous && GameNoticeService.Last == "目前所在位置无法前往该地区", "Blocked click must only show the hint.");
+                {
+                    CheckUnavailableColors(dest);
+                    Check(used.Count == previous && GameNoticeService.Last == "当前所处位置不能前往", "Blocked click must only show the hint.");
+                }
             }
         }
         var village = departures.Single(row => row.sceneId == "world_002");
@@ -137,16 +166,20 @@ __PANEL_METHODS__
         menu.BeginQuery(village);
         menu.Reply("previous-session", routes);
         menu.SelectDestination(grave);
+        CheckOriginalColors(grave);
         Check(used.Count == before && GameNoticeService.Last == "正在查询传送路线，请稍候", "Old session reply accepted.");
         menu.Reply(menu.querySessionId, new[] { duplicateGrave });
         menu.SelectDestination(grave);
-        Check(used.Count == before && GameNoticeService.Last.Contains("没有前往剑冢荒原的可用路线"),
+        CheckUnavailableColors(grave);
+        Check(used.Count == before && GameNoticeService.Last == "当前所处位置不能前往",
             "Another route must not replace the configured server route.");
         menu.BeginQuery(village);
         var duplicate = new MapTransferRoute { sceneId = valley.sceneId, mapId = valley.mapId, routeId = "duplicate" };
         menu.Reply(menu.querySessionId, routes.Concat(new[] { duplicate }).ToArray());
+        Check(GameNoticeService.Last.Contains("路线配置不明确"), "Ambiguous server routes must be reported.");
         menu.SelectDestination(valley);
-        Check(used.Count == before && GameNoticeService.Last.Contains("路线配置不明确"), "Ambiguous server routes accepted.");
+        CheckUnavailableColors(valley);
+        Check(used.Count == before && GameNoticeService.Last == "当前所处位置不能前往", "Ambiguous server routes accepted.");
 
         var returnToVillage = routes.Single(route => route.sceneId == "world_002");
         foreach (string source in new[] { "world006", "world010" })
@@ -154,14 +187,14 @@ __PANEL_METHODS__
             menu.BeginQuery(departures.Single(row => row.sceneId == source));
             menu.Reply(menu.querySessionId, new[] { returnToVillage });
             menu.SelectDestination(destinations.Single(dest => dest.sceneId == "world_002"));
-            Check(used.Count == before && GameNoticeService.Last == "目前所在位置无法前往该地区",
+            Check(used.Count == before && GameNoticeService.Last == "当前所处位置不能前往",
                 "A server route outside the user's direction must not be submitted.");
         }
 
         menu.BeginQuery(departures.Single(row => row.sceneId == "world007"));
         menu.Reply(menu.querySessionId, new[] { routes.Single(route => route.sceneId == "world006") });
         menu.SelectDestination(destinations.Single(dest => dest.sceneId == "world_002"));
-        Check(used.Count == before && GameNoticeService.Last.Contains("没有前往长风村的可用路线"),
+        Check(used.Count == before && GameNoticeService.Last == "当前所处位置不能前往",
             "The client must wait for an actual return route from Gate.");
     }
 
@@ -169,11 +202,9 @@ __PANEL_METHODS__
     {
         currentDeparture = row;
         queryPending = true;
+        routeOptionsReceived = false;
         foreach (var d in destinations)
-        {
             d.route = null;
-            d.ambiguous = false;
-        }
         RefreshDestinationButtons();
     }
 
@@ -187,9 +218,28 @@ __PANEL_METHODS__
     {
         if (!value) throw new InvalidOperationException(message);
     }
+
+    private static void CheckOriginalColors(Destination destination)
+    {
+        for (int i = 0; i < destination.rowGraphics.Length; i++)
+            Check(destination.rowGraphics[i].color.Equals(destination.normalGraphicColors[i]),
+                "Available and hidden destinations must retain their configured colors.");
+    }
+
+    private static void CheckUnavailableColors(Destination destination)
+    {
+        foreach (var graphic in destination.rowGraphics.Take(2))
+        {
+            Color color = graphic.color;
+            Check(color.r == color.g && color.g == color.b && color.a == 150f / 255f,
+                "The visible graphic must be grey with alpha 150.");
+        }
+        Check(destination.rowGraphics[2].color.Equals(destination.normalGraphicColors[2]),
+            "The transparent click target must retain its configured color.");
+    }
 }
 '@
-$source = $stubs.Replace('__PANEL_METHODS__', ($methods -join [char]10))
+$source = $stubs.Replace('__PANEL_METHODS__', ($methods -join [char]10)).Replace('__PANEL_COLORS__', $colors)
 Add-Type -TypeDefinition $source -IgnoreWarnings | Out-Null
 [TeleportPanelRouteHarness]::Verify(
     (ConvertTo-Json -InputObject $destinations -Depth 3 -Compress),
