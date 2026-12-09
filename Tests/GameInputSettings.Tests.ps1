@@ -20,7 +20,7 @@ namespace UnityEngine
     public enum KeyCode
     {
         None, W, A, S, D, Q, E, B, C, X, Z, V, R, H, I, K, G, F,
-        Return, KeypadEnter, Space, Escape, Home, F10, Tab, P, T,
+        Return, KeypadEnter, Space, Escape, Home, F10, Tab, P, T, M,
         UpArrow, DownArrow, LeftArrow, RightArrow,
         LeftShift, RightShift, LeftControl, RightControl, LeftAlt, RightAlt,
         Alpha0 = 48, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5, Alpha6, Alpha7, Alpha8, Alpha9,
@@ -199,6 +199,9 @@ namespace Game.InputSettings
             Check(settings.GetBinding(GameInputAction.PickUpNearbyLoot, 0).key == KeyCode.F
                 && !settings.TrySetBinding(GameInputAction.Meditate, 0, InputBinding.ForKey(KeyCode.F), out error)
                 && error.Contains("拾取附近掉落"), "The default F shortcut must report nearby pickup conflicts.");
+            Check(settings.GetBinding(GameInputAction.OpenWorldMap, 0).key == KeyCode.M
+                && !settings.TrySetBinding(GameInputAction.Meditate, 0, InputBinding.ForKey(KeyCode.M), out error)
+                && error.Contains("打开地图"), "The default M shortcut must report map conflicts.");
             Check(!settings.TrySetBinding(GameInputAction.Meditate, 0,
                     InputBinding.ForKey(KeyCode.R, BindingModifiers.Shift), out error)
                 && error.Contains("切换走路和奔跑"),
@@ -223,7 +226,8 @@ namespace Game.InputSettings
                     new { action = "Inventory", slot = 0, binding = InputBinding.ForKey(KeyCode.P) },
                     new { action = "Meditate", slot = 0, binding = InputBinding.ForKey(KeyCode.R) },
                     new { action = "Cultivation", slot = 0, binding = InputBinding.ForKey(KeyCode.T) },
-                    new { action = "Alchemy", slot = 0, binding = InputBinding.ForKey(KeyCode.F) }
+                    new { action = "Alchemy", slot = 0, binding = InputBinding.ForKey(KeyCode.F) },
+                    new { action = "Forging", slot = 0, binding = InputBinding.ForKey(KeyCode.M) }
                 }
             }, true));
             var legacy = new GameInputSettings(legacyPath);
@@ -236,8 +240,10 @@ namespace Game.InputSettings
                 && legacy.GetBinding(GameInputAction.CharacterPanel, 0).key == KeyCode.Tab
                 && !legacy.GetBinding(GameInputAction.CycleEnemyTarget, 0).IsBound
                 && legacy.GetBinding(GameInputAction.Alchemy, 0).key == KeyCode.F
-                && !legacy.GetBinding(GameInputAction.PickUpNearbyLoot, 0).IsBound,
-                "Previously customized P, R, T, and F bindings must survive new shortcut defaults.");
+                && !legacy.GetBinding(GameInputAction.PickUpNearbyLoot, 0).IsBound
+                && legacy.GetBinding(GameInputAction.Forging, 0).key == KeyCode.M
+                && !legacy.GetBinding(GameInputAction.OpenWorldMap, 0).IsBound,
+                "Previously customized P, R, T, F, and M bindings must survive new shortcut defaults.");
 
             File.WriteAllText(path, "{invalid json");
             var recovered = new GameInputSettings(path);
@@ -286,6 +292,12 @@ namespace Game.InputSettings
             Input.Frame(press: KeyCode.T, release: KeyCode.Tab);
             Check(GameKeyboardInput.WasPressed(GameInputAction.CharacterPanel), "T must open the character panel by default.");
             Input.Frame(release: KeyCode.T);
+
+            Input.Frame(press: KeyCode.M);
+            Check(GameKeyboardInput.WasPressed(GameInputAction.OpenWorldMap), "M must toggle the world map by default.");
+            Input.Frame();
+            Check(!GameKeyboardInput.WasPressed(GameInputAction.OpenWorldMap), "Holding M must avoid repeated toggles.");
+            Input.Frame(release: KeyCode.M);
 
             Input.Frame(press: KeyCode.R);
             Check(GameKeyboardInput.WasPressed(GameInputAction.MonsterInspection), "R must trigger monster inspection.");

@@ -191,13 +191,13 @@ public partial class GameSession : MonoBehaviour
         && string.Equals(sceneId, worldSceneId, System.StringComparison.Ordinal)
         && string.Equals(activeMapId, mapId, System.StringComparison.Ordinal);
     internal bool TryGetMinimapPose(out string worldSceneId, out string mapId,
-        out Vector2 positionXZ, out float yaw)
+        out Vector2 positionXZ, out float yaw, bool allowPendingTransfer = true)
     {
         worldSceneId = null;
         mapId = null;
         positionXZ = default;
         yaw = 0f;
-        bool preparingTransfer = pendingMapTransfer != null
+        bool preparingTransfer = allowPendingTransfer && pendingMapTransfer != null
             && sceneId == pendingMapTransfer.sceneId && activeMapId == pendingMapTransfer.mapId
             && IsMapTraversalReady(sceneId, activeMapId);
         if ((!IsWorldReady && !preparingTransfer) || worldRecoveryPending

@@ -47,7 +47,7 @@ namespace UnityEngine
 {
     public enum KeyCode
     {
-        None, W, A, S, D, E, Q, B, C, V, X, Z, Space, T, R, Tab, Escape, Return, KeypadEnter, Home, F10, P,
+        None, W, A, S, D, E, Q, B, C, V, X, Z, Space, T, R, Tab, Escape, Return, KeypadEnter, Home, F10, P, F, M,
         UpArrow, LeftArrow, DownArrow, RightArrow, LeftShift, RightShift, LeftControl, RightControl, LeftAlt, RightAlt,
         Alpha0 = 48, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5, Alpha6, Alpha7, Alpha8, Alpha9,
         Keypad0 = 256, Keypad9 = 265, Mouse0 = 323, Mouse1, Mouse2, Mouse6 = 329

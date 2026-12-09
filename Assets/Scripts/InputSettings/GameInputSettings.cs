@@ -176,6 +176,12 @@ namespace Game.InputSettings
                     pickup, pickup.Defaults[0], InputActionCatalog.Get(entry.Key.Action), entry.Value)))
                     loaded.Add(pickupSlot, default);
 
+                var worldMapSlot = (GameInputAction.OpenWorldMap, 0);
+                InputActionDefinition worldMap = InputActionCatalog.Get(GameInputAction.OpenWorldMap);
+                if (!loaded.ContainsKey(worldMapSlot) && loaded.Any(entry => Conflicts(
+                    worldMap, worldMap.Defaults[0], InputActionCatalog.Get(entry.Key.Action), entry.Value)))
+                    loaded.Add(worldMapSlot, default);
+
                 if (!Validate(loaded, out string error))
                 {
                     var settingsShortcut = (GameInputAction.OpenSettings, 0);

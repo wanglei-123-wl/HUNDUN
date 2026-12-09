@@ -19,7 +19,7 @@ namespace Game.InputSettings
         RemoveMaterial, CloseItemDetail, UseQuickbar, ScrollInterfaceUp, ScrollInterfaceDown,
         MapCameraPanUp, MapCameraPanLeft, MapCameraPanDown, MapCameraPanRight,
         MapCameraFast, MapCameraReset, MapCameraOrbit, MapCameraZoomIn, MapCameraZoomOut,
-        MonsterInspection, CycleEnemyTarget, PickUpNearbyLoot
+        MonsterInspection, CycleEnemyTarget, PickUpNearbyLoot, OpenWorldMap
     }
 
     public enum InputGesture
@@ -124,6 +124,7 @@ namespace Game.InputSettings
             Define(GameInputAction.OpenTeleporter, Interaction, "打开传送", InputContext.WorldTeleporter, InputGesture.Click, KeyCode.Mouse1),
 
             Shortcut(GameInputAction.CharacterPanel, "人物面板", KeyCode.T),
+            Shortcut(GameInputAction.OpenWorldMap, "打开地图", KeyCode.M),
             Shortcut(GameInputAction.Inventory, "背包", KeyCode.B),
             Shortcut(GameInputAction.Cultivation, "修炼", KeyCode.C),
             Shortcut(GameInputAction.Alchemy, "炼丹", KeyCode.X),
