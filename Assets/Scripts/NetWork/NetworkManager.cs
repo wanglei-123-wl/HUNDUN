@@ -474,7 +474,7 @@ public class NetworkManager
         return true;
     }
 
-    internal bool SendMovementEvent(MovementEventRequest message)
+    internal bool SendMovementEvent(MovementEventRequest message, float localHeight)
     {
         if (!MovementReady || sceneOperationsPaused || AreLocalPlayerActionsBlocked)
             return false;
@@ -483,7 +483,7 @@ public class NetworkManager
         message.sequence = movementSequence + 1;
         if (!Send(message)) return false;
         movementSequence = message.sequence;
-        BattleSyncDiagnosticsLogger.LogMovementEventSent(ConnectionEpoch, message);
+        BattleSyncDiagnosticsLogger.LogMovementEventSent(ConnectionEpoch, message, localHeight);
         return true;
     }
 

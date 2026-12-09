@@ -6,6 +6,9 @@ public sealed partial class PredictedCharacterMotor
     private const int TraversalSearchIterations = 10;
     // Gate treats clearance up to 10 cm as grounded for a natural fall report.
     private const double GroundContactRecoveryDistance = 0.1;
+    // Match the baked ground traversal's maximum local step height. A distant
+    // surface at the same X/Z must not become this character's reported footing.
+    private const double MaxReportGroundOffset = 0.301;
     private Vector3 groundSlideAttempt;
     internal Vector3 GroundSlideBlockNormal { get; private set; }
 
@@ -43,6 +46,14 @@ public sealed partial class PredictedCharacterMotor
         }
         return !query.HasCollisionAlongSegment(from.x, from.y, from.z, target.x, target.y, target.z,
             radius, height);
+    }
+
+    internal static float GroundReportHeight(MapTraversalQuery query, Vector3 localPosition, float radius, float height)
+    {
+        if (query != null && query.TryGetStandingHeight(localPosition.x, localPosition.z, radius, height, out double standingY)
+            && System.Math.Abs(localPosition.y - standingY) <= MaxReportGroundOffset)
+            return (float)standingY;
+        return localPosition.y;
     }
 
     internal CollisionFlags MoveLocally(Vector3 displacement, MapTraversalQuery query,

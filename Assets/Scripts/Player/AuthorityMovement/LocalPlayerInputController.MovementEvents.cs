@@ -19,6 +19,7 @@ public sealed partial class LocalPlayerInputController
     private Vector3 travelDirection;
     private float targetTurnYaw;
     private float airSpeed;
+    private float airReportHeightOffset;
     private long stepAt, airStartedAt, lastAnalogFacingAt, controlAckAt;
     private long ownedServerTick, deathMovementEpoch;
     private bool traversalStopPending;
@@ -65,6 +66,7 @@ public sealed partial class LocalPlayerInputController
             ownedServerTick = 0;
             rollReported = false;
             airSpeed = control.velocityY;
+            airReportHeightOffset = 0f;
             ResetRollInput();
             reconciler.ApplyControl(control, control.reason == "movement_blocked" || control.reason == "movement_timeout"
                 || control.reason == "movement_speed_exceeded" || control.reason == "movement_unsupported");
@@ -255,6 +257,7 @@ public sealed partial class LocalPlayerInputController
         bool jump = input.JumpPressed && predictedMotor.IsGrounded;
         if (jump)
         {
+            CaptureAirReportHeightOffset(transform.position);
             airStartedAt = now;
             airSpeed = predictedMotor.JumpSpeed;
             movementFlags |= MovementEventFlags.Falling;
@@ -419,6 +422,7 @@ public sealed partial class LocalPlayerInputController
         string edge = null;
         if (onGround && (collisions & CollisionFlags.Below) == 0)
         {
+            CaptureAirReportHeightOffset(before);
             movementFlags |= MovementEventFlags.Falling;
             airStartedAt = end;
             airSpeed = vertical = 0f;
@@ -428,6 +432,7 @@ public sealed partial class LocalPlayerInputController
         else if (!onGround && (collisions & CollisionFlags.Below) != 0 && vertical <= 0)
         {
             movementFlags &= ~MovementEventFlags.Falling;
+            airReportHeightOffset = 0f;
             airSpeed = vertical = 0f;
             edge = "land";
         }
@@ -531,7 +536,7 @@ public sealed partial class LocalPlayerInputController
         }
         if (!AdvanceMovement(now)) return false;
         if (lastSent == null && !IsActive) return true;
-        if (lastSent != null && lastSent.Position == transform.position
+        if (lastSent != null && lastSent.Position == ReportPosition(transform.position)
             && Mathf.Abs(Mathf.DeltaAngle(lastSent.yaw, transform.eulerAngles.y)) < .001f) return true;
         return Report("heartbeat", now);
     }
@@ -556,9 +561,27 @@ public sealed partial class LocalPlayerInputController
         predictedMotor.RefreshMovementAnimation();
     }
 
+    private float GroundReportHeight(Vector3 localPosition) =>
+        PredictedCharacterMotor.GroundReportHeight(MovementMap, localPosition, movementControl.radius, movementControl.height);
+
+    private void CaptureAirReportHeightOffset(Vector3 lastGroundPosition)
+    {
+        // Remove the takeoff footing offset over the whole airborne segment.
+        // This preserves the actual rise and fall, including a ceiling hit.
+        airReportHeightOffset = lastGroundPosition.y - GroundReportHeight(lastGroundPosition);
+    }
+
+    private Vector3 ReportPosition(Vector3 localPosition)
+    {
+        localPosition.y = (movementFlags & MovementEventFlags.Falling) == 0
+            ? GroundReportHeight(localPosition) : localPosition.y - airReportHeightOffset;
+        return localPosition;
+    }
+
     private bool Report(string kind, long now, Vector3? horizontal = null)
     {
-        Vector3 position = transform.position;
+        Vector3 localPosition = transform.position;
+        Vector3 position = ReportPosition(localPosition);
         if (!horizontal.HasValue)
             horizontal = predictedMotor.Velocity;
         Vector3 velocity = horizontal.Value;
@@ -578,7 +601,7 @@ public sealed partial class LocalPlayerInputController
             info.jumpSpeed = airSpeed;
         }
 
-        if (!NetworkManager.Instance.SendMovementEvent(new MovementEventRequest { @event = kind, info = info }))
+        if (!NetworkManager.Instance.SendMovementEvent(new MovementEventRequest { @event = kind, info = info }, localPosition.y))
             return false;
         lastSent = info;
         if ((kind == "jump" || kind == "fall") && (rollReported || rollDirection != PlayerInputKeys.None))
