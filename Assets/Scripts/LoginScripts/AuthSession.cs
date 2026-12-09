@@ -185,7 +185,7 @@ public class AuthSession : MonoBehaviour // 登录状态管理脚本，挂在 Sc
     }
 
     internal static bool IsRetryableGameSessionReason(string reason) =>
-        reason == "session_still_online" || reason == "session_service_unavailable";
+        reason == "session_still_online" || reason == "session_service_unavailable" || reason == "character_departure_pending";
 
     internal static bool IsTerminalGameSessionReason(string reason) =>
         reason == "token_invalid_or_expired" || reason == "token_format_invalid"

@@ -422,6 +422,7 @@ public partial class GameSession : MonoBehaviour
             ? "地图准备超时，玩家、怪物、场景或小地图尚未就绪，正在重新连接" : null);
         Debug.LogWarning("Recovering world session with a new connection. reason="
             + (reason ?? string.Empty));
+        Game.UI.Notice.GameNoticeService.Show("正在重新连接，请稍后。");
         worldRecoveryPending = true;
         pendingMapTransfer = null;
         mapTransferSnapshotDeadline = 0f;
@@ -429,11 +430,7 @@ public partial class GameSession : MonoBehaviour
         messageDispatcher?.ClearDeferredWorldMessages();
         mapTransferPaused = false;
         inputWasEnabledForTransfer = false;
-        // Allow the Gate heartbeat timeout before the advertised reconnect window starts.
-        const float gateHeartbeatTimeout = 60f;
-        int advertisedWindow = AuthSession.Instance == null ? 0 : AuthSession.Instance.ReconnectWindowSeconds;
-        worldRecoveryDeadline = Time.realtimeSinceStartup + Mathf.Max(
-            worldRecoveryTimeout, gateHeartbeatTimeout + (advertisedWindow > 0 ? advertisedWindow : 60));
+        worldRecoveryDeadline = Time.realtimeSinceStartup + 50f;
         gameSessionAccepted = false;
         playerMovementSettings = null;
         enterWorldConfirmed = false;
@@ -622,11 +619,19 @@ public partial class GameSession : MonoBehaviour
     private void Update()
     {
         if (AuthSession.Instance != null && AuthSession.Instance.IsLoggingOut) return;
+        if (gameSessionAccepted && !worldRecoveryPending && !returningToLogin
+            && networkManager != null && networkManager.HasHeartbeatReplyTimedOut)
+        {
+            RecoverWorldSession("heartbeat_response_timeout");
+            return;
+        }
         if (worldRecoveryPending && !returningToLogin)
         {
             if (Time.realtimeSinceStartup >= worldRecoveryDeadline)
             {
-                HandleRecoveryFailed("Gate reconnection timed out. Please log in again.");
+                HandleRecoveryFailed(recoveryGate?.LastRetryReason == "character_departure_pending"
+                    ? "角色存档暂未完成，请稍后重试。"
+                    : "重新连接超时，请重新登录。");
                 return;
             }
             recoveryGate?.CheckTimeout();

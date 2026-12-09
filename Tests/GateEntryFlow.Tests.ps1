@@ -117,7 +117,7 @@ public sealed class AuthSession
             characterDbId = id, characterId = character, token = GameSessionToken, sessionLifecycleVersion = 1
         });
     public static bool IsRetryableGameSessionReason(string reason) =>
-        reason == "session_still_online" || reason == "session_service_unavailable";
+        reason == "session_still_online" || reason == "session_service_unavailable" || reason == "character_departure_pending";
     public static bool IsTerminalGameSessionReason(string reason) => reason == "token_invalid_or_expired";
     public static string GameSessionEndedMessage(string reason) => reason;
 }
@@ -234,6 +234,11 @@ public sealed class EnterWorldResult
     public long serverTime;
     public PlayerNetworkState self;
 }
+internal static class PlayerDrinkEventMessage
+{
+    internal const string MessageId = "player_drink_event";
+}
+
 public sealed class ServerErrorMessage : NetMessageBase
 {
     public string requestMsgId;
@@ -838,10 +843,16 @@ $network.Receive('{"msgId":"enter_world_result","success":false,"reason":"sessio
 [UnityEngine.Time]::realtimeSinceStartup = 3
 $coordinator.CheckTimeout()
 Assert-True ($network.SendCount -eq 3 -and $network.LastRequest.token -eq [AuthSession]::Instance.GameSessionToken) 'Service failures must back off using the existing ticket.'
+$network.Receive('{"msgId":"enter_world_result","success":false,"reason":"character_departure_pending"}')
+Assert-True (-not $coordinator.IsCompleted -and $coordinator.LastRetryReason -eq 'character_departure_pending') 'An in-progress departure must remain retryable.'
+[UnityEngine.Time]::realtimeSinceStartup = 7
+$coordinator.CheckTimeout()
+Assert-True ($network.SendCount -eq 4) 'Departure retry must reuse the existing entry path.'
+
 $network.Receive('{"msgId":"enter_world_result","success":false,"reason":"token_invalid_or_expired"}')
 [UnityEngine.Time]::realtimeSinceStartup = 30
 $coordinator.CheckTimeout()
-Assert-True ($network.SendCount -eq 3 -and $script:accepted -eq 0 -and -not $network.IsConnected -and
+Assert-True ($network.SendCount -eq 4 -and $script:accepted -eq 0 -and -not $network.IsConnected -and
     -not [AuthSession]::Instance.HasValidGameSession -and $script:failed -eq 'token_invalid_or_expired') 'Token rejection must end retries regardless of localized message text.'
 
 [UnityEngine.Time]::realtimeSinceStartup = 0
@@ -899,3 +910,23 @@ Assert-True ($script:sessionMessages -eq 3 -and $script:bufferedMessages -eq 0) 
 $dispatcher.ReplayDeferredWorldMessages()
 Assert-True ($script:sessionMessages -eq 3 -and $script:bufferedMessages -eq 2) 'Session control must never replay with world packets.'
 Write-Output 'PASS: heartbeat, terminal notices and heartbeat errors bypass world snapshot buffering.'
+
+
+[UnityEngine.Time]::realtimeSinceStartup = 0
+$dispatcher = New-Context
+$network = [NetworkManager]::Instance
+$script:failed = ''
+$coordinator = [GateEntryCoordinator]::new($network, $dispatcher, 1, 'character_001',
+    50, [Action]{ throw 'A rejected attempt must never enter.' },
+    [Action[string]]{ param($message) $script:failed = $message }, $true, 10)
+$coordinator.Begin()
+$network.Receive('{"msgId":"enter_world_result","success":false,"reason":"character_departure_pending"}')
+[UnityEngine.Time]::realtimeSinceStartup = 49
+$coordinator.CheckTimeout()
+Assert-True (-not $coordinator.IsCompleted) 'Recovery budget is still available at 49 seconds.'
+$network.Receive('{"msgId":"enter_world_result","success":false,"reason":"character_departure_pending"}')
+[UnityEngine.Time]::realtimeSinceStartup = 50
+$coordinator.CheckTimeout()
+Assert-True ($coordinator.IsCompleted -and $script:failed) 'A retryable response must never extend the 50-second deadline.'
+$coordinator.Dispose()
+Write-Output 'PASS: departure pending stays retryable and the recovery budget ends at 50 seconds.'

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 [Serializable]
@@ -69,7 +69,7 @@ public class EnterWorldResult : NetMessageBase
     public long serverTime;
     public long snapshotRevision;
     public string reason;
-    public int heartbeatIntervalSeconds;
+
     public long gameSessionExpiresAt;
     public int reconnectWindowSeconds;
     public bool pvpEnabled;

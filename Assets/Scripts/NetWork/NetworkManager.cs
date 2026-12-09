@@ -75,6 +75,10 @@ public class NetworkManager
     private bool sceneOperationsPaused;
     private bool localPlayerActionsBlocked;
     private HeartbeatLatencyTracker heartbeatLatency;
+    private long lastHeartbeatReplyTicks;
+
+    public bool HasHeartbeatReplyTimedOut =>
+        IsConnected && Stopwatch.GetTimestamp() - Interlocked.Read(ref lastHeartbeatReplyTicks) >= 30L * Stopwatch.Frequency;
     private string serverHost;
     private int serverPort;
     private int httpPort;
@@ -616,6 +620,7 @@ public class NetworkManager
 
             connectedEpoch = Interlocked.Increment(ref connectionEpoch);
             heartbeatLatency?.Reset(connectedEpoch);
+            Interlocked.Exchange(ref lastHeartbeatReplyTicks, Stopwatch.GetTimestamp());
             isConnecting = false;
 
             BattleSyncDiagnosticsLogger.LogConnection(
@@ -650,8 +655,12 @@ public class NetworkManager
                     try
                     {
                         HeartbeatAckMessage reply = JsonUtility.FromJson<HeartbeatAckMessage>(message);
-                        if (reply != null && string.Equals(reply.msgId, "heartbeat_result", StringComparison.Ordinal))
+                        if (reply != null && connectedEpoch == ConnectionEpoch &&
+                            string.Equals(reply.msgId, "heartbeat_result", StringComparison.Ordinal))
+                        {
+                            Interlocked.Exchange(ref lastHeartbeatReplyTicks, receivedAtTicks);
                             heartbeatLatency?.Complete(connectedEpoch, reply.clientPingId, receivedAtTicks);
+                        }
                     }
                     catch (Exception)
                     {
@@ -810,7 +819,7 @@ public class NetworkManager
     {
         while (IsConnected)
         {
-            yield return new WaitForSeconds(heartbeatInterval);
+            yield return new WaitForSecondsRealtime(heartbeatInterval);
 
             HeartbeatMessage message = new HeartbeatMessage();
             message.msgId = "heartbeat";
