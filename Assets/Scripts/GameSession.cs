@@ -167,6 +167,8 @@ public partial class GameSession : MonoBehaviour
         && enterWorldConfirmed && !returningToLogin;
     internal bool IsReturningToLogin => returningToLogin;
     internal bool IsLocalPlayerDead => localPlayerDead;
+    internal bool IsLocalPlayerMovingHorizontally => predictedCharacterMotor != null
+        && predictedCharacterMotor.IsMovingHorizontally;
     internal bool IsSettingDefaultAttackMode => pendingDefaultAttackMode != null && IsCurrentAttackModeSession();
     internal BattleSyncRuntime BattleSync => battleSyncRuntime;
     public string SceneSessionId => networkManager == null ? null

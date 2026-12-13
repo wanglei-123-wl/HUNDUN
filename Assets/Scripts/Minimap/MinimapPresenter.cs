@@ -32,6 +32,19 @@ namespace Game.Minimap
             && mapImage != null && mapImage.texture == currentMap.texture && pixelsPerMeter > 0f
             && content != null && content.activeInHierarchy;
 
+        internal bool TryGetCoordinatesAtScreenPoint(Vector2 screenPoint, Camera eventCamera, out Vector2 positionXZ)
+        {
+            positionXZ = default;
+            if (!isActiveAndEnabled || !content.activeInHierarchy
+                || !MapCoordinateProjection.TryGetRectUv(viewport, screenPoint, eventCamera, out Vector2 viewportUv)
+                || (viewportUv - new Vector2(0.5f, 0.5f)).sqrMagnitude > 0.25f
+                || !session.TryGetMinimapPose(out string sceneId, out string mapId, out _, out _, allowPendingTransfer: false)
+                || sceneId != currentSceneId || mapId != currentMapId)
+                return false;
+
+            return MapCoordinateProjection.TryGetWorldPosition(currentMap, mapImage, screenPoint, eventCamera, out positionXZ);
+        }
+
         private void Awake()
         {
             // The viewport mask also owns pointer input. Map/marker graphics

@@ -17,6 +17,8 @@ namespace Game.UI
         private Vector2[] startPositions;
         private bool dragging;
 
+        internal bool IsDragging => dragging;
+
         public void OnBeginDrag(PointerEventData eventData)
         {
             ResetDrag();

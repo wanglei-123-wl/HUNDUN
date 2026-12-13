@@ -180,6 +180,16 @@ namespace Game.Inventory
             BindV2Detail(identity, detail.Icon, 1, detail, refreshVisible: true);
         }
 
+        internal void BindWarehouseEntry(string identity, ItemDetailData detail, int count, int? remainingUses)
+        {
+            BindV2Detail(identity, detail.Icon, count, detail, refreshVisible: false);
+            if (remainingUses.HasValue && stackCountText != null)
+            {
+                stackCountText.SetText("{0}", remainingUses.Value);
+                stackCountText.gameObject.SetActive(true);
+            }
+        }
+
         private void BindV2Detail(string identity, Sprite icon, int count,
             ItemDetailData detail, bool refreshVisible)
         {

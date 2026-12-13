@@ -28,6 +28,14 @@ namespace Game.Inventory.Presentation.V2
 
         public string DragIdentity => dragIdentity;
         internal bool IsDraggingWith(int pointer) => dragIdentity != null && dragPointerId == pointer;
+        internal bool TryConsumeExternalDrop(int pointer, out string sourceIdentity)
+        {
+            sourceIdentity = null;
+            if (dropHandled || !IsDraggingWith(pointer)) return false;
+            dropHandled = true;
+            sourceIdentity = dragIdentity;
+            return true;
+        }
         public string ItemId => itemId;
         public string DisplayName => displayName;
         public Image ItemIcon => icon;

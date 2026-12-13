@@ -70,6 +70,7 @@ public sealed partial class PredictedCharacterMotor : MonoBehaviour
     }
     public Vector3 Velocity => velocity;
     public bool IsGrounded => grounded;
+    internal bool IsMovingHorizontally => velocity.x * velocity.x + velocity.z * velocity.z > 0.0025f;
     internal bool IsMovingBackward =>
         Vector3.Dot(new Vector3(velocity.x, 0f, velocity.z), transform.forward) < -0.05f;
     public float Gravity => gravity;
@@ -201,8 +202,7 @@ public sealed partial class PredictedCharacterMotor : MonoBehaviour
             return;
         }
 
-        bool isMoving = new Vector2(velocity.x, velocity.z).sqrMagnitude > 0.0025f
-            && !AttackMovementLocked;
+        bool isMoving = IsMovingHorizontally && !AttackMovementLocked;
         if (hasMoveBoolParameter)
         {
             animator.SetBool(moveBoolName, isMoving);

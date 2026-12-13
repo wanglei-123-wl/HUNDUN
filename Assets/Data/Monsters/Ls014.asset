@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d22429a5b04349fcb0d323d41233bd49, type: 3}
+  m_Name: Ls014
+  m_EditorClassIdentifier: 
+  id: Ls014
+  displayName: "\u72FC"
+  prefab: {fileID: 9001129693102852519, guid: d39ede19dffe2c54a9eb483392236807, type: 3}

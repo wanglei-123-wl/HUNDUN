@@ -7,8 +7,10 @@ using UnityEngine.UI;
 namespace Game.Minimap
 {
     [DisallowMultipleComponent]
-    public sealed class WorldMapPresenter : MonoBehaviour
+    public sealed class WorldMapPresenter : MonoBehaviour, ICanvasRaycastFilter
     {
+        private const float MovingAlpha = 150f / 255f;
+
         [SerializeField] private GameSession session;
         [SerializeField] private MinimapMapCatalog catalog;
         [SerializeField] private GameObject content;
@@ -18,6 +20,32 @@ namespace Game.Minimap
         [SerializeField] private TMP_Text mapName;
 
         private MinimapMapCatalog.Map currentMap;
+        private Canvas mapCanvas;
+        private CanvasGroup contentGroup;
+        private RectTransform contentRect;
+        private RectTransform titleBar;
+        private Vector2 maxContentSize;
+
+        private static bool CameraOwnsPointer => Cursor.lockState == CursorLockMode.Locked;
+
+        private void Awake()
+        {
+            mapCanvas = GetComponent<Canvas>();
+            contentRect = (RectTransform)content.transform;
+            titleBar = (RectTransform)mapName.transform.parent;
+            maxContentSize = contentRect.rect.size;
+            if (!content.TryGetComponent(out contentGroup)) contentGroup = content.AddComponent<CanvasGroup>();
+        }
+
+        // During world look Unity moves the hidden cursor to the center of the screen.
+        public bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera) => !CameraOwnsPointer;
+
+        internal bool TryGetCoordinatesAtScreenPoint(Vector2 screenPoint, Camera eventCamera, out Vector2 positionXZ)
+        {
+            positionXZ = default;
+            return isActiveAndEnabled && content.activeInHierarchy
+                && MapCoordinateProjection.TryGetWorldPosition(currentMap, mapImage, screenPoint, eventCamera, out positionXZ);
+        }
 
         private void OnDisable()
         {
@@ -56,18 +84,40 @@ namespace Game.Minimap
                 mapImage.texture = currentMap.texture;
                 mapName.text = currentMap.displayName;
                 Vector2 mapSize = currentMap.maxXZ - currentMap.minXZ;
-                mapFit.aspectRatio = mapSize.x / mapSize.y;
+                FitWindow(mapSize.x / mapSize.y);
             }
 
             UpdatePlayerArrow(positionXZ, yaw);
             if (!visible) content.SetActive(true);
+            UpdateOpacity(Input.mousePosition);
+        }
+
+        private void FitWindow(float aspectRatio)
+        {
+            // The frame and its controls follow the fitted image, so empty margins stay outside the UI.
+            float width = Mathf.Min(maxContentSize.x, maxContentSize.y * aspectRatio);
+            contentRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            contentRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, width / aspectRatio);
+            mapFit.aspectRatio = aspectRatio;
+        }
+
+        private void UpdateOpacity(Vector2 pointerPosition)
+        {
+            float alpha = session.IsLocalPlayerMovingHorizontally && !ContainsPointer(pointerPosition) ? MovingAlpha : 1f;
+            if (contentGroup.alpha != alpha) contentGroup.alpha = alpha;
+        }
+
+        private bool ContainsPointer(Vector2 pointerPosition)
+        {
+            if (CameraOwnsPointer) return false;
+            Camera uiCamera = mapCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : mapCanvas.worldCamera;
+            return RectTransformUtility.RectangleContainsScreenPoint(contentRect, pointerPosition, uiCamera)
+                || RectTransformUtility.RectangleContainsScreenPoint(titleBar, pointerPosition, uiCamera);
         }
 
         private void UpdatePlayerArrow(Vector2 positionXZ, float yaw)
         {
-            Vector2 mapSize = currentMap.maxXZ - currentMap.minXZ;
-            Vector2 offset = positionXZ - currentMap.minXZ;
-            Vector2 anchor = new Vector2(offset.x / mapSize.x, offset.y / mapSize.y);
+            Vector2 anchor = MapCoordinateProjection.WorldToMapUv(currentMap, positionXZ);
             bool onMap = anchor.x >= 0f && anchor.x <= 1f && anchor.y >= 0f && anchor.y <= 1f;
             if (playerArrow.gameObject.activeSelf != onMap) playerArrow.gameObject.SetActive(onMap);
             if (!onMap) return;
