@@ -386,7 +386,7 @@ namespace Game.Client.BattleSync
             }
         }
 
-        public static void LogMovementEventSent(long connectionEpoch, MovementEventRequest message)
+        public static void LogMovementEventSent(long connectionEpoch, MovementEventRequest message, float localHeight)
         {
             if (!Enabled || message?.info == null) return;
             MovementEventInfo info = message.info;
@@ -401,7 +401,9 @@ namespace Game.Client.BattleSync
                 "velocity=" + FormatVector(info.Velocity),
                 "yaw=" + info.yaw.ToString("R", CultureInfo.InvariantCulture),
                 "flags=" + (int)info.flags,
-                "fallTimeMs=" + info.fallTimeMs);
+                "fallTimeMs=" + info.fallTimeMs,
+                "localY=" + localHeight.ToString("R", CultureInfo.InvariantCulture),
+                "reportedY=" + info.y.ToString("R", CultureInfo.InvariantCulture));
         }
 
         public static void LogCombatActionSent(long connectionEpoch, CombatActionRequest message)

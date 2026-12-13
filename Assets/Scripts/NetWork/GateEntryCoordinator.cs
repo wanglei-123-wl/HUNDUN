@@ -27,6 +27,7 @@ public sealed class GateEntryCoordinator : IDisposable
     private string lastMessageId = "<none>";
 
     public bool IsCompleted => completed;
+    public string LastRetryReason { get; private set; }
 
     public GateEntryCoordinator(NetworkManager network, NetMessageDispatcher dispatcher,
         long characterDbId, string characterId, float timeoutSeconds,
@@ -180,6 +181,11 @@ public sealed class GateEntryCoordinator : IDisposable
     {
         if (completed || disposed || !awaitingResult || auth == null
             || !auth.IsCurrentGameEntry(network, sentEpoch)) return;
+        if (Time.realtimeSinceStartupAsDouble >= deadline)
+        {
+            CheckTimeout();
+            return;
+        }
         awaitingResult = false;
 
         EnterWorldResult result;
@@ -190,6 +196,7 @@ public sealed class GateEntryCoordinator : IDisposable
         {
             if (AuthSession.IsRetryableGameSessionReason(result?.reason))
             {
+                LastRetryReason = result.reason;
                 ScheduleRetry();
                 return;
             }
