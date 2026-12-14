@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Ls015
   m_EditorClassIdentifier: 
   id: Ls015
-  displayName: "\u732A"
+  displayName: "\u91CE\u732A"
   prefab: {fileID: 1584814025185682328, guid: 10cb5eddb402ff042b4caa65ae6e0c75, type: 3}
