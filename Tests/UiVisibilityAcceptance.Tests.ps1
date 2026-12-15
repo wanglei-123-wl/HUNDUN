@@ -1,14 +1,14 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $switcherSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Chat/UI/ChatPanelSwitcher.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Chat/UI/ChatPanelSwitcher.cs') -Raw
 $addSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Chat/UI/添加好友弹窗控制器.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Chat/UI/添加好友弹窗控制器.cs') -Raw
 $requestSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Chat/UI/FriendRequestDialogController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Chat/UI/FriendRequestDialogController.cs') -Raw
 $lifeSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Player/LocalPlayerLifeController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Player/LocalPlayerLifeController.cs') -Raw
 
 function Get-Record([string]$kind, [string]$id) {
     $match = [regex]::Match($scene,

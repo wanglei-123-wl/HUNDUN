@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $panel = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
 $method = [regex]::Match($panel,
     '(?s)private void RenderRequiredMaterials\(AlchemyRecipeDto recipe\).*?(?=\s*private Sprite FindRecipeIcon)').Value
 

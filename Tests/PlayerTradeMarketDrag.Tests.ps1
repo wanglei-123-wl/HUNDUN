@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 # Compile and exercise the shared handler's screen-space Canvas behavior first.
 . (Join-Path $PSScriptRoot '修炼界面关闭与拖动.Tests.ps1')
 
-$meta = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/UI/WindowDragHandle.cs.meta') -Raw
+$meta = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/UI/WindowDragHandle.cs.meta') -Raw
 $guid = [regex]::Match($meta, 'guid: ([0-9a-f]{32})').Groups[1].Value
 Assert-True ((Block 1 '580423508').Contains('component: {fileID: 860000000000400021}') -and
     (Block 114 '860000000000400021').Contains("guid: $guid") -and

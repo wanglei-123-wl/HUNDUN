@@ -17,12 +17,12 @@ function Read-Block([string]$text, [string]$signature) {
     throw "Unclosed production method: $signature"
 }
 
-$network = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/NetworkManager.cs') -Raw -Encoding UTF8
-$controller = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw -Encoding UTF8
-$movement = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.MovementEvents.cs') -Raw -Encoding UTF8
-$protocol = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/MovementEventMessages.cs') -Raw -Encoding UTF8
-$attackGate = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/BasicAttackMovementGate.cs') -Raw -Encoding UTF8
-$messages = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw -Encoding UTF8
+$network = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/NetworkManager.cs') -Raw -Encoding UTF8
+$controller = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw -Encoding UTF8
+$movement = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.MovementEvents.cs') -Raw -Encoding UTF8
+$protocol = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/MovementEventMessages.cs') -Raw -Encoding UTF8
+$attackGate = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/BasicAttackMovementGate.cs') -Raw -Encoding UTF8
+$messages = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw -Encoding UTF8
 $networkMethods = @(
     (Read-Block $network 'public bool Send<T>(')
     (Read-Block $network 'internal bool SendMovementEvent(')
@@ -46,7 +46,7 @@ $update = Read-Block $controller 'private void Update()'
 if ($update.IndexOf('HoldMovementForPotion(MovementNow)') -gt $update.IndexOf('UpdateMovement(CreateInputFrame()') -or
     $update -notmatch 'BlocksActionsForPotion' -or
     (Read-Block $movement 'private bool FlushMovement()') -notmatch 'BlocksActionsForPotion' -or
-    (Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Inventory/Integration/InventoryModuleRuntime.cs') -Raw -Encoding UTF8) -notmatch '\?\.PlayPotionAnimation\(\)') {
+    (Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Inventory/Integration/InventoryModuleRuntime.cs') -Raw -Encoding UTF8) -notmatch '\?\.PlayPotionAnimation\(\)') {
     throw 'Potion lock is not wired into the item callback and movement pump.'
 }
 

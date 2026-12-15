@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$interaction = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/MapTeleporterInteraction.cs') -Raw
+$interaction = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/MapTeleporterInteraction.cs') -Raw
 $pointerMethod = [regex]::Match($interaction,
     '(?s)    private bool TryGetPointer\(out Vector2 position\)\s*\{.*?\r?\n    \}')
 if (-not $pointerMethod.Success) { throw 'Map teleporter pointer handler was not found.' }

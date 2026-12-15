@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $paths = @(
-    'Assets/Scripts/Friend/Protocol/FriendMessages.cs',
-    'Assets/Scripts/Friend/UI/FriendSearchResultItemView.cs'
+    'Assets/代码/Scripts/Friend/Protocol/FriendMessages.cs',
+    'Assets/代码/Scripts/Friend/UI/FriendSearchResultItemView.cs'
 )
 $sources = ($paths | ForEach-Object {
     (Get-Content -LiteralPath (Join-Path $root $_) -Raw) `
@@ -81,7 +81,7 @@ $row.UpdateState($false, $false, $false, $false)
 Check ($button.interactable) 'A temporary failure must allow retry.'
 
 $panel = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Friend/UI/FriendSearchPanelController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Friend/UI/FriendSearchPanelController.cs') -Raw
 Check ($panel.Contains('runtime.SendRequest(player.characterDbId)') -and
     $panel.Contains('result.errorCode == "target_not_found"') -and
     -not $panel.Contains('!player.online')) `

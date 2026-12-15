@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $source = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/UI/ItemDetail/ItemDetailPanelController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/UI/ItemDetail/ItemDetailPanelController.cs') -Raw
 $prefab = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/预制体/查看详情.prefab') -Raw
+    Join-Path $root 'Assets/美术/预制体/查看详情.prefab') -Raw
 $potion = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/掉落物品配置/生命药水.asset') -Raw
+    Join-Path $root 'Assets/代码/掉落物品配置/生命药水.asset') -Raw
 
 function Assert-True($condition, [string]$message) {
     if (-not $condition) { throw $message }

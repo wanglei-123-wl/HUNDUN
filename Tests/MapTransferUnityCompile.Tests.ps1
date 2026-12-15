@@ -4,8 +4,8 @@ $unity = 'C:\Program Files\Unity 2022.3.62f1\Editor\Data'
 $dotnet = Join-Path $unity 'NetCoreRuntime/dotnet.exe'
 $compiler = Join-Path $unity 'DotNetSdkRoslyn/csc.dll'
 $original = Join-Path $root 'Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.rsp'
-$transfer = 'Assets/Scripts/MapTransferCoordinator.cs'
-$interaction = 'Assets/Scripts/MapTeleporterInteraction.cs'
+$transfer = 'Assets/代码/Scripts/MapTransferCoordinator.cs'
+$interaction = 'Assets/代码/Scripts/MapTeleporterInteraction.cs'
 if (-not (Test-Path -LiteralPath $dotnet) -or
     -not (Test-Path -LiteralPath $compiler) -or
     -not (Test-Path -LiteralPath $original) -or
@@ -53,9 +53,9 @@ try {
     if (-not $hasInteraction) {
         $lines.Add('"' + $interaction + '"')
     }
-    foreach ($source in @('Assets/Scripts/MapTransferStatusView.cs',
-        'Assets/Scripts/MapTransferResourcePreflight.cs',
-        'Assets/Scripts/LoginScripts/LoadingBackgroundSlideshow.cs')) {
+    foreach ($source in @('Assets/代码/Scripts/MapTransferStatusView.cs',
+        'Assets/代码/Scripts/MapTransferResourcePreflight.cs',
+        'Assets/代码/Scripts/LoginScripts/LoadingBackgroundSlideshow.cs')) {
         if (-not ($lines | Where-Object { $_.Trim('"') -eq $source })) {
             $lines.Add('"' + $source + '"')
         }

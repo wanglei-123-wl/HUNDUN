@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content (Join-Path $root 'Assets/Scripts/LoginScripts/AuthSession.cs') -Raw
+$source = Get-Content (Join-Path $root 'Assets/代码/Scripts/LoginScripts/AuthSession.cs') -Raw
 
 # Use an in-memory PlayerPrefs double; never touch Unity's real login data.
 $stubs = @'

@@ -1,10 +1,10 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $source = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationPanelToggle.cs') -Raw
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationPanelToggle.cs') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $meta = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationPanelToggle.cs.meta') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationPanelToggle.cs.meta') -Raw
 
 $stubs = @'
 namespace Game.Cultivation.Runtime

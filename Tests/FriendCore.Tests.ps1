@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $files = @(
-    'Assets/Scripts/Friend/Protocol/FriendMessages.cs',
-    'Assets/Scripts/Friend/Model/FriendRequestQueue.cs',
-    'Assets/Scripts/Friend/Model/FriendState.cs'
+    'Assets/代码/Scripts/Friend/Protocol/FriendMessages.cs',
+    'Assets/代码/Scripts/Friend/Model/FriendRequestQueue.cs',
+    'Assets/代码/Scripts/Friend/Model/FriendState.cs'
 )
 $sources = ($files | ForEach-Object {
     (Get-Content (Join-Path $root $_) -Raw) -replace '(?m)^using [^\r\n]+;\r?\n', ''
@@ -191,8 +191,8 @@ Assert-True (-not $state.HasSnapshot -and $state.ReceivedNotices.Count -eq 0 -an
     $state.Friends.Count -eq 0) 'Old connection pushes must not affect new state.'
 
 $runtime = Get-Content (Join-Path $root `
-    'Assets/Scripts/Friend/Runtime/FriendSessionRuntime.cs') -Raw
-$session = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
+    'Assets/代码/Scripts/Friend/Runtime/FriendSessionRuntime.cs') -Raw
+$session = Get-Content (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
 Assert-True ($runtime.Contains('session.LocalWorldEntered += HandleWorldEntered;') -and
     $runtime.Contains('RequestList();') -and
     $runtime.Contains('state.RecordSentRequest(epoch,') -and

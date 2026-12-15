@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $source = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Player/LocalPlayerLifeController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Player/LocalPlayerLifeController.cs') -Raw
 $stubs = @'
 using System;
 using System.Collections;
@@ -332,8 +332,8 @@ Assert-True ($session.AppliedPositions -eq 2 -and
     'Respawn must use the server position and only then resume input.'
 
 $gameSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
-$authority = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.MovementEvents.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
+$authority = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.MovementEvents.cs') -Raw
 Assert-True ($gameSource.Contains('localPlayerInputController?.RestoreRespawnControl()') -and
     $authority.Contains('movementControl.epoch <= deathMovementEpoch') -and
     $authority.Contains('reconciler.ApplyControl(movementControl, false)')) `

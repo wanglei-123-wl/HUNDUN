@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $source = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryBagRightDragScroll.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryBagRightDragScroll.cs') -Raw
 $stubs = @'
 namespace Game.InputSettings
 {
@@ -161,13 +161,13 @@ Add-Type -TypeDefinition ("using System;`n" + $source + "`n" + $stubs) -IgnoreWa
 [InventoryBagRightDragScrollTests]::Run()
 
 $slot = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryBagDragSlot.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryBagDragSlot.cs') -Raw
 foreach ($callback in @('OnBeginDrag', 'OnDrag', 'OnEndDrag')) {
     if ($slot -notmatch ("rightDragScroll\?\." + $callback + "\(eventData\)")) {
         throw "Bag slot does not forward $callback to the right-drag handler."
     }
 }
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 if ($scene -notmatch 'm_GameObject: \{fileID: 1782663210\}[\s\S]*?m_Script: \{fileID: 11500000, guid: e975642c70b7473d9809100e561113bb') {
     throw 'The bag Scroll View is missing its right-drag component.'
 }

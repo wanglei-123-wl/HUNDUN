@@ -2,7 +2,7 @@
 param([string] $ServerProjectRoot = (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'gameserver/GameServer'))
 $ErrorActionPreference = 'Stop'
 $clientRoot = Split-Path $PSScriptRoot -Parent
-$destination = Join-Path $clientRoot 'Assets/Scripts/MapTraversal/Geometry'
+$destination = Join-Path $clientRoot 'Assets/代码/Scripts/MapTraversal/Geometry'
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
 $files = @('IWorldSurfaceQuery.cs', 'ServerMapManifest.cs', 'ServerMapData.cs', 'ServerMapCollider.cs',
     'ServerMapCollisionIndex.cs', 'ServerMapGroundSurfaceIndex.cs', 'ServerMapMeshCollisionIndex.cs',
@@ -103,7 +103,7 @@ foreach ($file in $files) {
     $targetPath = Join-Path $destination $file
     Set-Content -LiteralPath $targetPath -Value ($header + $source + "`n}") -Encoding utf8
     $provenance += [pscustomobject]@{ sourceFile = "Game.BattleCore/Maps/$file"; sourceSha256 = $sourceHash;
-        adaptedFile = "Assets/Scripts/MapTraversal/Geometry/$file"; adaptedSha256 = (Get-FileHash -LiteralPath $targetPath).Hash.ToLowerInvariant() }
+        adaptedFile = "Assets/代码/Scripts/MapTraversal/Geometry/$file"; adaptedSha256 = (Get-FileHash -LiteralPath $targetPath).Hash.ToLowerInvariant() }
 }
 $hashText = ($provenance | Sort-Object sourceFile | ForEach-Object { $_.sourceFile + ':' + $_.sourceSha256 }) -join [char]10
 $hasher = [Security.Cryptography.SHA256]::Create()

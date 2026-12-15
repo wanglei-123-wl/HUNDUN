@@ -1,13 +1,13 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$map = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/Map001 Gameplay.unity') -Raw
-$shell = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
-$panel = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/VillageTeleportPanel.cs') -Raw
-$interaction = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/MapTeleporterInteraction.cs') -Raw
-$session = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
-$panelGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/VillageTeleportPanel.cs.meta') -Raw) -replace '(?s).*guid: ([0-9a-f]{32}).*', '$1'
-$interactionGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/MapTeleporterInteraction.cs.meta') -Raw) -replace '(?s).*guid: ([0-9a-f]{32}).*', '$1'
-$prefabGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/预制体/NPC预制体/传送员.prefab.meta') -Raw) -replace '(?s).*guid: ([0-9a-f]{32}).*', '$1'
+$map = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/Map001 Gameplay.unity') -Raw
+$shell = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
+$panel = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/VillageTeleportPanel.cs') -Raw
+$interaction = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/MapTeleporterInteraction.cs') -Raw
+$session = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
+$panelGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/VillageTeleportPanel.cs.meta') -Raw) -replace '(?s).*guid: ([0-9a-f]{32}).*', '$1'
+$interactionGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/MapTeleporterInteraction.cs.meta') -Raw) -replace '(?s).*guid: ([0-9a-f]{32}).*', '$1'
+$prefabGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/美术/预制体/NPC预制体/传送员.prefab.meta') -Raw) -replace '(?s).*guid: ([0-9a-f]{32}).*', '$1'
 
 if ($shell -notmatch "(?s)--- !u!1 &999270564`r?`n.*?--- !u!114 &999270565`r?`n.*?guid: $panelGuid.*?panelRoot: \{fileID: 497090377\}.*?closeButton: \{fileID: 176687212\}.*?destinations:" -or
     $shell -notmatch '(?s)--- !u!1 &1058282300\r?\n.*?m_Name: "\\u7A7A\\u7075\\u6751\\u6309\\u94AE".*?--- !u!114 &1058282301\r?\n.*?guid: 4e29b1a8efbd4b44bb3f3716e73f07ff' -or

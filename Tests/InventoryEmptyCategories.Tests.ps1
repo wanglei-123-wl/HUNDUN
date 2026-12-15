@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $enums = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Inventory/Model/InventoryEnums.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Inventory/Model/InventoryEnums.cs') -Raw
 $panel = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Inventory/Presentation/InventoryPanelView.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/InventoryPanelView.cs') -Raw
 $presenter = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryBagGridPresenter.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryBagGridPresenter.cs') -Raw
 
 if ($presenter -notmatch '(?s)private bool MatchesCategory\(.*?if \(panel\.CurrentCategory == InventoryItemCategory\.Pill\s*\|\| panel\.CurrentCategory == InventoryItemCategory\.Other\)\s*return false;' -or
     $presenter -notmatch '(?s)drag\.enabled = showAll \|\| allowEquipmentDrag \|\| allowConsumableDrag;' -or

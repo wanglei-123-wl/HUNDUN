@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$presenter = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/HeartbeatLatencyTextPresenter.cs') -Raw
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$presenter = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/HeartbeatLatencyTextPresenter.cs') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 
 $stubs = @'
 namespace UnityEngine

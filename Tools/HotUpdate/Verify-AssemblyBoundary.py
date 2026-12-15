@@ -1,4 +1,4 @@
-"""Audit every Assets script, including future scripts outside Assets/Scripts."""
+"""Audit every Assets script, including future scripts outside Assets/代码/Scripts."""
 import argparse
 import collections
 import hashlib
@@ -51,9 +51,9 @@ def inspect(root):
             failures.append("Editor source in runtime assembly: " + relative)
         if not editor and owner not in ("QiDao.GameLogic", "QiDao.Bootstrap", "QiDao.Contracts", "EZhex1991.EZSoftBone"):
             failures.append("Unapproved fixed runtime assembly: " + relative)
-        if owner == "QiDao.Bootstrap" and not relative.startswith("Assets/Bootstrap/Runtime/"):
+        if owner == "QiDao.Bootstrap" and not relative.startswith("Assets/代码/Bootstrap/Runtime/"):
             failures.append("Business script leaked into bootstrap: " + relative)
-        if owner == "QiDao.Contracts" and not relative.startswith("Assets/Bootstrap/Contracts/"):
+        if owner == "QiDao.Contracts" and not relative.startswith("Assets/代码/Bootstrap/Contracts/"):
             failures.append("Business script leaked into contracts: " + relative)
         scripts.append(dict(path=relative, assembly=owner, editorOnly=editor, guid=guid,
                             sha256=hashlib.sha256(path.read_bytes()).hexdigest()))

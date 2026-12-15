@@ -1,13 +1,13 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $service = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/UI/ItemDetail/ItemDetailHoverService.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/UI/ItemDetail/ItemDetailHoverService.cs') -Raw
 $panel = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/UI/ItemDetail/ItemDetailPanelController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/UI/ItemDetail/ItemDetailPanelController.cs') -Raw
 $trigger = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/UI/ItemDetail/ItemDetailHoverTrigger.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/UI/ItemDetail/ItemDetailHoverTrigger.cs') -Raw
 $drag = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/UI/ItemDetail/ItemDetailPanelDragHandle.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/UI/ItemDetail/ItemDetailPanelDragHandle.cs') -Raw
 
 function Assert-True($condition, [string]$message) {
     if (-not $condition) { throw $message }
@@ -48,7 +48,7 @@ Assert-True ($drag -match 'IPointerClickHandler' -and
 Write-Output 'Item detail multiple popup checks passed.'
 
 $serviceSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/UI/ItemDetail/ItemDetailHoverService.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/UI/ItemDetail/ItemDetailHoverService.cs') -Raw
 $dragSource = $drag -replace '(?m)^using [^;]+;\r?\n', ''
 $stubs = @'
 namespace Game.InputSettings

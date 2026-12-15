@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$rules = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Model/V2/InventoryWorldDropRules.cs') -Raw
+$rules = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Model/V2/InventoryWorldDropRules.cs') -Raw
 Add-Type -TypeDefinition $rules
 function Assert-True($condition, [string]$message) {
     if (-not $condition) { throw $message }
@@ -18,11 +18,11 @@ foreach ($cases in @(
     Assert-True (-not $type::ShouldOffer($cases[0], $cases[1],
         $cases[2], $cases[3], $cases[4])) 'Protected drop must not offer world drop.'
 }
-$drag = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryBagDragSlot.cs') -Raw
-$presenter = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryBagGridPresenter.cs') -Raw
-$session = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Integration/V2/InventoryV2Session.cs') -Raw
-$equipment = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryEquipmentSlotView.cs') -Raw
-$view = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryDiscardConfirmationView.cs') -Raw
+$drag = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryBagDragSlot.cs') -Raw
+$presenter = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryBagGridPresenter.cs') -Raw
+$session = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Integration/V2/InventoryV2Session.cs') -Raw
+$equipment = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryEquipmentSlotView.cs') -Raw
+$view = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryDiscardConfirmationView.cs') -Raw
 Assert-True ($drag.Contains('InventoryWorldDropRules.ShouldOffer(') -and
     $drag.Contains('EventSystem.current.RaycastAll(') -and
     $drag.Contains('WorldDropOffered?.Invoke(releasedIdentity)') -and

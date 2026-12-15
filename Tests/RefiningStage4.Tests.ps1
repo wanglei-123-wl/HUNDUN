@@ -1,15 +1,15 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $paths = @(
-    'Assets/Scripts/Cultivation/Protocol/RefiningMessages.cs'
-    'Assets/Scripts/Cultivation/Protocol/RefiningPreviewCalculator.cs'
-    'Assets/Scripts/Cultivation/Protocol/RefiningTaskClock.cs'
+    'Assets/代码/Scripts/Cultivation/Protocol/RefiningMessages.cs'
+    'Assets/代码/Scripts/Cultivation/Protocol/RefiningPreviewCalculator.cs'
+    'Assets/代码/Scripts/Cultivation/Protocol/RefiningTaskClock.cs'
 )
 $source = ($paths | ForEach-Object {
     (Get-Content -LiteralPath (Join-Path $root $_) -Raw) -replace
         '(?m)^using [^;]+;\r?\n', ''
 }) -join "`n"
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 
 $stubs = @'
 using System;
@@ -60,9 +60,9 @@ Assert-True (-not [Game.Cultivation.Protocol.RefiningTaskClock]::TryCreate(
     'Missing server time cannot silently use the local wall clock.'
 
 $leftMeta = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/RefiningTaskPresenter.cs.meta') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/RefiningTaskPresenter.cs.meta') -Raw
 $rightMeta = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationProgressPresenter.cs.meta') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationProgressPresenter.cs.meta') -Raw
 $leftGuid = [regex]::Match($leftMeta, '(?m)^guid: ([0-9a-f]{32})\r?$').Groups[1].Value
 $rightGuid = [regex]::Match($rightMeta, '(?m)^guid: ([0-9a-f]{32})\r?$').Groups[1].Value
 Assert-True ($leftGuid -ne '' -and $rightGuid -ne '' -and

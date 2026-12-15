@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Item/Config/RemoteItemIconCache.cs') -Raw
+$source = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Item/Config/RemoteItemIconCache.cs') -Raw
 $sourceUsings = [regex]::Matches($source, '(?m)^using [^;]+;') |
     ForEach-Object Value
 $sourceBody = [regex]::Replace($source, '(?m)^using [^;]+;\r?\n', '')

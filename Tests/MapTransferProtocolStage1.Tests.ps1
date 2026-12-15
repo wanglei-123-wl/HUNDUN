@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$messages = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
-$network = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/NetworkManager.cs') -Raw
+$messages = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
+$network = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/NetworkManager.cs') -Raw
 
 function Extract([string]$text, [string]$pattern) {
     $match = [regex]::Match($text, $pattern)
@@ -19,11 +19,11 @@ $pause = Extract $network '(?ms)^    public bool SetSceneOperationsPaused\(long 
 $getter = Extract $network '(?s)    public string SceneSessionId => IsConnected.*?sceneSessionId : null;'
 
 if ($messages -notmatch '(?s)class EnterWorldResult : NetMessageBase\s*\{.*?public string sceneSessionId;' -or
-    (Get-Content (Join-Path $root 'Assets/Scripts/Loot/Protocol/LootMessageDtos.cs') -Raw) -notmatch
+    (Get-Content (Join-Path $root 'Assets/代码/Scripts/Loot/Protocol/LootMessageDtos.cs') -Raw) -notmatch
         'class LootPickupMessageDto : MovementReferencedRequest' -or
-    (Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Protocol/V2/InventoryV2Messages.cs') -Raw) -notmatch
+    (Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Protocol/V2/InventoryV2Messages.cs') -Raw) -notmatch
         '(?s)class InventoryV2ItemUseRequestDto : NetMessageBase\s*\{\s*public string sceneSessionId;' -or
-    (Get-Content (Join-Path $root 'Assets/Scripts/NetWork/BattleSync/Protocol/SnapshotRepairMessages.cs') -Raw) -notmatch
+    (Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/BattleSync/Protocol/SnapshotRepairMessages.cs') -Raw) -notmatch
         'public string sceneSessionId;') {
     throw 'A scene request DTO is missing sceneSessionId.'
 }

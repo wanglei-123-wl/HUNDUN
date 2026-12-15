@@ -8,7 +8,7 @@ if (-not (Test-Path -LiteralPath $engine)) { throw "UnityEngine.CoreModule.dll w
 $dir = [IO.Directory]::CreateTempSubdirectory('monster-position-tests-').FullName
 $project = Join-Path $dir 'MonsterPositionPlayback.Tests.csproj'
 $enginePath = [Security.SecurityElement]::Escape($engine)
-$runtimeSource = [Security.SecurityElement]::Escape((Join-Path $root 'Assets/Scripts/Monster/Movement/MonsterPositionPlayback.cs'))
+$runtimeSource = [Security.SecurityElement]::Escape((Join-Path $root 'Assets/代码/Scripts/Monster/Movement/MonsterPositionPlayback.cs'))
 $testSource = [Security.SecurityElement]::Escape((Join-Path $PSScriptRoot 'MonsterPositionPlayback.Tests.cs'))
 @"
 <Project Sdk="Microsoft.NET.Sdk">

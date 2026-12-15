@@ -1,12 +1,12 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $paths = @(
-    'Assets/Scripts/InputSettings/InputBinding.cs'
-    'Assets/Scripts/InputSettings/InputActionCatalog.cs'
-    'Assets/Scripts/InputSettings/GameInputSettings.cs'
-    'Assets/Scripts/InputSettings/GameKeyboardInput.cs'
-    'Assets/Scripts/InputSettings/GamePointerInput.cs'
-    'Assets/Scripts/InputSettings/UiPointerRouter.cs'
+    'Assets/代码/Scripts/InputSettings/InputBinding.cs'
+    'Assets/代码/Scripts/InputSettings/InputActionCatalog.cs'
+    'Assets/代码/Scripts/InputSettings/GameInputSettings.cs'
+    'Assets/代码/Scripts/InputSettings/GameKeyboardInput.cs'
+    'Assets/代码/Scripts/InputSettings/GamePointerInput.cs'
+    'Assets/代码/Scripts/InputSettings/UiPointerRouter.cs'
 )
 $files = @($paths | ForEach-Object { Get-Content -LiteralPath (Join-Path $root $_) -Raw -Encoding UTF8 })
 $usings = @($files | ForEach-Object {

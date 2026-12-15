@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $captureSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/CharacterPanel/Presentation/CharacterPanelPointerCapture.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/CharacterPanel/Presentation/CharacterPanelPointerCapture.cs') -Raw
 $guardSource = (Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Player/GameplayUiInputGuard.cs') -Raw) `
+    Join-Path $root 'Assets/代码/Scripts/Player/GameplayUiInputGuard.cs') -Raw) `
     -replace '(?m)^using [^\r\n]+;\r?\n', ''
 
 $stubs = @'
@@ -377,7 +377,7 @@ Assert-Blocked $true 'Inventory release must stay blocked for that frame.'
 Assert-Blocked $false 'Gameplay must resume after inventory release.'
 
 $cameraSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Player/ThirdPersonCameraFollow.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Player/ThirdPersonCameraFollow.cs') -Raw
 if ($cameraSource -notmatch '(?s)GameplayUiInputGuard\.BlocksCameraInput\)\s*\{\s*CancelCameraDrag\(' -or
     $cameraSource -notmatch 'leftDragging = GamePointerInput\.DraggedInWorld\(GameInputAction.FreeLook\)' -or
     $cameraSource -notmatch 'rightDragging = GamePointerInput\.DraggedInWorld\(GameInputAction.SteerLook\)') {
@@ -385,9 +385,9 @@ if ($cameraSource -notmatch '(?s)GameplayUiInputGuard\.BlocksCameraInput\)\s*\{\
 }
 
 foreach ($path in @(
-    'Assets/Scripts/CharacterPanel/Presentation/CharacterPanelToggle.cs',
-    'Assets/Scripts/PlayerTrade/Presentation/PlayerTradeMarketToggleController.cs',
-    'Assets/Scripts/Inventory/Integration/InventoryModuleRuntime.cs'
+    'Assets/代码/Scripts/CharacterPanel/Presentation/CharacterPanelToggle.cs',
+    'Assets/代码/Scripts/PlayerTrade/Presentation/PlayerTradeMarketToggleController.cs',
+    'Assets/代码/Scripts/Inventory/Integration/InventoryModuleRuntime.cs'
 )) {
     $source = Get-Content -LiteralPath (Join-Path $root $path) -Raw
     if ($source -notmatch 'GameKeyboardInput.WasPressed\([^)]+\)\s*&&\s*!GameplayUiInputGuard.BlocksWindowShortcuts') {
@@ -395,7 +395,7 @@ foreach ($path in @(
     }
 }
 
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 foreach ($id in @('411326658', '1523190448', '1966549455')) {
     if ($scene -notmatch "(?s)--- !u!223 &$id`r?`n(?:(?!--- !u!).)*m_Enabled: 1(?:(?!--- !u!).)*m_RenderMode: 0") {
         throw "WorldShell canvas $id must support screen-space UI raycasts."

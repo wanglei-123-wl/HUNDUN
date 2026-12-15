@@ -49,7 +49,7 @@ $network.Sent.Clear()
 Assert-LearnRejection 'learn_pending' 415 $inventory.CurrentSnapshot
 
 $inventoryEntry = Get-Content (Join-Path $root `
-    'Assets/Scripts/Inventory/Integration/V2/InventoryV2Session.cs') -Raw
+    'Assets/代码/Scripts/Inventory/Integration/V2/InventoryV2Session.cs') -Raw
 if (-not $inventoryEntry.Contains(
     '[Forging][Learn] rejected reason=runtime_missing')) {
     throw 'Missing runtime must have its own diagnostic log.'

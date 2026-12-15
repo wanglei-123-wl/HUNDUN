@@ -1,14 +1,14 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$coordinator = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/MapTransferCoordinator.cs') -Raw
-$catalog = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/WorldMapSceneCatalog.cs') -Raw
+$coordinator = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/MapTransferCoordinator.cs') -Raw
+$catalog = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/WorldMapSceneCatalog.cs') -Raw
 $catalog = [regex]::Replace($catalog, '(?m)^using [^;]+;\r?\n', '')
-$messages = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
+$messages = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
 $transferDtos = [regex]::Match($messages,
     '(?s)\[Serializable\]\s*public sealed class MapTransferOptionsRequest.*?(?=\[Serializable\]\s*public class ServerErrorMessage)')
 if (-not $transferDtos.Success) { throw 'Map transfer DTOs were not found.' }
 $coordinator = [regex]::Replace($coordinator, '(?m)^using [^;]+;\r?\n', '')
-$preflight = (Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/MapTransferResourcePreflight.cs') -Raw) `
+$preflight = (Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/MapTransferResourcePreflight.cs') -Raw) `
     -replace '(?m)^using [^;]+;\r?\n', ''
 
 $stubs = @'

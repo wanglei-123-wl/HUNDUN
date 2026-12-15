@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = (Get-Content (Join-Path $root 'Assets/Scripts/Alchemy/Protocol/AlchemyTaskClock.cs') -Raw) `
+$source = (Get-Content (Join-Path $root 'Assets/代码/Scripts/Alchemy/Protocol/AlchemyTaskClock.cs') -Raw) `
     -replace '(?m)^using System;\r?\n', ''
 $stub = @'
 namespace Game.Alchemy.Protocol
@@ -52,11 +52,11 @@ Assert-True (-not [Game.Alchemy.Protocol.AlchemyTaskClock]::TryCreate(
     $task, 1800000005000L, 100.0, [ref]$clock)) `
     'A zero-duration task must not divide by zero.'
 
-$panel = Get-Content (Join-Path $root 'Assets/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
+$panel = Get-Content (Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
 $tickBody = [regex]::Match($panel,
     '(?s)private void TickTask\(\).*?(?=private static string TaskName)').Value
-$runtime = Get-Content (Join-Path $root 'Assets/Scripts/Alchemy/Runtime/AlchemySessionRuntime.cs') -Raw
-$scene = Get-Content (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$runtime = Get-Content (Join-Path $root 'Assets/代码/Scripts/Alchemy/Runtime/AlchemySessionRuntime.cs') -Raw
+$scene = Get-Content (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $panelBlock = [regex]::Match($scene,
     '(?s)--- !u!114 &860000000000100003\s+MonoBehaviour:.*?(?=--- !u!)').Value
 $barBlock = [regex]::Match($scene,

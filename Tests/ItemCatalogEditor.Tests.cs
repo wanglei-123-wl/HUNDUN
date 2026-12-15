@@ -16,12 +16,12 @@ internal static class ItemCatalogEditorTests
             new ItemDefinition { ItemId = "legacy" }
         });
         UnityEditor.AssetDatabase.Register(
-            "Assets/Data/Items/ItemDefinitionTable.asset", table);
+            "Assets/代码/Data/Items/ItemDefinitionTable.asset", table);
 
         var first = MakeAsset("first");
         var second = MakeAsset("second");
-        UnityEditor.AssetDatabase.Register("Assets/Data/Items/B/Second.asset", second);
-        UnityEditor.AssetDatabase.Register("Assets/Data/Items/A/First.asset", first);
+        UnityEditor.AssetDatabase.Register("Assets/代码/Data/Items/B/Second.asset", second);
+        UnityEditor.AssetDatabase.Register("Assets/代码/Data/Items/A/First.asset", first);
 
         Process(refresh: false);
         Check(UnityEditor.AssetDatabase.Saves == 0 && GetReferences(table).Count == 0,
@@ -69,7 +69,7 @@ internal static class ItemCatalogEditorTests
             new ItemDefinition { ItemId = "legacy" }
         });
         UnityEditor.AssetDatabase.Register(
-            "Assets/Data/Items/ItemDefinitionTable.asset", table);
+            "Assets/代码/Data/Items/ItemDefinitionTable.asset", table);
         var first = MakeAsset("first");
         var second = MakeAsset("weapon_xingyun_001_item");
         UnityEditor.AssetDatabase.Register("Assets/Items/First.asset", first);
@@ -125,7 +125,7 @@ internal static class ItemCatalogEditorTests
         UnityEditor.AssetDatabase.Reset();
         var table = new ItemDefinitionTable();
         UnityEditor.AssetDatabase.Register(
-            "Assets/Data/Items/ItemDefinitionTable.asset", table);
+            "Assets/代码/Data/Items/ItemDefinitionTable.asset", table);
         var oldEquipment = MakeAsset("old_equipment_item");
         oldEquipment.Definition.Category = ItemCategory.Equipment;
         SetField(table, "itemAssets", new List<ItemDefinitionAsset> { oldEquipment });

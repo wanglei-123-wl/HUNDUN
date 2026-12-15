@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $sources = @(
-    'Assets/Scripts/NetWork/BattleSync/Protocol/BattleSyncProtocolConstants.cs'
-    'Assets/Scripts/NetWork/BattleSync/Protocol/SnapshotRepairMessages.cs'
-    'Assets/Scripts/NetWork/BattleSync/Services/SnapshotRepairService.cs'
+    'Assets/代码/Scripts/NetWork/BattleSync/Protocol/BattleSyncProtocolConstants.cs'
+    'Assets/代码/Scripts/NetWork/BattleSync/Protocol/SnapshotRepairMessages.cs'
+    'Assets/代码/Scripts/NetWork/BattleSync/Services/SnapshotRepairService.cs'
 ) | ForEach-Object { Get-Content -LiteralPath (Join-Path $root $_) -Raw }
 $sources = $sources | ForEach-Object {
     [regex]::Replace($_, '(?m)^using [^;]+;\r?\n', '')

@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-Add-Type -Path (Join-Path $root 'Assets/Editor/ReleaseDuplicatePolicy.cs')
+Add-Type -Path (Join-Path $root 'Assets/代码/Editor/ReleaseDuplicatePolicy.cs')
 if (![ReleaseDuplicatePolicy]::IsSmallMetadata('0000000000000000f000000000000000', [long[]]@(10304), 268) -or
     ![ReleaseDuplicatePolicy]::IsSmallMetadata('424a8351358298f49830eb6d76d863c4', [long[]]@(4890085278179872738), 44)) {
     throw 'The measured tiny engine/bake placeholders should remain explicitly classified.'

@@ -1,10 +1,10 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$messages = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
-$session = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
-$item = Get-Content (Join-Path $root 'Assets/掉落物品配置/灵石.asset') -Raw
-$table = Get-Content (Join-Path $root 'Assets/Data/Items/ItemDefinitionTable.asset') -Raw
-$itemMeta = Get-Content (Join-Path $root 'Assets/掉落物品配置/灵石.asset.meta') -Raw
+$messages = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
+$session = Get-Content (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
+$item = Get-Content (Join-Path $root 'Assets/代码/掉落物品配置/灵石.asset') -Raw
+$table = Get-Content (Join-Path $root 'Assets/代码/Data/Items/ItemDefinitionTable.asset') -Raw
+$itemMeta = Get-Content (Join-Path $root 'Assets/代码/掉落物品配置/灵石.asset.meta') -Raw
 
 if ($item -notmatch 'ItemId: ling_shi' -or
     $item -notmatch 'DisplayName: "\\u7075\\u77F3"' -or

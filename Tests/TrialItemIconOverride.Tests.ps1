@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$config = Join-Path $root 'Assets/Scripts/Item/Config'
+$config = Join-Path $root 'Assets/代码/Scripts/Item/Config'
 $sources = @(
     'ItemCategory.cs',
     'ItemDetailTypes.cs',
@@ -214,8 +214,8 @@ if (-not [object]::ReferenceEquals($table.GetOrDefault($material.ItemId), $mater
 }
 
 $cache = Get-Content -LiteralPath (Join-Path $config 'RemoteItemIconCache.cs') -Raw
-$startup = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupContentUpdate.cs') -Raw
-$gameStartup = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/HotUpdate/GameStartupContent.cs') -Raw
+$startup = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupContentUpdate.cs') -Raw
+$gameStartup = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/HotUpdate/GameStartupContent.cs') -Raw
 if ($cache -notmatch 'locator.Keys' -or
     $cache -notmatch 'locator.Locate\(address, typeof\(Sprite\)' -or
     $cache -notmatch 'HasSpriteAddress\(LegacyAddress\)' -or

@@ -4,7 +4,7 @@ prepare_migration.py 只生成方案。普通放行要求完整源文件校验�
 --metadata-only-with-build-hold 仅允许已证明的图片读取差异：直接读取、Git身份和隔离副本匹配原基线，最后的重复读取一致，全部导入元数据正常。
 该选项不放行资源构建，不改变任何预期哈希，不覆盖图片。
 
-PackingMetadataMigration.cs 只复制到 C:/QiDaoBuild 隔离工程的 Assets/Editor 中执行。
+PackingMetadataMigration.cs 只复制到 C:/QiDaoBuild 隔离工程的 Assets/代码/Editor 中执行。
 迁移只保存 Addressables 分组、模式与显式入口，保留原地址、标签、资产GUID和导入依赖。
 物品表与轻量掉落物预制体的互相引用保留在同包中；动画FBX避免作为整文件显式根而引入无用对象。
 

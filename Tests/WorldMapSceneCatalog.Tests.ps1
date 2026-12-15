@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$catalogPath = Join-Path $root 'Assets/Scripts/WorldMapSceneCatalog.cs'
+$catalogPath = Join-Path $root 'Assets/代码/Scripts/WorldMapSceneCatalog.cs'
 Add-Type -Path $catalogPath
 
 $cases = @(
@@ -33,7 +33,7 @@ foreach ($i in 5..10) {
     $address = $null
     $resolvedScene = $null
     $resolvedMap = $null
-    $meta = Join-Path $root "Assets/地图/$scene/Generated/${scene}_Gameplay.unity.meta"
+    $meta = Join-Path $root "Assets/美术/地图/$scene/Generated/${scene}_Gameplay.unity.meta"
     $guid = [regex]::Match((Get-Content -LiteralPath $meta -Raw), '(?m)^guid: ([a-f0-9]{32})\r?$').Groups[1].Value
     if (!$guid -or
         ![WorldMapSceneCatalog]::TryGetAddress($scene, $map, [ref]$address) -or $address -cne $expectedAddress -or
@@ -47,16 +47,16 @@ foreach ($i in 5..10) {
     }
 }
 
-$messages = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
+$messages = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
 $group = $remoteMaps
-$migration = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Item/Editor/UsedGameContentMigration.cs') -Raw
-$updater = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupContentUpdate.cs') -Raw
-$integration = Get-Content -LiteralPath (Join-Path $root 'Assets/Editor/Map001IntegrationSetup.cs') -Raw
+$migration = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Item/Editor/UsedGameContentMigration.cs') -Raw
+$updater = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupContentUpdate.cs') -Raw
+$integration = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Editor/Map001IntegrationSetup.cs') -Raw
 $demoGuid = [regex]::Match(
-    (Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/Demo 1 Map.unity.meta') -Raw),
+    (Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/Demo 1 Map.unity.meta') -Raw),
     '(?m)^guid: ([0-9a-f]{32})\r?$').Groups[1].Value
 $villageGuid = [regex]::Match(
-    (Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/Map001 Gameplay.unity.meta') -Raw),
+    (Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/Map001 Gameplay.unity.meta') -Raw),
     '(?m)^guid: ([0-9a-f]{32})\r?$').Groups[1].Value
 
 if (!$demoGuid -or !$villageGuid) { throw 'Map scene GUIDs must resolve before checking group ownership.' }

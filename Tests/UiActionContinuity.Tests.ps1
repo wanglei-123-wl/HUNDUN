@@ -7,7 +7,7 @@ $fixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ContinuousBasicAtt
 $fixtureStart = $fixture.IndexOf('$input =')
 Invoke-Expression $fixture.Substring($fixtureStart, $fixture.IndexOf('$sources =') - $fixtureStart)
 
-$controllerSource = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw -Encoding UTF8
+$controllerSource = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw -Encoding UTF8
 $actualKeys = (Read-Block $controllerSource 'private PlayerInputKeys ReadKeys(')
 $actualHeld = (Read-Block $controllerSource 'private static PlayerInputActions ReadHeldActions(')
 $extraMethods = @(
@@ -272,7 +272,7 @@ public static class UiActionContinuityTests
 }
 '@.Replace('__EXTRA_METHODS__', $extraMethods)
 $keyboardDefinitions = @('InputBinding.cs', 'InputActionCatalog.cs') | ForEach-Object {
-    Get-Content -LiteralPath (Join-Path $root "Assets/Scripts/InputSettings/$_") -Raw -Encoding UTF8
+    Get-Content -LiteralPath (Join-Path $root "Assets/代码/Scripts/InputSettings/$_") -Raw -Encoding UTF8
 }
 $sourceBodies = @($stubs, $inputFrame, $motor, $selection, $gate, $harness, $tests, ($keyboardDefinitions -join "`n")) -join "`n"
 $sources = "using System;`nusing System.Linq;`nusing System.Collections.Generic;`nusing UnityEngine;`nusing Game.InputSettings;`n" +

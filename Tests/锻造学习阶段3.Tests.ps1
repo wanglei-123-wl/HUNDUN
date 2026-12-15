@@ -197,7 +197,7 @@ Assert-True ($state.Apply($newer, $dto.snapshot, 43, 1002).ToString() -eq
     '已更新' -and $state.Snapshot.learnedRecipeIds.Count -eq 2) `
     'A newer server time can advance learned recipes at the same task revision.'
 
-$panel = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造面板视图.cs') -Raw
+$panel = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造面板视图.cs') -Raw
 Assert-True ($panel.Contains('runtime.LearnedRecipesChanged +=') -and
     $panel.Contains('runtime.IsRecipeLearned(recipeId)') -and
     $panel.Contains('FindIcon(current.outputItemId)')) `

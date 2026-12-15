@@ -15,14 +15,24 @@ if($summary.status -ne 'completed' -or !$summary.nativeBuildSucceeded -or !$summ
 $build=Get-Content -LiteralPath $summary.buildReport -Raw -Encoding UTF8|ConvertFrom-Json
 $request=Get-Content -LiteralPath (Join-Path (Split-Path $summary.buildReport -Parent) 'build-request.json') -Raw -Encoding UTF8|ConvertFrom-Json
 if($manifest.remoteLoadPath.TrimEnd('/') -ne $build.resourceServer.TrimEnd('/')){throw 'Resource endpoint differs from the existing client.'}
+$project=Split-Path $PSScriptRoot -Parent
+$scriptRoot=Join-Path $project 'Assets/代码/Scripts'
+$scriptPrefix=[IO.Path]::GetFullPath($scriptRoot)+[IO.Path]::DirectorySeparatorChar
 $sources=@($request.productionSourceFiles)
 $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach($source in $sources){
-    if((Get-FileHash -LiteralPath $source.original -Algorithm SHA256).Hash.ToLowerInvariant() -ne $source.sha256){throw ('Client script changed: '+$source.relativePath)}
-    $null=$seen.Add([IO.Path]::GetFullPath($source.original))
+    $relativePath=([string]$source.relativePath).Replace('\','/')
+    if($relativePath.StartsWith('Assets/Scripts/',[StringComparison]::Ordinal)){
+        $relativePath='Assets/代码/'+$relativePath.Substring('Assets/'.Length)
+    }
+    $currentPath=[IO.Path]::GetFullPath((Join-Path $project $relativePath))
+    if(!$currentPath.StartsWith($scriptPrefix,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath $currentPath -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $currentPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $source.sha256){
+        throw ('Client script changed: '+$source.relativePath)
+    }
+    $null=$seen.Add($currentPath)
 }
-$project=Split-Path $PSScriptRoot -Parent
-$current=@(Get-ChildItem -LiteralPath (Join-Path $project 'Assets/Scripts') -Recurse -File|Where-Object {$_.Name -like '*.cs' -or $_.Name -like '*.cs.meta'})
+$current=@(Get-ChildItem -LiteralPath $scriptRoot -Recurse -File|Where-Object {$_.Name -like '*.cs' -or $_.Name -like '*.cs.meta'})
 if($current.Count -ne $seen.Count -or @($current|Where-Object {!$seen.Contains($_.FullName)}).Count){throw 'The client script file set changed.'}
 $baseline=@($request.playerContentFiles|Where-Object relativePath -Like '*.bundle')
 $newPlayer=[IO.Path]::GetFullPath([string]$manifest.playerContentDirectory).TrimEnd('\','/')

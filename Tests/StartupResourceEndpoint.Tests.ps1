@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$url = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupResourceUrl.cs') -Raw
-$endpoint = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupResourceEndpoint.cs') -Raw
-$settings = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupResourceServerSettings.cs') -Raw
+$url = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupResourceUrl.cs') -Raw
+$endpoint = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupResourceEndpoint.cs') -Raw
+$settings = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupResourceServerSettings.cs') -Raw
 $stubs = @'
 namespace UnityEngine
 {
@@ -105,7 +105,7 @@ foreach ($name in @('catalog_0.1.hash', 'catalog_0.1.json', 'scenes.bundle')) {
     }
 }
 $local = [UnityEngine.ResourceManagement.ResourceLocations.TestLocation]::new()
-$local.InternalId = 'Assets/Scenes/启动场景.unity'
+$local.InternalId = 'Assets/美术/Scenes/启动场景.unity'
 if ($transform.Invoke($local) -ne $local.InternalId) {
     throw 'Bootstrap content must not be redirected.'
 }

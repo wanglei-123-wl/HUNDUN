@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/MapTransferStatusView.cs') -Raw
+$source = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/MapTransferStatusView.cs') -Raw
 # Exercise the actual timing, destination and error methods without native Canvas construction.
 $source = $source -replace '(?m)^using [^;]+;\r?\n', ''
 $source = [regex]::Replace($source,

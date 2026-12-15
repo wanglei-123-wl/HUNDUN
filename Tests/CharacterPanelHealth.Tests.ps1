@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$presenter = Get-Content (Join-Path $root 'Assets/Scripts/CharacterPanel/Presentation/CharacterPanelPresenter.cs') -Raw
-$display = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationProgressDisplay.cs') -Raw
-$scene = Get-Content (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
-$sessionSource = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
+$presenter = Get-Content (Join-Path $root 'Assets/代码/Scripts/CharacterPanel/Presentation/CharacterPanelPresenter.cs') -Raw
+$display = Get-Content (Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationProgressDisplay.cs') -Raw
+$scene = Get-Content (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
+$sessionSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
 
 $stubs = @'
 namespace UnityEngine
@@ -480,7 +480,7 @@ if (-not ($bindingsPresent -and $entryHpPresent -and $entryRevisionPresent)) {
     throw 'Scene and enter_world self bindings must remain connected.'
 }
 
-$worldScene = (Get-Content (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw) -replace "`r`n", "`n"
+$worldScene = (Get-Content (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw) -replace "`r`n", "`n"
 $worldPresenter = [regex]::Match($worldScene,
     '(?ms)^--- !u!114 &\d+\r?\n(?:(?!^--- !u!).)*?m_Script: \{fileID: 11500000, guid: c58c60ffbd7741429aeec66f2da79d4d, type: 3\}(?:(?!^--- !u!).)*').Value
 if (-not $worldPresenter) { throw 'WorldShell character presenter is missing.' }

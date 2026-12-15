@@ -5,8 +5,8 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Assets/Scripts/PlayerTrade/Protocol/PlayerTradeMessages.cs" />
-    <Compile Include="../Assets/Scripts/PlayerTrade/Protocol/PlayerTradeRequestSequence.cs" />
+    <Compile Include="../Assets/代码/Scripts/PlayerTrade/Protocol/PlayerTradeMessages.cs" />
+    <Compile Include="../Assets/代码/Scripts/PlayerTrade/Protocol/PlayerTradeRequestSequence.cs" />
     <Compile Include="PlayerTradeSession.Tests.cs" />
   </ItemGroup>
 </Project>

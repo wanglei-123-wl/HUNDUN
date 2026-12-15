@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $scene = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $source = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Combat/Skills/快捷栏图标显示控制器.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Combat/Skills/快捷栏图标显示控制器.cs') -Raw
 $protocol = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Inventory/Protocol/V2/QuickbarMessages.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Inventory/Protocol/V2/QuickbarMessages.cs') -Raw
 
 function Get-Record([string]$kind, [string]$id) {
     $match = [regex]::Match($scene,

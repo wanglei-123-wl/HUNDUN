@@ -1,15 +1,15 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $controller = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/怪物状态机/LS.controller') -Raw
+    Join-Path $root 'Assets/美术/怪物状态机/LS.controller') -Raw
 $driverSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Monster/Animation/FlyingMonsterAnimatorDriver.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Monster/Animation/FlyingMonsterAnimatorDriver.cs') -Raw
 $interfaceSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Monster/Animation/IMonsterAnimatorDriver.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Monster/Animation/IMonsterAnimatorDriver.cs') -Raw
 $prefab = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/预制体/怪物预制体/FlyingMonsterRoot.prefab') -Raw
+    Join-Path $root 'Assets/美术/预制体/怪物预制体/FlyingMonsterRoot.prefab') -Raw
 $controllerGuid = [regex]::Match(
-    (Get-Content -LiteralPath (Join-Path $root 'Assets/怪物状态机/LS.controller.meta') -Raw),
+    (Get-Content -LiteralPath (Join-Path $root 'Assets/美术/怪物状态机/LS.controller.meta') -Raw),
     '(?m)^guid: ([0-9a-f]+)$').Groups[1].Value
 
 function Get-AnimatorBlock([string]$content, [string]$fileId) {

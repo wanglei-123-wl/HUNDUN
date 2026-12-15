@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $scene = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $source = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Inventory/Presentation/InventoryCategorySelectionView.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/InventoryCategorySelectionView.cs') -Raw
 $meta = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Inventory/Presentation/InventoryCategorySelectionView.cs.meta') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/InventoryCategorySelectionView.cs.meta') -Raw
 
 function Assert-True([bool]$condition, [string]$message) {
     if (-not $condition) { throw $message }

@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $trigger = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/UI/ItemDetail/ItemDetailHoverTrigger.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/UI/ItemDetail/ItemDetailHoverTrigger.cs') -Raw
 $service = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/UI/ItemDetail/ItemDetailHoverService.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/UI/ItemDetail/ItemDetailHoverService.cs') -Raw
 
 function Assert-True($condition, [string]$message) {
     if (-not $condition) { throw $message }
@@ -30,7 +30,7 @@ Assert-True ($service -match 'openPanels\.ContainsKey\(trigger\)' -and
     'Clicking an open item closes only its panel; Escape closes all panels.'
 
 $quickbar = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Combat/Skills/快捷栏图标显示控制器.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Combat/Skills/快捷栏图标显示控制器.cs') -Raw
 Assert-True ($quickbar -notmatch 'ItemDetailHoverTrigger|ItemDetailHoverService|BindItem\(|Game\.UI\.ItemDetail' -and
     $quickbar -match '背包运行时\?\.TryUseQuickbarSlot\(图标\.槽位\)' -and
     $quickbar -match '图片\.raycastTarget = true' -and

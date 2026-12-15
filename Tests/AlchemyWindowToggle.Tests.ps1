@@ -1,13 +1,13 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $source = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Alchemy/Presentation/AlchemyWindowToggle.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/AlchemyWindowToggle.cs') -Raw
 $meta = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Alchemy/Presentation/AlchemyWindowToggle.cs.meta') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/AlchemyWindowToggle.cs.meta') -Raw
 $scene = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $panel = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
 
 $stubs = @'
 namespace UnityEngine

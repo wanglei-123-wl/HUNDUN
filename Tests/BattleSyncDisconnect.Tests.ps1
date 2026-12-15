@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/BattleSync/Runtime/BattleSyncRuntime.cs') -Raw
+$source = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/BattleSync/Runtime/BattleSyncRuntime.cs') -Raw
 $method = [regex]::Match(
     $source,
     '(?s)        private void HandleNetworkDisconnected\(\s*long connectionEpoch,\s*string reason\)\s*\{.*?\n        \}(?=\s*private bool EnsureConnectionObserved)'

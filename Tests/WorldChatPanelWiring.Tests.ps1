@@ -1,12 +1,12 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $meta = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Chat/UI/WorldChatPanelController.cs.meta') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Chat/UI/WorldChatPanelController.cs.meta') -Raw
 $panel = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Chat/UI/WorldChatPanelController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Chat/UI/WorldChatPanelController.cs') -Raw
 $guard = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Player/GameplayUiInputGuard.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Player/GameplayUiInputGuard.cs') -Raw
 
 function Assert-True($condition, [string]$message) {
     if (-not $condition) { throw $message }

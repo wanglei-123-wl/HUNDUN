@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $source = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/锻造/锻造窗口开关.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/锻造/锻造窗口开关.cs') -Raw
 
 $stubs = @'
 namespace UnityEngine
@@ -81,7 +81,7 @@ Assert-True ($controller.gameObject.setActiveCalls -eq 0) `
     'A misbound controller must not disable its own host.'
 
 $scene = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $controllerHost = [regex]::Match($scene,
     '(?s)--- !u!1 &860000000000500001\r?\nGameObject:.*?(?=--- !u!)').Value
 $transform = [regex]::Match($scene,

@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$runtime = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/BattleSync/Runtime/BattleSyncRuntime.cs') -Raw
-$entity = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/EntityManager.cs') -Raw
-$remote = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/RemotePlayerSync.cs') -Raw
-$monster = Get-Content (Join-Path $root 'Assets/Scripts/Monster/Network/MonsterSnapshotManager.cs') -Raw
+$runtime = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/BattleSync/Runtime/BattleSyncRuntime.cs') -Raw
+$entity = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/EntityManager.cs') -Raw
+$remote = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/RemotePlayerSync.cs') -Raw
+$monster = Get-Content (Join-Path $root 'Assets/代码/Scripts/Monster/Network/MonsterSnapshotManager.cs') -Raw
 $handler = [regex]::Match($runtime,
     '(?s)        private void HandleCombatEventApplied\(CombatEventMessage message\).*?(?=        private void RequestCombatRevisionRepair)')
 $playerMethod = [regex]::Match($entity,

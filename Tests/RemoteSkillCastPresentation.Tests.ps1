@@ -1,14 +1,14 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$presenter = Get-Content (Join-Path $root 'Assets/Scripts/Combat/RemoteSkillCastPresenter.cs') -Raw
-$entity = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/EntityManager.cs') -Raw
-$definition = Get-Content (Join-Path $root 'Assets/Scripts/Combat/Skills/SkillReleaseDefinition.cs') -Raw
-$localCombat = Get-Content (Join-Path $root 'Assets/Scripts/Combat/LocalPlayerCombatController.cs') -Raw
+$presenter = Get-Content (Join-Path $root 'Assets/代码/Scripts/Combat/RemoteSkillCastPresenter.cs') -Raw
+$entity = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/EntityManager.cs') -Raw
+$definition = Get-Content (Join-Path $root 'Assets/代码/Scripts/Combat/Skills/SkillReleaseDefinition.cs') -Raw
+$localCombat = Get-Content (Join-Path $root 'Assets/代码/Scripts/Combat/LocalPlayerCombatController.cs') -Raw
 $localStart = [regex]::Match($localCombat,
     '(?s)        bool selfTarget = pending.TargetType.*?(?=        if \(pending\.EffectInstance)').Value
 $localPlayback = [regex]::Match($localCombat,
     '(?s)    private GameObject 播放技能特效\(.*?(?=    private GameObject 播放预制体特效)').Value
-$aimer = Get-Content (Join-Path $root 'Assets/Scripts/Combat/Skills/技能目标瞄准器.cs') -Raw
+$aimer = Get-Content (Join-Path $root 'Assets/代码/Scripts/Combat/Skills/技能目标瞄准器.cs') -Raw
 if (!$localStart -or !$localPlayback) { throw 'Missing local skill presentation path.' }
 if (($entity -notmatch 'remotePlayers\.TryGetValue\(casterId, out RemotePlayerSync caster\)') -or
     ($entity -notmatch 'remoteSkillRegistry\.TryGet\(message\.skillId, out 技能释放配置 config\)') -or

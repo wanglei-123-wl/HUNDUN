@@ -91,8 +91,8 @@ $source = Join-Path $temporary 'Harness.cs'
 try {
     [IO.File]::WriteAllText($source,$harness,[Text.UTF8Encoding]::new($false))
     Add-Type -Path @($source,
-        (Join-Path $root 'Assets/Bootstrap/Runtime/CodeUpdate/CodeUpdateProtocol.cs'),
-        (Join-Path $root 'Assets/Bootstrap/Runtime/CodeUpdate/CodeUpdateCache.cs'))
+        (Join-Path $root 'Assets/代码/Bootstrap/Runtime/CodeUpdate/CodeUpdateProtocol.cs'),
+        (Join-Path $root 'Assets/代码/Bootstrap/Runtime/CodeUpdate/CodeUpdateCache.cs'))
     $checks=[HotCodeCoreChecks]::Run((Join-Path $temporary 'Cache'))
     Write-Output "Signed code verification, compatibility, atomic cache, replay floor, multi-client journals and crash recovery passed ($checks checks)."
 } finally {

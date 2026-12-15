@@ -2,8 +2,8 @@ param([switch]$CompileOnly)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
-$prefabPath = 'Assets/预制体/聊天预制体/好友搜索结果预制体 1.prefab'
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
+$prefabPath = 'Assets/美术/预制体/聊天预制体/好友搜索结果预制体 1.prefab'
 $prefab = Get-Content -LiteralPath (Join-Path $root $prefabPath) -Raw
 
 function Assert-True([bool]$condition, [string]$message) {
@@ -19,8 +19,8 @@ function Guid-Of([string]$path) {
     return [regex]::Match($meta, '(?m)^guid: ([a-f0-9]{32})$').Groups[1].Value
 }
 
-$controllerGuid = Guid-Of 'Assets/Scripts/Friend/UI/FriendSearchPanelController.cs'
-$rowGuid = Guid-Of 'Assets/Scripts/Friend/UI/FriendSearchResultItemView.cs'
+$controllerGuid = Guid-Of 'Assets/代码/Scripts/Friend/UI/FriendSearchPanelController.cs'
+$rowGuid = Guid-Of 'Assets/代码/Scripts/Friend/UI/FriendSearchResultItemView.cs'
 $prefabGuid = Guid-Of $prefabPath
 $panel = Block $scene '3001000010'
 $field = Block $scene '3001000004'
@@ -62,15 +62,15 @@ Assert-True ($content.Contains('component: {fileID: 3001000011}') -and
     'The result list and row prefab must be fully wired.'
 
 $sourcePaths = @(
-    'Assets/Scripts/Friend/Protocol/FriendMessages.cs',
-    'Assets/Scripts/Friend/Model/FriendRequestQueue.cs',
-    'Assets/Scripts/Friend/Model/FriendState.cs',
-    'Assets/Scripts/Friend/UI/FriendSearchResultItemView.cs',
-    'Assets/Scripts/Friend/UI/FriendSearchPanelController.cs',
-    'Assets/Scripts/Friend/UI/FriendRequestItemView.cs',
-    'Assets/Scripts/Friend/UI/FriendRequestsPanelController.cs',
-    'Assets/Scripts/Friend/UI/FriendListItemView.cs',
-    'Assets/Scripts/Friend/UI/FriendListPanelController.cs'
+    'Assets/代码/Scripts/Friend/Protocol/FriendMessages.cs',
+    'Assets/代码/Scripts/Friend/Model/FriendRequestQueue.cs',
+    'Assets/代码/Scripts/Friend/Model/FriendState.cs',
+    'Assets/代码/Scripts/Friend/UI/FriendSearchResultItemView.cs',
+    'Assets/代码/Scripts/Friend/UI/FriendSearchPanelController.cs',
+    'Assets/代码/Scripts/Friend/UI/FriendRequestItemView.cs',
+    'Assets/代码/Scripts/Friend/UI/FriendRequestsPanelController.cs',
+    'Assets/代码/Scripts/Friend/UI/FriendListItemView.cs',
+    'Assets/代码/Scripts/Friend/UI/FriendListPanelController.cs'
 )
 $sources = ($sourcePaths | ForEach-Object {
     (Get-Content -LiteralPath (Join-Path $root $_) -Raw) `

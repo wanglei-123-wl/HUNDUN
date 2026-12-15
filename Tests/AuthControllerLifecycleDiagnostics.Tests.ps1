@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/LoginScripts/AuthController.cs') -Raw
+$source = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/LoginScripts/AuthController.cs') -Raw
 $stubs = @'
 namespace UnityEngine
 {
@@ -212,7 +212,7 @@ if (-not [object]::ReferenceEquals([UnityEngine.MonoBehaviour]::LastDestroyed, $
     throw 'A duplicate controller must destroy only itself, not its shared authentication object.'
 }
 
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/SampleScene.unity') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/SampleScene.unity') -Raw
 if ($scene -notmatch 'm_Name: AuthSystem' -or
     $scene -notmatch 'guid: 88f6e746a2bc59d4992c200e688df577' -or
     $scene -notmatch 'guid: 72b924beb91c3e24f9262d9fc1fa3b04' -or

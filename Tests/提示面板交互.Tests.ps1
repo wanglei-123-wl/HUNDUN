@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $source = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/UI/提示面板交互.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/UI/提示面板交互.cs') -Raw
 
 $stubs = @'
 namespace UnityEngine
@@ -160,9 +160,9 @@ Assert-True ($panelObject.activeSelf) `
     'Disabling the controller must remove its button listeners.'
 
 $scene = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $meta = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/UI/提示面板交互.cs.meta') -Raw
+    Join-Path $root 'Assets/代码/Scripts/UI/提示面板交互.cs.meta') -Raw
 $guid = [regex]::Match($meta, '(?m)^guid: ([0-9a-f]{32})\r?$').Groups[1].Value
 $component = [regex]::Match($scene,
     '(?s)--- !u!114 &860000000000300001\r?\nMonoBehaviour:.*?(?=--- !u!)').Value

@@ -1,13 +1,13 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $source = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/修炼界面拖动区域.cs') -Raw
-$sharedDragSource = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/UI/WindowDragHandle.cs') -Raw -Encoding UTF8
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/修炼界面拖动区域.cs') -Raw
+$sharedDragSource = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/UI/WindowDragHandle.cs') -Raw -Encoding UTF8
 $meta = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/修炼界面拖动区域.cs.meta') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/修炼界面拖动区域.cs.meta') -Raw
 $toggleSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationWindowToggle.cs') -Raw
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationWindowToggle.cs') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 
 function Assert-True($condition, [string]$message) {
     if (-not $condition) { throw $message }

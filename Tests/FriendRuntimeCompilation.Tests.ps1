@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $files = @(
-    'Assets/Scripts/Friend/Protocol/FriendMessages.cs',
-    'Assets/Scripts/Friend/Model/FriendRequestQueue.cs',
-    'Assets/Scripts/Friend/Model/FriendState.cs',
-    'Assets/Scripts/Friend/Transport/FriendTransportInbox.cs',
-    'Assets/Scripts/Friend/Runtime/FriendSessionRuntime.cs'
+    'Assets/代码/Scripts/Friend/Protocol/FriendMessages.cs',
+    'Assets/代码/Scripts/Friend/Model/FriendRequestQueue.cs',
+    'Assets/代码/Scripts/Friend/Model/FriendState.cs',
+    'Assets/代码/Scripts/Friend/Transport/FriendTransportInbox.cs',
+    'Assets/代码/Scripts/Friend/Runtime/FriendSessionRuntime.cs'
 )
 $sources = ($files | ForEach-Object {
     (Get-Content (Join-Path $root $_) -Raw) -replace '(?m)^using [^\r\n]+;\r?\n', ''

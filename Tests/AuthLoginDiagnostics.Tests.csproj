@@ -7,8 +7,8 @@
     <OutputPath>bin/AuthLoginDiagnostics/</OutputPath>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Assets/Scripts/LoginScripts/AuthApiClient.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/NetworkEndpointSettings.cs" />
+    <Compile Include="../Assets/代码/Scripts/LoginScripts/AuthApiClient.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/NetworkEndpointSettings.cs" />
     <Compile Include="AuthLoginDiagnostics.Tests.cs" />
   </ItemGroup>
 </Project>

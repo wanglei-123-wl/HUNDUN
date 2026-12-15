@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupSceneController.cs') -Raw
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/启动场景.unity') -Raw
-$meta = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupSceneController.cs.meta') -Raw
-$sceneMeta = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/启动场景.unity.meta') -Raw
+$source = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupSceneController.cs') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/启动场景.unity') -Raw
+$meta = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupSceneController.cs.meta') -Raw
+$sceneMeta = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/启动场景.unity.meta') -Raw
 $buildSettings = Get-Content -LiteralPath (Join-Path $root 'ProjectSettings/EditorBuildSettings.asset') -Raw
-$gameSession = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
+$gameSession = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
 
 $stubs = @'
 namespace UnityEngine {
@@ -68,9 +68,9 @@ if($source -match 'RemoteGameContent|ItemDefinitionTable|GameFontService') {
 }
 $selectedServerId = [regex]::Match($scene, '(?m)^  selectedServerId: ([a-f0-9]{32})\r?$').Groups[1].Value
 $guid = [regex]::Match($meta, '(?m)^guid: ([a-f0-9]{32})\r?$').Groups[1].Value
-$updateMeta = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupContentUpdate.cs.meta') -Raw
+$updateMeta = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupContentUpdate.cs.meta') -Raw
 $updateGuid = [regex]::Match($updateMeta, '(?m)^guid: ([a-f0-9]{32})\r?$').Groups[1].Value
-$settingsMeta = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupResourceServerSettings.cs.meta') -Raw
+$settingsMeta = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupResourceServerSettings.cs.meta') -Raw
 $settingsGuid = [regex]::Match($settingsMeta, '(?m)^guid: ([a-f0-9]{32})\r?$').Groups[1].Value
 $sceneGuid = [regex]::Match($sceneMeta, '(?m)^guid: ([a-f0-9]{32})\r?$').Groups[1].Value
 $buildScenes = [regex]::Matches($buildSettings,
@@ -88,7 +88,7 @@ if ([string]::IsNullOrEmpty($guid) -or
     $scene -notmatch '(?s)--- !u!1 &754758762.*?m_Component:.*?fileID: 754758764' -or
     $buildScenes.Count -ne 1 -or
     @($buildScenes | Where-Object { $_.Groups[1].Value -ne '1' }).Count -ne 0 -or
-    $buildScenePaths[0] -ne 'Assets/Scenes/启动场景.unity' -or
+    $buildScenePaths[0] -ne 'Assets/美术/Scenes/启动场景.unity' -or
     $buildScenes[0].Groups[3].Value -ne $sceneGuid -or
     $gameSession -notmatch 'RemoteGameContent\.LoadSceneOrLog\(') {
     throw 'Startup binding, build scene order, or return-to-login fallback is invalid.'

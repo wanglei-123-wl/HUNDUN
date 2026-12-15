@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $files = @(
-    'Assets/Scripts/Chat/Protocol/WorldChatMessages.cs',
-    'Assets/Scripts/Chat/Model/IPrivateChatMessageStorage.cs',
-    'Assets/Scripts/Chat/Model/PrivateChatConversationStore.cs'
+    'Assets/代码/Scripts/Chat/Protocol/WorldChatMessages.cs',
+    'Assets/代码/Scripts/Chat/Model/IPrivateChatMessageStorage.cs',
+    'Assets/代码/Scripts/Chat/Model/PrivateChatConversationStore.cs'
 )
 $sources = ($files | ForEach-Object {
     (Get-Content (Join-Path $root $_) -Raw) `

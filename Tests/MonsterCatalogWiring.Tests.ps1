@@ -11,15 +11,15 @@ function Read-Guid([string]$path) {
     $match.Groups[1].Value
 }
 
-$managerSource = Read-ProjectFile 'Assets/Scripts/Monster/Network/MonsterSnapshotManager.cs'
-$catalogSource = Read-ProjectFile 'Assets/Scripts/Monster/Config/MonsterCatalog.cs'
-$assetSource = Read-ProjectFile 'Assets/Scripts/Monster/Config/MonsterDefinitionAsset.cs'
-$editorSource = Read-ProjectFile 'Assets/Scripts/Monster/Editor/MonsterDefinitionAssetInspector.cs'
-$managerGuid = Read-Guid 'Assets/Scripts/Monster/Network/MonsterSnapshotManager.cs.meta'
-$catalogGuid = Read-Guid 'Assets/Data/Monsters/怪物总表.asset.meta'
-$definitionScriptGuid = Read-Guid 'Assets/Scripts/Monster/Config/MonsterDefinitionAsset.cs.meta'
+$managerSource = Read-ProjectFile 'Assets/代码/Scripts/Monster/Network/MonsterSnapshotManager.cs'
+$catalogSource = Read-ProjectFile 'Assets/代码/Scripts/Monster/Config/MonsterCatalog.cs'
+$assetSource = Read-ProjectFile 'Assets/代码/Scripts/Monster/Config/MonsterDefinitionAsset.cs'
+$editorSource = Read-ProjectFile 'Assets/代码/Scripts/Monster/Editor/MonsterDefinitionAssetInspector.cs'
+$managerGuid = Read-Guid 'Assets/代码/Scripts/Monster/Network/MonsterSnapshotManager.cs.meta'
+$catalogGuid = Read-Guid 'Assets/代码/Data/Monsters/怪物总表.asset.meta'
+$definitionScriptGuid = Read-Guid 'Assets/代码/Scripts/Monster/Config/MonsterDefinitionAsset.cs.meta'
 
-$scene = Read-ProjectFile 'Assets/Scenes/WorldShell.unity'
+$scene = Read-ProjectFile 'Assets/美术/Scenes/WorldShell.unity'
 $managerBlocks = @([regex]::Matches($scene, '(?s)--- !u!114 &\d+\r?\nMonoBehaviour:.*?(?=--- !u!|\z)') |
     Where-Object { $_.Value.Contains("guid: $managerGuid, type: 3") })
 if ($managerBlocks.Count -ne 1) { throw 'WorldShell must contain exactly one monster snapshot manager.' }
@@ -29,17 +29,17 @@ if (-not $block.Contains("monsterCatalog: {fileID: 11400000, guid: $catalogGuid,
     throw 'The scene must reference the catalog, not legacy prefab mappings.'
 }
 
-$catalog = Read-ProjectFile 'Assets/Data/Monsters/怪物总表.asset'
+$catalog = Read-ProjectFile 'Assets/代码/Data/Monsters/怪物总表.asset'
 $expected = @(
     @{ Id = 'Ls001'; Prefab = 'FlyingMonsterRoot' },
     @{ Id = 'Ls002'; Prefab = 'SL002MonsterRoot' }
 )
 foreach ($entry in $expected) {
     $id = $entry.Id
-    $assetGuid = Read-Guid "Assets/Data/Monsters/$id.asset.meta"
-    $prefabGuid = Read-Guid "Assets/预制体/怪物预制体/$($entry.Prefab).prefab.meta"
-    $asset = Read-ProjectFile "Assets/Data/Monsters/$id.asset"
-    $prefab = Read-ProjectFile "Assets/预制体/怪物预制体/$($entry.Prefab).prefab"
+    $assetGuid = Read-Guid "Assets/代码/Data/Monsters/$id.asset.meta"
+    $prefabGuid = Read-Guid "Assets/美术/预制体/怪物预制体/$($entry.Prefab).prefab.meta"
+    $asset = Read-ProjectFile "Assets/代码/Data/Monsters/$id.asset"
+    $prefab = Read-ProjectFile "Assets/美术/预制体/怪物预制体/$($entry.Prefab).prefab"
     if (-not $catalog.Contains("guid: $assetGuid, type: 2") -or
         -not $asset.Contains("guid: $definitionScriptGuid, type: 3") -or
         -not $asset.Contains("id: $id") -or

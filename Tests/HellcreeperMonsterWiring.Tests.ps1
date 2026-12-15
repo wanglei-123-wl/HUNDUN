@@ -20,7 +20,7 @@ function Require([bool] $condition, [string] $message) {
     if (-not $condition) { throw $message }
 }
 
-$controller = Read-Asset 'Assets/怪物状态机/葬天_状态机.controller'
+$controller = Read-Asset 'Assets/美术/怪物状态机/葬天_状态机.controller'
 $states = @{
     Idle = '3174873310686313323'
     Walk = '-2067507992866989842'
@@ -73,7 +73,7 @@ Require ($controller -match 'm_AnyStateTransitions:\s+- \{fileID: 91001000000000
     $deathTransition -match 'm_CanTransitionToSelf: 0' -and
     $docs[$states.Death] -match 'm_Transitions: \[\]') 'Death must interrupt immediately and remain terminal.'
 
-$folder = 'Assets/Monsters Full Pack Vol 1/Monsters Pack Vol 1/Hellcreeper/FBX Files/'
+$folder = 'Assets/美术/Monsters Full Pack Vol 1/Monsters Pack Vol 1/Hellcreeper/FBX Files/'
 foreach ($file in @('Hellcreeper@Bite.FBX.meta', 'Hellcreeper@Death.FBX.meta')) {
     Require ((Read-Asset ($folder + $file)) -match 'loopTime: 0') "$file must not loop."
 }
@@ -81,10 +81,10 @@ foreach ($file in @('Hellcreeper@Idle.FBX.meta', 'Hellcreeper@Walk.FBX.meta')) {
     Require ((Read-Asset ($folder + $file)) -match 'loopTime: 1') "$file must loop."
 }
 
-$prefabPath = 'Assets/预制体/怪物预制体/葬天.prefab'
+$prefabPath = 'Assets/美术/预制体/怪物预制体/葬天.prefab'
 $prefab = Read-Asset $prefabPath
 $prefabGuid = [regex]::Match((Read-Asset ($prefabPath + '.meta')), '(?m)^guid: (\w+)\r?$').Groups[1].Value
-$driverGuid = [regex]::Match((Read-Asset 'Assets/Scripts/Monster/Animation/HellcreeperMonsterAnimatorDriver.cs.meta'), '(?m)^guid: (\w+)\r?$').Groups[1].Value
+$driverGuid = [regex]::Match((Read-Asset 'Assets/代码/Scripts/Monster/Animation/HellcreeperMonsterAnimatorDriver.cs.meta'), '(?m)^guid: (\w+)\r?$').Groups[1].Value
 Require ($prefabGuid.Length -eq 32 -and $driverGuid.Length -eq 32) 'Missing asset GUIDs.'
 $docs = Get-Documents $prefab
 foreach ($block in $docs.Values) {
@@ -133,7 +133,7 @@ Require ($docs["${prefix}08"] -match "m_TransformParent: \{fileID: $transform\}"
 Require ($docs[$transform] -match 'm_LocalPosition: \{x: 0, y: 0, z: 0\}' -and
     $docs[$transform] -match 'm_LocalScale: \{x: 0.8, y: 0.8, z: 0.8\}') 'Preserve the model scale and give the prefab a neutral origin.'
 
-$scene = Read-Asset 'Assets/Scenes/Map001 Gameplay.unity'
+$scene = Read-Asset 'Assets/美术/Scenes/Map001 Gameplay.unity'
 $sceneDocs = Get-Documents $scene
 $instance = $sceneDocs["${prefix}20"]
 Require ($instance -match "m_SourcePrefab: \{fileID: 100100000, guid: $prefabGuid" -and
@@ -141,7 +141,7 @@ Require ($instance -match "m_SourcePrefab: \{fileID: 100100000, guid: $prefabGui
 foreach ($position in @(@('x', '-63.037'), @('y', '21.831'), @('z', '19.701822'))) {
     Require ($instance -match "propertyPath: m_LocalPosition.$($position[0])\s+value: $([regex]::Escape($position[1]))\b") 'The scene monster moved.'
 }
-foreach ($folder in @('Assets/Data/Monsters', 'Assets/Settings', 'Assets/AddressableAssetsData/AssetGroups')) {
+foreach ($folder in @('Assets/代码/Data/Monsters', 'Assets/代码/Settings', 'Assets/AddressableAssetsData/AssetGroups')) {
     foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root $folder) -Recurse -Filter '*.asset') {
         Require ((Get-Content -LiteralPath $file.FullName -Raw) -notmatch $prefabGuid) 'This task must not register the monster.'
     }

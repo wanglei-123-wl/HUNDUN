@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$camera = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/ThirdPersonCameraFollow.cs') -Raw
-$combat = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Combat/LocalPlayerCombatController.cs') -Raw
-$selection = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Combat/CombatTargetSelection.cs') -Raw
+$camera = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/ThirdPersonCameraFollow.cs') -Raw
+$combat = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Combat/LocalPlayerCombatController.cs') -Raw
+$selection = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Combat/CombatTargetSelection.cs') -Raw
 
 function Read-Block([string] $source, [string] $signature) {
     $start = $source.IndexOf($signature)

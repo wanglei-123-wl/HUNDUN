@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$captureSource = Get-Content (Join-Path $root 'Assets/Scripts/CharacterPanel/Presentation/CharacterPanelPointerCapture.cs') -Raw
+$captureSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/CharacterPanel/Presentation/CharacterPanelPointerCapture.cs') -Raw
 Add-Type -TypeDefinition $captureSource
 
 function Assert-Equal([bool]$actual, [bool]$expected, [string]$message) {
@@ -16,10 +16,10 @@ Assert-Equal ($capture.Sample($true, $false, 1, 0, 0)) $true 'Dragging outside i
 Assert-Equal ($capture.Sample($false, $false, 0, 0, 1)) $true 'Closing on release must not trigger world attack.'
 Assert-Equal ($capture.Sample($false, $false, 0, 0, 0)) $false 'World input resumes after release.'
 
-$panelSource = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/InventoryPanelView.cs') -Raw
-$guardSource = Get-Content (Join-Path $root 'Assets/Scripts/Player/GameplayUiInputGuard.cs') -Raw
-$marketSource = Get-Content (Join-Path $root 'Assets/Scripts/PlayerTrade/Presentation/PlayerTradeMarketToggleController.cs') -Raw
-$scene = Get-Content (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$panelSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/InventoryPanelView.cs') -Raw
+$guardSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/Player/GameplayUiInputGuard.cs') -Raw
+$marketSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/PlayerTrade/Presentation/PlayerTradeMarketToggleController.cs') -Raw
+$scene = Get-Content (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 if ($panelSource -notmatch 'ActivePanel = this' -or $panelSource -notmatch 'ActivePanel = null') {
     throw 'Inventory panel must register only while visible.'
 }
@@ -55,9 +55,9 @@ Assert-Equal ($marketCapture.Sample($true, $false, 1, 0, 0)) $true 'Market drag 
 Assert-Equal ($marketCapture.Sample($true, $false, 0, 0, 1)) $true 'Market release frame must remain blocked.'
 Assert-Equal ($marketCapture.Sample($true, $false, 0, 0, 0)) $false 'World input resumes after market release.'
 $guardConsumers = @{
-    'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs' = @('BlocksWorldActions', 'BlocksWorldKeyboardInput', 'BlocksWorldPointerInput')
-    'Assets/Scripts/Player/ThirdPersonCameraFollow.cs' = @('BlocksCameraInput')
-    'Assets/Scripts/Loot/Interaction/LootClickBridge.cs' = @('BlocksWorldPointerInput')
+    'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs' = @('BlocksWorldActions', 'BlocksWorldKeyboardInput', 'BlocksWorldPointerInput')
+    'Assets/代码/Scripts/Player/ThirdPersonCameraFollow.cs' = @('BlocksCameraInput')
+    'Assets/代码/Scripts/Loot/Interaction/LootClickBridge.cs' = @('BlocksWorldPointerInput')
 }
 foreach ($path in $guardConsumers.Keys) {
     $source = Get-Content (Join-Path $root $path) -Raw

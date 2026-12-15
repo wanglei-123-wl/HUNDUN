@@ -3,16 +3,16 @@ param([switch]$EquipmentOnly, [switch]$MergeOnly)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $paths = @(
-    'Assets/Scripts/Inventory/Protocol/V2/InventoryV2Messages.cs'
-    'Assets/Scripts/Inventory/Protocol/V2/InventoryV2SnapshotValidator.cs'
-    'Assets/Scripts/Inventory/Protocol/V2/InventoryV2OperationValidator.cs'
-    'Assets/Scripts/Inventory/Protocol/V2/InventoryV2Codec.cs'
-    'Assets/Scripts/Inventory/Model/V2/InventoryOwnershipSnapshot.cs'
-    'Assets/Scripts/Inventory/Model/V2/InventoryEquipmentChanges.cs'
-    'Assets/Scripts/Inventory/Model/V2/InventoryV2DeltaChanges.cs'
-    'Assets/Scripts/Inventory/Model/V2/InventoryBagLayout.cs'
-    'Assets/Scripts/Inventory/Integration/V2/InventoryV2Session.cs'
-    'Assets/Scripts/Cultivation/Protocol/CultivationCatalogWireState.cs'
+    'Assets/代码/Scripts/Inventory/Protocol/V2/InventoryV2Messages.cs'
+    'Assets/代码/Scripts/Inventory/Protocol/V2/InventoryV2SnapshotValidator.cs'
+    'Assets/代码/Scripts/Inventory/Protocol/V2/InventoryV2OperationValidator.cs'
+    'Assets/代码/Scripts/Inventory/Protocol/V2/InventoryV2Codec.cs'
+    'Assets/代码/Scripts/Inventory/Model/V2/InventoryOwnershipSnapshot.cs'
+    'Assets/代码/Scripts/Inventory/Model/V2/InventoryEquipmentChanges.cs'
+    'Assets/代码/Scripts/Inventory/Model/V2/InventoryV2DeltaChanges.cs'
+    'Assets/代码/Scripts/Inventory/Model/V2/InventoryBagLayout.cs'
+    'Assets/代码/Scripts/Inventory/Integration/V2/InventoryV2Session.cs'
+    'Assets/代码/Scripts/Cultivation/Protocol/CultivationCatalogWireState.cs'
 )
 $files = $paths | ForEach-Object { Get-Content (Join-Path $root $_) -Raw }
 $usings = $files | ForEach-Object {
@@ -2501,16 +2501,16 @@ $claimInventory.Dispose()
 
 Test-StackMerge
 
-$slotSource = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/InventorySlotView.cs') -Raw
+$slotSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/InventorySlotView.cs') -Raw
 Assert-True ($slotSource.Contains('eventData.clickCount == 2') -and
     $slotSource.Contains('V2DoubleClicked?.Invoke(this)')) 'V2 click must require a double-click.'
 $bagPresenterSource = Get-Content (
-    Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryBagGridPresenter.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryBagGridPresenter.cs') -Raw
 Assert-True ($bagPresenterSource.Contains('view.V2DoubleClicked += HandleDoubleClick;') -and
     $bagPresenterSource.Contains('StackDoubleClicked?.Invoke(view.V2Identity);') -and
     -not $bagPresenterSource.Contains('UseRequested?.Invoke(view.V2Identity);')) `
     'The real bag grid must forward the clicked stack to the catalog-aware session.'
-$equipmentSlotSource = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryEquipmentSlotView.cs') -Raw
+$equipmentSlotSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryEquipmentSlotView.cs') -Raw
 $categoryMethod = [Game.Inventory.Integration.V2.InventoryV2Session].GetMethod(
     'ExpectedCategory', [System.Reflection.BindingFlags]'NonPublic, Static')
 foreach ($pair in @(@(9, 7), @(10, 8), @(11, 9), @(12, 10))) {

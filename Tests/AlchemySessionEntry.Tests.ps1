@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$messages = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
-$session = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
+$messages = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
+$session = Get-Content (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
 
 $entry = [regex]::Match($messages,
     '(?s)\[Serializable\]\s+public class EnterWorldResult.*?(?=\[Serializable\]\s+public sealed class AttributeSnapshotRequest)')

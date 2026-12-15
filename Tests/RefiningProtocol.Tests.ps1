@@ -1,16 +1,16 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$protocol = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Protocol/RefiningMessages.cs') -Raw
-$wireState = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Protocol/RefiningSnapshotWireState.cs') -Raw
-$sequence = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Protocol/RefiningRequestSequence.cs') -Raw
-$calculator = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Protocol/RefiningPreviewCalculator.cs') -Raw
-$runtime = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Runtime/RefiningSessionRuntime.cs') -Raw
-$startButton = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Presentation/RefiningStartButton.cs') -Raw
-$buttonMeta = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Presentation/RefiningStartButton.cs.meta') -Raw
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
-$session = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
-$panel = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationPanelToggle.cs') -Raw
-$window = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationWindowToggle.cs') -Raw
+$protocol = Get-Content (Join-Path $root 'Assets/代码/Scripts/Cultivation/Protocol/RefiningMessages.cs') -Raw
+$wireState = Get-Content (Join-Path $root 'Assets/代码/Scripts/Cultivation/Protocol/RefiningSnapshotWireState.cs') -Raw
+$sequence = Get-Content (Join-Path $root 'Assets/代码/Scripts/Cultivation/Protocol/RefiningRequestSequence.cs') -Raw
+$calculator = Get-Content (Join-Path $root 'Assets/代码/Scripts/Cultivation/Protocol/RefiningPreviewCalculator.cs') -Raw
+$runtime = Get-Content (Join-Path $root 'Assets/代码/Scripts/Cultivation/Runtime/RefiningSessionRuntime.cs') -Raw
+$startButton = Get-Content (Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/RefiningStartButton.cs') -Raw
+$buttonMeta = Get-Content (Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/RefiningStartButton.cs.meta') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
+$session = Get-Content (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
+$panel = Get-Content (Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationPanelToggle.cs') -Raw
+$window = Get-Content (Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationWindowToggle.cs') -Raw
 foreach ($name in 'protocol', 'wireState', 'sequence', 'calculator', 'runtime', 'startButton') {
     Set-Variable $name ((Get-Variable $name).Value -replace '(?m)^using [^\r\n]+;\r?\n', '')
 }

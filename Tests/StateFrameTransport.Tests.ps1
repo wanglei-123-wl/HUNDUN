@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/NetworkManager.cs') -Raw
+$source = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/NetworkManager.cs') -Raw
 $reader = [regex]::Match($source,
     '(?s)    private static string ReadNewlineDelimitedMessage\(NetworkStream networkStream\).*?(?=    private bool ShouldDispatchReceivedMessage)')
 if (-not $reader.Success) { throw 'NetworkManager LF reader was not found.' }

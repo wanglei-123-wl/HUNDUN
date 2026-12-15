@@ -1,14 +1,14 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $files = @(
-    'Assets/Scripts/Cultivation/Protocol/CultivationMessages.cs',
-    'Assets/Scripts/Cultivation/Protocol/CultivationItemCatalogMessages.cs',
-    'Assets/Scripts/Cultivation/Protocol/CultivationItemCatalogBatches.cs',
-    'Assets/Scripts/Cultivation/Protocol/CultivationCatalogBatches.cs',
-    'Assets/Scripts/Cultivation/Protocol/CultivationCatalogWireState.cs',
-    'Assets/Scripts/Cultivation/Protocol/CultivationRequestSequence.cs',
-    'Assets/Scripts/Cultivation/Protocol/RefiningSnapshotWireState.cs',
-    'Assets/Scripts/Cultivation/Runtime/CultivationSessionRuntime.cs'
+    'Assets/代码/Scripts/Cultivation/Protocol/CultivationMessages.cs',
+    'Assets/代码/Scripts/Cultivation/Protocol/CultivationItemCatalogMessages.cs',
+    'Assets/代码/Scripts/Cultivation/Protocol/CultivationItemCatalogBatches.cs',
+    'Assets/代码/Scripts/Cultivation/Protocol/CultivationCatalogBatches.cs',
+    'Assets/代码/Scripts/Cultivation/Protocol/CultivationCatalogWireState.cs',
+    'Assets/代码/Scripts/Cultivation/Protocol/CultivationRequestSequence.cs',
+    'Assets/代码/Scripts/Cultivation/Protocol/RefiningSnapshotWireState.cs',
+    'Assets/代码/Scripts/Cultivation/Runtime/CultivationSessionRuntime.cs'
 )
 $sources = foreach ($file in $files) {
     (Get-Content (Join-Path $root $file) -Raw) -replace
@@ -451,8 +451,8 @@ Assert-True ($runtime.Snapshot.characterDbId -eq 52 -and
 $owner.LocalCharacterDbId = 51
 $owner.CultivationOperationSessionId = $originalCultivationSession
 $runtime.BeginSession($owner, 51, $originalCultivationSession)
-$sessionSource = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
-$messagesSource = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
+$sessionSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
+$messagesSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
 Assert-True ($messagesSource.Contains('public string cultivationOperationSessionId;') -and
     $messagesSource.Contains('public long cultivationConfigurationRevision;') -and
     $messagesSource.Contains('public long cultivationRevision;') -and

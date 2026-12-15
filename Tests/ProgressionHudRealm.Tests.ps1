@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$presenter = Get-Content (Join-Path $root 'Assets/Scripts/CharacterPanel/Presentation/ProgressionHudPresenter.cs') -Raw
-$display = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationProgressDisplay.cs') -Raw
-$scene = Get-Content (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$presenter = Get-Content (Join-Path $root 'Assets/代码/Scripts/CharacterPanel/Presentation/ProgressionHudPresenter.cs') -Raw
+$display = Get-Content (Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationProgressDisplay.cs') -Raw
+$scene = Get-Content (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 
 $stubs = @'
 namespace UnityEngine

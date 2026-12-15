@@ -2,7 +2,7 @@
 param([string] $ServerProjectRoot = (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'gameserver/GameServer'))
 $ErrorActionPreference = 'Stop'
 $clientRoot = Split-Path $PSScriptRoot -Parent
-$assetRoot = Join-Path $clientRoot 'Assets/MapTraversalData'
+$assetRoot = Join-Path $clientRoot 'Assets/代码/MapTraversalData'
 New-Item -ItemType Directory -Path $assetRoot -Force | Out-Null
 $geometry = Get-Content -LiteralPath (Join-Path $clientRoot 'Docs/MapTraversalGeometrySources.json') -Raw | ConvertFrom-Json
 foreach ($item in $geometry.files) {
@@ -33,7 +33,7 @@ function Hash-Bytes([byte[]] $bytes) {
     try { [BitConverter]::ToString($algorithm.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() }
     finally { $algorithm.Dispose() }
 }
-$catalog = Get-Content -LiteralPath (Join-Path $clientRoot 'Assets/Scripts/WorldMapSceneCatalog.cs') -Raw
+$catalog = Get-Content -LiteralPath (Join-Path $clientRoot 'Assets/代码/Scripts/WorldMapSceneCatalog.cs') -Raw
 $constants = @{}
 foreach ($m in [regex]::Matches($catalog, 'public const string (\w+) = "([^"]+)";')) { $constants[$m.Groups[1].Value] = $m.Groups[2].Value }
 function Resolve-Token([string] $token) { if ($token.StartsWith('"')) { $token.Trim('"') } else { $constants[$token] } }
@@ -98,12 +98,12 @@ foreach ($match in $mapMatches) {
         $group = [regex]::Replace($group, '(?m)^  m_ReadOnly: 0\r?$', { param($m) $entry + $m.Value })
     }
     $records += [ordered]@{ sceneId = $sceneId; mapId = $mapId; formatVersion = $manifest.formatVersion;
-        address = $address; asset = "Assets/MapTraversalData/$mapId.bytes"; packageFingerprint = $fingerprint;
+        address = $address; asset = "Assets/代码/MapTraversalData/$mapId.bytes"; packageFingerprint = $fingerprint;
         archiveSha256 = (Get-FileHash -LiteralPath $target).Hash.ToLowerInvariant(); archiveBytes = (Get-Item -LiteralPath $target).Length; files = $descriptors }
 }
 Set-Content -LiteralPath $groupPath -Value $group -Encoding utf8 -NoNewline
 Ensure-Meta $assetRoot | Out-Null
-$runtimeRoot = Join-Path $clientRoot 'Assets/Scripts/MapTraversal'
+$runtimeRoot = Join-Path $clientRoot 'Assets/代码/Scripts/MapTraversal'
 Ensure-Meta $runtimeRoot | Out-Null
 Get-ChildItem -LiteralPath $runtimeRoot -Recurse | Where-Object { $_.PSIsContainer -or $_.Extension -in '.cs', '.xml' } |
     ForEach-Object { Ensure-Meta $_.FullName | Out-Null }

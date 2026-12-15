@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $prefab = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/预制体/格子预制体/背包格子预制体.prefab') -Raw
+    Join-Path $root 'Assets/美术/预制体/格子预制体/背包格子预制体.prefab') -Raw
 $scene = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 
 function Assert-True([bool]$condition, [string]$message) {
     if (-not $condition) { throw $message }

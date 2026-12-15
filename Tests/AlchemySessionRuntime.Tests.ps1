@@ -1,16 +1,16 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $paths = @(
-    'Assets/Scripts/UI/Notice/CraftFailureNotice.cs',
-    'Assets/Scripts/Cultivation/Protocol/RefiningSnapshotWireState.cs',
-    'Assets/Scripts/Alchemy/Protocol/AlchemyMessages.cs',
-    'Assets/Scripts/Alchemy/Protocol/AlchemyCatalogState.cs',
-    'Assets/Scripts/Alchemy/Protocol/AlchemySnapshotState.cs',
-    'Assets/Scripts/Alchemy/Model/AlchemyMaterialSelection.cs',
-    'Assets/Scripts/Alchemy/Runtime/AlchemyLearnOperationState.cs',
-    'Assets/Scripts/Alchemy/Runtime/AlchemyStartOperationState.cs',
-    'Assets/Scripts/Alchemy/Runtime/AlchemyClaimOperationState.cs',
-    'Assets/Scripts/Alchemy/Runtime/AlchemySessionRuntime.cs'
+    'Assets/代码/Scripts/UI/Notice/CraftFailureNotice.cs',
+    'Assets/代码/Scripts/Cultivation/Protocol/RefiningSnapshotWireState.cs',
+    'Assets/代码/Scripts/Alchemy/Protocol/AlchemyMessages.cs',
+    'Assets/代码/Scripts/Alchemy/Protocol/AlchemyCatalogState.cs',
+    'Assets/代码/Scripts/Alchemy/Protocol/AlchemySnapshotState.cs',
+    'Assets/代码/Scripts/Alchemy/Model/AlchemyMaterialSelection.cs',
+    'Assets/代码/Scripts/Alchemy/Runtime/AlchemyLearnOperationState.cs',
+    'Assets/代码/Scripts/Alchemy/Runtime/AlchemyStartOperationState.cs',
+    'Assets/代码/Scripts/Alchemy/Runtime/AlchemyClaimOperationState.cs',
+    'Assets/代码/Scripts/Alchemy/Runtime/AlchemySessionRuntime.cs'
 )
 $sources = foreach ($path in $paths) {
     (Get-Content (Join-Path $root $path) -Raw) -replace
@@ -694,7 +694,7 @@ $notice.Invoke($runtime, @()) | Out-Null
 Assert-True ([Game.UI.Notice.GameNoticeService]::ShownCount -eq ($shownBeforeFailure + 2)) `
     'An open panel shows the next distinct failure when the notice slot is free.'
 
-$sessionSource = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
+$sessionSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
 Assert-True ($sessionSource.Contains('AlchemySessionRuntime.Ensure(networkManager, this);') -and
     $sessionSource.Contains('AlchemySessionRuntime.Instance?.BeginSession(this,') -and
     ([regex]::Matches($sessionSource,

@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $sources = @(
-    'Assets/Scripts/Chat/Protocol/WorldChatMessages.cs',
-    'Assets/Scripts/Chat/Model/PrivateChatAckQueue.cs'
+    'Assets/代码/Scripts/Chat/Protocol/WorldChatMessages.cs',
+    'Assets/代码/Scripts/Chat/Model/PrivateChatAckQueue.cs'
 ) | ForEach-Object {
     (Get-Content -LiteralPath (Join-Path $root $_) -Raw) `
         -replace '(?m)^using [^\r\n]+;\r?\n', ''

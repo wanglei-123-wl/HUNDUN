@@ -1,19 +1,19 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$protocol = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造协议.cs') -Raw
-$runtime = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造会话运行时.cs') -Raw
-$session = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
-$entry = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
-$catalogState = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造目录状态.cs') -Raw
-$taskState = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造任务状态.cs') -Raw
-$startState = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造开工状态.cs') -Raw
-$claimState = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造领取状态.cs') -Raw
-$learnState = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造学习状态.cs') -Raw
-$selection = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造交互数据.cs') -Raw
-$blueprintRows = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造图谱列表.cs') -Raw
-$itemCatalog = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Protocol/CultivationItemCatalogMessages.cs') -Raw
-$ownership = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Model/V2/InventoryOwnershipSnapshot.cs') -Raw
-$failureNotice = Get-Content (Join-Path $root 'Assets/Scripts/UI/Notice/CraftFailureNotice.cs') -Raw
+$protocol = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造协议.cs') -Raw
+$runtime = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造会话运行时.cs') -Raw
+$session = Get-Content (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
+$entry = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
+$catalogState = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造目录状态.cs') -Raw
+$taskState = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造任务状态.cs') -Raw
+$startState = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造开工状态.cs') -Raw
+$claimState = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造领取状态.cs') -Raw
+$learnState = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造学习状态.cs') -Raw
+$selection = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造交互数据.cs') -Raw
+$blueprintRows = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造图谱列表.cs') -Raw
+$itemCatalog = Get-Content (Join-Path $root 'Assets/代码/Scripts/Cultivation/Protocol/CultivationItemCatalogMessages.cs') -Raw
+$ownership = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Model/V2/InventoryOwnershipSnapshot.cs') -Raw
+$failureNotice = Get-Content (Join-Path $root 'Assets/代码/Scripts/UI/Notice/CraftFailureNotice.cs') -Raw
 $sources = @($protocol, $catalogState, $taskState, $startState, $claimState, $learnState,
     $selection, $blueprintRows, $itemCatalog, $ownership, $failureNotice, $runtime) | ForEach-Object {
     $_ -replace '(?m)^using [^\r\n]+;\r?\n', ''

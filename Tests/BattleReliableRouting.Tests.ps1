@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$coordinator = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/BattleSync/Core/BattleSyncCoordinator.cs') -Raw
+$coordinator = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/BattleSync/Core/BattleSyncCoordinator.cs') -Raw
 $batch = [regex]::Match($coordinator,
     '(?s)        private void HandleCombatEventBatchJson\(string json\).*?(?=        private void HandleStateFrameJson)')
 $single = [regex]::Match($coordinator,
@@ -14,11 +14,11 @@ if (-not $batch.Success -or -not $single.Success -or -not $validation.Success -o
 }
 
 $paths = @(
-    'Assets/Scripts/NetWork/BattleSync/Protocol/BattleSyncProtocolConstants.cs'
-    'Assets/Scripts/NetWork/BattleSync/Protocol/StructureMessages.cs'
-    'Assets/Scripts/NetWork/BattleSync/Domain/BattleSyncApplyResult.cs'
-    'Assets/Scripts/NetWork/BattleSync/Services/ReliableAckService.cs'
-    'Assets/Scripts/NetWork/BattleSync/Processing/ReliableMessageProcessor.cs'
+    'Assets/代码/Scripts/NetWork/BattleSync/Protocol/BattleSyncProtocolConstants.cs'
+    'Assets/代码/Scripts/NetWork/BattleSync/Protocol/StructureMessages.cs'
+    'Assets/代码/Scripts/NetWork/BattleSync/Domain/BattleSyncApplyResult.cs'
+    'Assets/代码/Scripts/NetWork/BattleSync/Services/ReliableAckService.cs'
+    'Assets/代码/Scripts/NetWork/BattleSync/Processing/ReliableMessageProcessor.cs'
 )
 $sources = ($paths | ForEach-Object {
     (Get-Content (Join-Path $root $_) -Raw) -replace '(?m)^using [^\r\n]+;\r?\n', ''

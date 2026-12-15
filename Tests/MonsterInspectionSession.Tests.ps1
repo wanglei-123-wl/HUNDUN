@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$messages = (Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Monster/Network/MonsterInspectionMessages.cs') -Raw) -replace '(?m)^using [^\r\n]+;\r?\n',''
-$session = (Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Monster/Network/MonsterInspectionSession.cs') -Raw) -replace '(?m)^using [^\r\n]+;\r?\n',''
+$messages = (Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Monster/Network/MonsterInspectionMessages.cs') -Raw) -replace '(?m)^using [^\r\n]+;\r?\n',''
+$session = (Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Monster/Network/MonsterInspectionSession.cs') -Raw) -replace '(?m)^using [^\r\n]+;\r?\n',''
 $harness = @'
 public static class InspectionSessionCases
 {

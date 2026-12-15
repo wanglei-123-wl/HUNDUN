@@ -1,12 +1,12 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$prefabPath = Join-Path $root 'Assets/预制体/聊天预制体/好友框预制体.prefab'
+$prefabPath = Join-Path $root 'Assets/美术/预制体/聊天预制体/好友框预制体.prefab'
 $prefab = Get-Content -LiteralPath $prefabPath -Raw
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $panel = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Friend/UI/FriendListPanelController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Friend/UI/FriendListPanelController.cs') -Raw
 $runtime = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Friend/Runtime/FriendSessionRuntime.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Friend/Runtime/FriendSessionRuntime.cs') -Raw
 function Check([bool]$condition, [string]$message) {
     if (-not $condition) { throw $message }
 }
@@ -38,9 +38,9 @@ Check ($textRect.Contains('m_AnchoredPosition: {x: -3, y: 0}') -and
     'Nickname text must fit a full line at the minimum font size inside the row.'
 
 $paths = @(
-    'Assets/Scripts/Friend/Protocol/FriendMessages.cs',
-    'Assets/Scripts/Friend/Model/FriendState.cs',
-    'Assets/Scripts/Friend/UI/FriendListItemView.cs'
+    'Assets/代码/Scripts/Friend/Protocol/FriendMessages.cs',
+    'Assets/代码/Scripts/Friend/Model/FriendState.cs',
+    'Assets/代码/Scripts/Friend/UI/FriendListItemView.cs'
 )
 $sources = ($paths | ForEach-Object {
     (Get-Content -LiteralPath (Join-Path $root $_) -Raw) `

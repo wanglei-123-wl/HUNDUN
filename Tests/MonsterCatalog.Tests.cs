@@ -10,14 +10,14 @@ internal static class Program
     private static void Main()
     {
         var catalogAsset = new MonsterCatalog();
-        UnityEditor.AssetDatabase.Register(catalogAsset, "Assets/Data/Monsters/怪物总表.asset");
+        UnityEditor.AssetDatabase.Register(catalogAsset, "Assets/代码/Data/Monsters/怪物总表.asset");
         var prefab = new UnityEngine.GameObject { IsPrefab = true };
         prefab.Components.Add(new MonsterNetworkView());
         prefab.Components.Add(new MonsterViewRoot());
         prefab.Components.Add(new MonsterTransformInterpolator());
         prefab.Components.Add(new FakeAnimatorDriver());
 
-        var first = MakeAsset("Ls002", "刺龟", prefab, "Assets/Data/Monsters/Ls002.asset");
+        var first = MakeAsset("Ls002", "刺龟", prefab, "Assets/代码/Data/Monsters/Ls002.asset");
         Check(MonsterCatalogEditor.TryRegister(first, out var publishMessage)
               && catalogAsset.MonsterAssets.Count == 1
               && publishMessage.Contains("已发布"),
@@ -31,14 +31,14 @@ internal static class Program
         Check(!catalogAsset.TryGet("ls002", out _), "Lookup must be case-sensitive.");
         Check(MonsterCatalogValidation.TryValidate(catalogAsset.MonsterAssets, out _),
             "Valid monster should pass validation.");
-        var dragon = MakeAsset("Ls001", "龙神", prefab, "Assets/Data/Monsters/Ls001.asset");
+        var dragon = MakeAsset("Ls001", "龙神", prefab, "Assets/代码/Data/Monsters/Ls001.asset");
         Check(MonsterCatalogEditor.TryRegister(dragon, out _)
               && catalogAsset.TryGet("Ls001", out var registeredDragon)
               && ReferenceEquals(registeredDragon, dragon)
               && catalogAsset.TryGet("Ls002", out _),
             "Publishing another monster must preserve the first registration.");
 
-        var duplicate = MakeAsset("Ls002", "重复", prefab, "Assets/Data/Monsters/Duplicate.asset");
+        var duplicate = MakeAsset("Ls002", "重复", prefab, "Assets/代码/Data/Monsters/Duplicate.asset");
         Check(!MonsterCatalogValidation.TryValidate(new[] { first, duplicate }, out var report)
               && report.Contains("重复"),
             "Duplicate IDs should be rejected.");
@@ -46,26 +46,26 @@ internal static class Program
               && catalogAsset.MonsterAssets.Count == 2,
             "A duplicate ID must not be published.");
 
-        var whitespace = MakeAsset(" Ls003 ", "空格", prefab, "Assets/Data/Monsters/Spaces.asset");
+        var whitespace = MakeAsset(" Ls003 ", "空格", prefab, "Assets/代码/Data/Monsters/Spaces.asset");
         Check(!MonsterCatalogValidation.TryValidate(new[] { whitespace }, out report)
               && report.Contains("空格"), "IDs with leading or trailing spaces should be rejected.");
 
         var missingRoot = MakeAsset("Ls003", "缺少组件",
-            new UnityEngine.GameObject { IsPrefab = true }, "Assets/Data/Monsters/Missing.asset");
+            new UnityEngine.GameObject { IsPrefab = true }, "Assets/代码/Data/Monsters/Missing.asset");
         Check(!MonsterCatalogValidation.TryValidate(new[] { missingRoot }, out report)
               && report.Contains("MonsterNetworkView") && report.Contains("动画驱动"),
             "Incomplete prefab should be rejected.");
 
-        var missingPrefab = MakeAsset("Ls004", "无预制体", null, "Assets/Data/Monsters/NoPrefab.asset");
+        var missingPrefab = MakeAsset("Ls004", "无预制体", null, "Assets/代码/Data/Monsters/NoPrefab.asset");
         Check(!MonsterCatalogValidation.TryValidate(new[] { missingPrefab }, out report)
               && report.Contains("预制体不能为空"), "Missing prefab should be rejected.");
-        var unnamed = MakeAsset("Ls005", "", prefab, "Assets/Data/Monsters/Unnamed.asset");
+        var unnamed = MakeAsset("Ls005", "", prefab, "Assets/代码/Data/Monsters/Unnamed.asset");
         Check(!MonsterCatalogEditor.TryRegister(unnamed, out report)
               && report.Contains("显示名称不能为空")
               && catalogAsset.MonsterAssets.Count == 2,
             "Publishing a monster without a display name must fail.");
         var sceneInstance = MakeAsset("Ls006", "场景物体",
-            new UnityEngine.GameObject(), "Assets/Data/Monsters/SceneInstance.asset");
+            new UnityEngine.GameObject(), "Assets/代码/Data/Monsters/SceneInstance.asset");
         Check(!MonsterCatalogValidation.TryValidate(new[] { sceneInstance }, out report)
               && report.Contains("预制体资源"), "Scene objects must not be accepted as prefabs.");
         Console.WriteLine("PASS: 怪物总表发布、精确查找、重复校验和预制体校验。");

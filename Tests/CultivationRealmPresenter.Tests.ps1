@@ -1,10 +1,10 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $script = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationRealmPresenter.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationRealmPresenter.cs') -Raw
 $meta = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationRealmPresenter.cs.meta') -Raw
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationRealmPresenter.cs.meta') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 
 $stubs = @'
 using System.Globalization;

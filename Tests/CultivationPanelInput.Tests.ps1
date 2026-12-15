@@ -1,16 +1,16 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $toggle = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationPanelToggle.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationPanelToggle.cs') -Raw
 $guard = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Player/GameplayUiInputGuard.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Player/GameplayUiInputGuard.cs') -Raw
 $camera = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Player/ThirdPersonCameraFollow.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Player/ThirdPersonCameraFollow.cs') -Raw
 $movement = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
 $captureSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/CharacterPanel/Presentation/CharacterPanelPointerCapture.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/CharacterPanel/Presentation/CharacterPanelPointerCapture.cs') -Raw
 
 function Get-SceneBlock([string]$kind, [string]$id) {
     $pattern = "(?s)--- !u!$kind &$id`r?`n(?<body>.*?)(?=`r?`n--- !u!)"

@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$game = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
+$game = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
 $method = [regex]::Match($game,
     '(?s)    private IEnumerator CompleteMapTransferPresentation\(.*?(?=    private void HandleMapTransferCommitted)').Value
 if (!$method) { throw 'Destination presentation coroutine was not found.' }
@@ -153,7 +153,7 @@ foreach ($interrupt in @('disconnect', 'epoch', 'session', 'cancel')) {
         !$session.localPlayerInputController.Enabled) "$interrupt must prevent stale completion."
 }
 
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $canvas = [regex]::Match($scene, '(?ms)^--- !u!1 &668023335\r?\n.*?(?=^--- !u!)').Value
 $status = [regex]::Match($scene, '(?ms)^--- !u!114 &668023340\r?\n.*?(?=^--- !u!)').Value
 $rect = [regex]::Match($scene, '(?ms)^--- !u!224 &1213515974\r?\n.*?(?=^--- !u!)').Value

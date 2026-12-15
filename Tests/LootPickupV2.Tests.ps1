@@ -1,15 +1,15 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $paths = @(
-    'Assets/Scripts/Inventory/Protocol/V2/InventoryV2Messages.cs'
-    'Assets/Scripts/Loot/Protocol/LootMessageDtos.cs'
-    'Assets/Scripts/Loot/Protocol/LootProtocolConstants.cs'
-    'Assets/Scripts/Loot/Model/LootEnums.cs'
-    'Assets/Scripts/Loot/Model/LootPickupRequestState.cs'
-    'Assets/Scripts/Loot/Model/LootPickupSessionState.cs'
-    'Assets/Scripts/Loot/Service/LootPickupService.cs'
-    'Assets/Scripts/Loot/Service/LootErrorHandler.cs'
-    'Assets/Scripts/Loot/UI/LootErrorTextProvider.cs'
+    'Assets/代码/Scripts/Inventory/Protocol/V2/InventoryV2Messages.cs'
+    'Assets/代码/Scripts/Loot/Protocol/LootMessageDtos.cs'
+    'Assets/代码/Scripts/Loot/Protocol/LootProtocolConstants.cs'
+    'Assets/代码/Scripts/Loot/Model/LootEnums.cs'
+    'Assets/代码/Scripts/Loot/Model/LootPickupRequestState.cs'
+    'Assets/代码/Scripts/Loot/Model/LootPickupSessionState.cs'
+    'Assets/代码/Scripts/Loot/Service/LootPickupService.cs'
+    'Assets/代码/Scripts/Loot/Service/LootErrorHandler.cs'
+    'Assets/代码/Scripts/Loot/UI/LootErrorTextProvider.cs'
 )
 $files = $paths | ForEach-Object { Get-Content (Join-Path $root $_) -Raw }
 $usings = $files | ForEach-Object {
@@ -389,8 +389,8 @@ Assert-True ($unknownTcp.Service.PickupSuspended -and
     $unknownTcp.Service.PendingCount -eq 0 -and
     $unknownTcp.Feedback.LastError.Contains('重新进入游戏')) 'Unspecified TCP error must not guess consumption or suggest immediate retry.'
 
-$lootModule = Get-Content (Join-Path $root 'Assets/Scripts/Loot/LootModule.cs') -Raw
-$lootRuntime = Get-Content (Join-Path $root 'Assets/Scripts/Loot/Integration/LootModuleRuntime.cs') -Raw
+$lootModule = Get-Content (Join-Path $root 'Assets/代码/Scripts/Loot/LootModule.cs') -Raw
+$lootRuntime = Get-Content (Join-Path $root 'Assets/代码/Scripts/Loot/Integration/LootModuleRuntime.cs') -Raw
 Assert-True ($lootModule -notmatch 'NetworkSender\.SendInventorySnapshotRequest\(' -and
     $lootModule -match 'dependencies\.RequestInventoryReconciliation\(\)' -and
     $lootRuntime -match 'inventoryModuleRuntime\.RequestReconciliation\(\)') 'Loot reconciliation must use the numbered V2 snapshot entry.'

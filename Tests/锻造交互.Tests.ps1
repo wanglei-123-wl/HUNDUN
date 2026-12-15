@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$inventory = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Model/V2/InventoryOwnershipSnapshot.cs') -Raw
-$forging = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造交互数据.cs') -Raw
+$inventory = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Model/V2/InventoryOwnershipSnapshot.cs') -Raw
+$forging = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造交互数据.cs') -Raw
 $sources = @($inventory, $forging) | ForEach-Object {
     $_ -replace '(?m)^using [^\r\n]+;\r?\n', ''
 }
@@ -73,16 +73,16 @@ Assert-True ($choice.Remove('s:1') -and
 Assert-True ($choice.Sync($null, 42) -and $choice.Materials.Count -eq 0) `
     'A missing snapshot must clear stale selection.'
 
-$scene = Get-Content (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
-$rowMeta = Get-Content (Join-Path $root 'Assets/预制体/格子预制体/锻造图谱预制体.prefab.meta') -Raw
-$slotMeta = Get-Content (Join-Path $root 'Assets/预制体/格子预制体/锻造材料格子预制体.prefab.meta') -Raw
+$scene = Get-Content (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
+$rowMeta = Get-Content (Join-Path $root 'Assets/美术/预制体/格子预制体/锻造图谱预制体.prefab.meta') -Raw
+$slotMeta = Get-Content (Join-Path $root 'Assets/美术/预制体/格子预制体/锻造材料格子预制体.prefab.meta') -Raw
 $rowGuid = ([regex]::Match($rowMeta, 'guid: (\w+)')).Groups[1].Value
 $slotGuid = ([regex]::Match($slotMeta, 'guid: (\w+)')).Groups[1].Value
 $panelGuid = ([regex]::Match(
-    (Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造面板视图.cs.meta') -Raw),
+    (Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造面板视图.cs.meta') -Raw),
     'guid: (\w+)')).Groups[1].Value
 $toggleGuid = ([regex]::Match(
-    (Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造窗口开关.cs.meta') -Raw),
+    (Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造窗口开关.cs.meta') -Raw),
     'guid: (\w+)')).Groups[1].Value
 Assert-True ($rowGuid -ne $slotGuid -and
     $rowGuid -ne '8a7829139ea2c7b4b885a5b761355aba' -and
@@ -93,10 +93,10 @@ Assert-True ($rowGuid -ne $slotGuid -and
 Assert-True ($scene.Contains('guid: 10a7f7691de29204993ae30a96ab01f6') -and
     $scene.Contains('forgingWindow: {fileID: 239332388}')) `
     'The forging background and window toggle must remain wired.'
-$toggle = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造窗口开关.cs') -Raw
+$toggle = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造窗口开关.cs') -Raw
 $alchemyToggle = Get-Content (
-    Join-Path $root 'Assets/Scripts/Alchemy/Presentation/AlchemyWindowToggle.cs') -Raw
-$inputCatalog = Get-Content (Join-Path $root 'Assets/Scripts/InputSettings/InputActionCatalog.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/AlchemyWindowToggle.cs') -Raw
+$inputCatalog = Get-Content (Join-Path $root 'Assets/代码/Scripts/InputSettings/InputActionCatalog.cs') -Raw
 Assert-True ($toggle.Contains('GameKeyboardInput.WasPressed(GameInputAction.Forging)') -and
     $toggle.Contains('!GameplayUiInputGuard.BlocksWindowShortcuts') -and
     $alchemyToggle.Contains('GameKeyboardInput.WasPressed(GameInputAction.Alchemy)') -and
@@ -129,7 +129,7 @@ $requirementsHeight = [double]([regex]::Match($requirementsRect,
 Assert-True ($requirementsY + $requirementsHeight / 2 -lt
     $iconY - $iconHeight / 2) `
     'Required-material text must not overlap the current recipe icon.'
-$panel = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造面板视图.cs') -Raw
+$panel = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造面板视图.cs') -Raw
 Assert-True ($panel.Contains('锻造数量确认弹窗.Create') -and
     $panel.Contains('LastEscapeFrame != Time.frameCount') -and
     $panel.Contains('taskStatus?.gameObject') -and

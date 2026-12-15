@@ -3,10 +3,10 @@ $root = Split-Path $PSScriptRoot -Parent
 $base = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'LocalPlayerJumpPrediction.Tests.ps1') -Raw
 $base = $base -replace '(?m)^\$root = Split-Path \$PSScriptRoot -Parent\r?\n', ''
 Invoke-Expression $base.Substring(0, $base.IndexOf('Add-Type -TypeDefinition $sources'))
-$input = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
-$movement = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.MovementEvents.cs') -Raw
-$selection = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Combat/CombatTargetSelection.cs') -Raw
-$gate = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/BasicAttackMovementGate.cs') -Raw
+$input = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
+$movement = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.MovementEvents.cs') -Raw
+$selection = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Combat/CombatTargetSelection.cs') -Raw
+$gate = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/BasicAttackMovementGate.cs') -Raw
 
 function Read-Block([string] $source, [string] $signature) {
     $start = $source.IndexOf($signature)

@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $game = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
 $method = [regex]::Match($game,
     '(?s)    public void ApplyItemUseJingjieBalance\(long\? current, long\? total\).*?(?=\r?\n    private void HandleAttributeSnapshotResult\()')
 if (-not $method.Success) {

@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $sources = @(
-    'Assets/Scripts/NetWork/BattleSync/Core/BattleSyncSessionState.cs'
-    'Assets/Scripts/NetWork/BattleSync/Core/InitialSnapshotBarrier.cs'
+    'Assets/代码/Scripts/NetWork/BattleSync/Core/BattleSyncSessionState.cs'
+    'Assets/代码/Scripts/NetWork/BattleSync/Core/InitialSnapshotBarrier.cs'
 ) | ForEach-Object {
     (Get-Content -LiteralPath (Join-Path $root $_) -Raw) `
         -replace '(?m)^using [^\r\n]+;\r?\n', ''
@@ -61,8 +61,8 @@ Assert-True (-not $session.BeginMapTransferSnapshotBatch(9, 'world_001', 42, 16)
     'An overlapping transfer must be rejected.'
 
 $coordinator = Get-Content -LiteralPath (Join-Path $root `
-    'Assets/Scripts/NetWork/BattleSync/Core/BattleSyncCoordinator.cs') -Raw
-$game = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
+    'Assets/代码/Scripts/NetWork/BattleSync/Core/BattleSyncCoordinator.cs') -Raw
+$game = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
 $transferMethod = [regex]::Match($coordinator,
     '(?s)public BattleSyncCoordinatorResult HandleMapTransferAccepted\(.*?(?=public BattleSyncCoordinatorResult SeedInitialPlayers)').Value
 Assert-True ($transferMethod.Contains('!TryBeginModule(moduleBindings.Combat,') -and
@@ -73,7 +73,7 @@ Assert-True ($transferMethod.Contains('!TryBeginModule(moduleBindings.Combat,') 
     $game.Contains('CompleteCommittedTransfer();')) `
     'The transfer must retain business modules and replay after the new scene is ready.'
 
-$lootRuntime = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Loot/Integration/LootModuleRuntime.cs') -Raw
+$lootRuntime = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Loot/Integration/LootModuleRuntime.cs') -Raw
 $switchLootScene = [regex]::Match($lootRuntime,
     '(?s)public BattleSyncApplyResult SwitchScene\(.*?(?=public BattleSyncApplyResult ApplyLootSnapshot)').Value
 Assert-True ($transferMethod.Contains('loot.SwitchScene(moduleContext)') -and

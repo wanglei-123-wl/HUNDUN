@@ -17,9 +17,9 @@ class AssemblyBoundaryTests(unittest.TestCase):
         self.project = pathlib.Path(self.temporary.name)
         for path, data in [
             ("Assets/QiDao.GameLogic.asmdef", {"name": "QiDao.GameLogic", "references": ["QiDao.Contracts"]}),
-            ("Assets/Bootstrap/Runtime/QiDao.Bootstrap.asmdef", {"name": "QiDao.Bootstrap", "references": ["QiDao.Contracts"]}),
-            ("Assets/Bootstrap/Contracts/QiDao.Contracts.asmdef", {"name": "QiDao.Contracts", "references": []}),
-            ("Assets/Editor/QiDao.Editor.asmdef", {"name": "QiDao.Editor", "references": ["QiDao.GameLogic"], "includePlatforms": ["Editor"]}),
+            ("Assets/代码/Bootstrap/Runtime/QiDao.Bootstrap.asmdef", {"name": "QiDao.Bootstrap", "references": ["QiDao.Contracts"]}),
+            ("Assets/代码/Bootstrap/Contracts/QiDao.Contracts.asmdef", {"name": "QiDao.Contracts", "references": []}),
+            ("Assets/代码/Editor/QiDao.Editor.asmdef", {"name": "QiDao.Editor", "references": ["QiDao.GameLogic"], "includePlatforms": ["Editor"]}),
         ]:
             self.write(path, json.dumps(data))
 
@@ -33,7 +33,7 @@ class AssemblyBoundaryTests(unittest.TestCase):
         pathlib.Path(str(file) + ".meta").write_text("fileFormatVersion: 2\nguid: " + uuid.uuid4().hex + "\n")
 
     def test_new_scripts_outside_scripts_are_hot_by_default(self):
-        self.write("Assets/地图/NewZone/NewMonster.cs", "public class NewMonster {}")
+        self.write("Assets/美术/地图/NewZone/NewMonster.cs", "public class NewMonster {}")
         report = boundary.inspect(self.project)
         self.assertEqual("succeeded", report["status"])
         self.assertEqual("QiDao.GameLogic", report["scripts"][0]["assembly"])
@@ -45,7 +45,7 @@ class AssemblyBoundaryTests(unittest.TestCase):
         self.assertEqual("succeeded", boundary.inspect(self.project)["status"])
 
     def test_fixed_layer_cannot_reference_business(self):
-        self.write("Assets/Bootstrap/Runtime/QiDao.Bootstrap.asmdef", '{"name":"QiDao.Bootstrap","references":["QiDao.GameLogic"]}')
+        self.write("Assets/代码/Bootstrap/Runtime/QiDao.Bootstrap.asmdef", '{"name":"QiDao.Bootstrap","references":["QiDao.GameLogic"]}')
         self.assertTrue(any("depends on business" in f for f in boundary.inspect(self.project)["failures"]))
 
     def test_unknown_fixed_assembly_is_rejected(self):

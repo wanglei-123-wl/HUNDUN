@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $controller = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/怪物状态机/BOOS状态机/BS001.controller') -Raw
+    Join-Path $root 'Assets/美术/怪物状态机/BOOS状态机/BS001.controller') -Raw
 $controller = $controller -replace '\r\n', "`n"
 
 foreach ($parameter in @(
@@ -80,7 +80,7 @@ $existingDriverTest = Get-Content -LiteralPath (
     Join-Path $PSScriptRoot 'Ls003MonsterAnimatorDriver.Tests.ps1') -Raw
 $script:BS001TestRoot = $root
 $existingDriverTest = $existingDriverTest.Replace('Ls003', 'BS001').
-    Replace('Assets/怪物状态机/BS001.controller', 'Assets/怪物状态机/BOOS状态机/BS001.controller').
+    Replace('Assets/美术/怪物状态机/BS001.controller', 'Assets/美术/怪物状态机/BOOS状态机/BS001.controller').
     Replace('$root = Split-Path $PSScriptRoot -Parent', '$root = $script:BS001TestRoot')
 . ([scriptblock]::Create($existingDriverTest))
 Write-Output 'PASS: BS001 clips, transitions, terminal death, and animator driver.'

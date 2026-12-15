@@ -348,7 +348,7 @@ Assert-True ($runtime.Snapshot.activeTask.taskId -eq 'task-start' -and
     'A newer authoritative task resolves the missing-state guard as occupied.'
 
 $inventorySource = Get-Content (
-    Join-Path $root 'Assets/Scripts/Inventory/Integration/InventoryModuleRuntime.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Inventory/Integration/InventoryModuleRuntime.cs') -Raw
 Assert-True ($inventorySource.Contains(
     'ApplyCultivationStartInventoryChanges(long inventoryRevision,') -and
     $inventorySource.Contains('"cultivation_start_result"')) `

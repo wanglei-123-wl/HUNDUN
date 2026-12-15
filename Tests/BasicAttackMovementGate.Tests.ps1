@@ -4,8 +4,8 @@ $base = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'LocalPlayerJumpPredic
 $base = $base -replace '(?m)^\$root = Split-Path \$PSScriptRoot -Parent\r?\n', ''
 Invoke-Expression $base.Substring(0, $base.IndexOf('Add-Type -TypeDefinition $sources'))
 
-$gate = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/BasicAttackMovementGate.cs') -Raw
-$controller = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
+$gate = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/BasicAttackMovementGate.cs') -Raw
+$controller = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
 $methods = [regex]::Match($controller,
     '(?s)    private static bool HasDirectionalInput\(.*?(?=\r?\n\})')
 if (-not $methods.Success -or

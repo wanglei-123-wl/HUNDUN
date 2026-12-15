@@ -191,7 +191,7 @@ Assert-True ($partialNetwork.Sent.Count -eq 2 -and
     'A snapshot arriving before the automatic catalog query must not suppress it.'
 
 $panel = Get-Content (Join-Path $root `
-    'Assets/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
+    'Assets/代码/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
 $render = [regex]::Match($panel,
     '(?s)private void Render\(\).*?(?=private void RenderTask)').Value
 Assert-True ($render.Contains('recipe != null && IsLearned(recipe.recipeId)') -and

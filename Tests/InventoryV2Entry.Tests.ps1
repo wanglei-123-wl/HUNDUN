@@ -1,10 +1,10 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$runtime = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Integration/InventoryModuleRuntime.cs') -Raw
-$session = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Integration/V2/InventoryV2Session.cs') -Raw
-$coordinator = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/BattleSync/Core/BattleSyncCoordinator.cs') -Raw
-$presenter = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryBagGridPresenter.cs') -Raw
-$gameSession = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
+$runtime = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Integration/InventoryModuleRuntime.cs') -Raw
+$session = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Integration/V2/InventoryV2Session.cs') -Raw
+$coordinator = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/BattleSync/Core/BattleSyncCoordinator.cs') -Raw
+$presenter = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryBagGridPresenter.cs') -Raw
+$gameSession = Get-Content (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
 
 if ($runtime -match 'new InventoryModule\(' -or
     $runtime -match 'new InventorySnapshotRequestDto\(' -or

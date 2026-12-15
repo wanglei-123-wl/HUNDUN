@@ -1,15 +1,15 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $scene = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $slotSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Combat/Skills/技能栏槽位视图.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Combat/Skills/技能栏槽位视图.cs') -Raw
 $barSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Combat/Skills/技能栏控制器.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Combat/Skills/技能栏控制器.cs') -Raw
 $skillPanelSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Combat/Skills/LearnedSkillListView.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Combat/Skills/LearnedSkillListView.cs') -Raw
 $inputSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
 
 function Get-Record([string]$kind, [string]$id) {
     $match = [regex]::Match($scene,

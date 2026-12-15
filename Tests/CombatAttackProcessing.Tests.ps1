@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$receiver = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/CombatMessageReceiver.cs') -Raw
+$receiver = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/CombatMessageReceiver.cs') -Raw
 $business = [regex]::Match($receiver,
     '(?s)    public BattleSyncApplyResult ApplyCombatEvent\(CombatEventMessageDto message\).*?(?=    private void RemoveMessageRegistration)')
 $deduplication = [regex]::Match($receiver,
@@ -8,7 +8,7 @@ $deduplication = [regex]::Match($receiver,
 if (-not $business.Success -or -not $deduplication.Success) {
     throw 'Combat event business or deduplication method was not found.'
 }
-$resultType = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/BattleSync/Domain/BattleSyncApplyResult.cs') -Raw
+$resultType = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/BattleSync/Domain/BattleSyncApplyResult.cs') -Raw
 $harness = @'
 using System;
 using System.Collections.Generic;

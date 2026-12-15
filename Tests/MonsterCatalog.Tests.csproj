@@ -6,11 +6,11 @@
     <NoWarn>0649</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Assets/Scripts/Monster/Config/MonsterDefinitionAsset.cs" />
-    <Compile Include="../Assets/Scripts/Monster/Config/MonsterCatalog.cs" />
-    <Compile Include="../Assets/Scripts/Monster/Editor/MonsterCatalogValidation.cs" />
-    <Compile Include="../Assets/Scripts/Monster/Editor/MonsterCatalogEditor.cs" />
-    <Compile Include="../Assets/Scripts/Monster/Editor/MonsterDefinitionAssetInspector.cs" />
+    <Compile Include="../Assets/代码/Scripts/Monster/Config/MonsterDefinitionAsset.cs" />
+    <Compile Include="../Assets/代码/Scripts/Monster/Config/MonsterCatalog.cs" />
+    <Compile Include="../Assets/代码/Scripts/Monster/Editor/MonsterCatalogValidation.cs" />
+    <Compile Include="../Assets/代码/Scripts/Monster/Editor/MonsterCatalogEditor.cs" />
+    <Compile Include="../Assets/代码/Scripts/Monster/Editor/MonsterDefinitionAssetInspector.cs" />
     <Compile Include="MonsterCatalog.Tests.cs" />
   </ItemGroup>
 </Project>

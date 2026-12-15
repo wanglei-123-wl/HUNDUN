@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $controller = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/怪物状态机/金魔兽_状态机.controller') -Raw
+    Join-Path $root 'Assets/美术/怪物状态机/金魔兽_状态机.controller') -Raw
 $driverSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Monster/Animation/GorosaurusMonsterAnimatorDriver.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Monster/Animation/GorosaurusMonsterAnimatorDriver.cs') -Raw
 $interfaceSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Monster/Animation/IMonsterAnimatorDriver.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Monster/Animation/IMonsterAnimatorDriver.cs') -Raw
 
 foreach ($parameter in @(
     @{ Name = 'IsMoving'; Type = 4 },

@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$ownership = Get-Content -LiteralPath (Join-Path $root 'Assets/Editor/ResourceMigrationAuditModel.cs') -Raw
-$planner = Get-Content -LiteralPath (Join-Path $root 'Assets/Editor/RemoteArtPackingModel.cs') -Raw
+$ownership = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Editor/ResourceMigrationAuditModel.cs') -Raw
+$planner = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Editor/RemoteArtPackingModel.cs') -Raw
 $planner = $planner -replace '(?m)^using [^\r\n]+;\r?\n', ''
 $checks = @'
 public static class RemoteArtPackingChecks {
@@ -54,7 +54,7 @@ public static class RemoteArtPackingChecks {
 '@
 Add-Type -TypeDefinition ("using System.Linq;`nusing ResourceMigrationStage1;`n" + $ownership + "`n" + $planner + "`n" + $checks)
 [RemoteArtPackingChecks]::Run()
-$native = Get-Content -LiteralPath (Join-Path $root 'Assets/Editor/RemoteArtMigrationStage3.cs') -Raw
+$native = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Editor/RemoteArtMigrationStage3.cs') -Raw
 if ($native -match 'AssetDatabase\.(MoveAsset|DeleteAsset|CreateAsset|SaveAssets)\s*\(' -or
     $native -match 'BuildPlayerContent\s*\(|BuildPipeline\.BuildPlayer\s*\(|SaveScene\s*\(') {
     throw 'Stage three must only save specifically changed Addressables assets; source art, scenes and builds stay outside this phase.'

@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content (Join-Path $root 'Assets/Scripts/Alchemy/Presentation/炼丹界面拖动区域.cs') -Raw
-$meta = Get-Content (Join-Path $root 'Assets/Scripts/Alchemy/Presentation/炼丹界面拖动区域.cs.meta') -Raw
-$panelSource = Get-Content (Join-Path $root 'Assets/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
-$scene = Get-Content (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$source = Get-Content (Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/炼丹界面拖动区域.cs') -Raw
+$meta = Get-Content (Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/炼丹界面拖动区域.cs.meta') -Raw
+$panelSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
+$scene = Get-Content (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 
 function Assert-True($condition, [string]$message) {
     if (-not $condition) { throw $message }

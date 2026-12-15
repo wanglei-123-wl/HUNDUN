@@ -1,4 +1,4 @@
-// Copy into Assets/Editor for a batch run; it never saves a scene or edits a prefab.
+// Copy into Assets/代码/Editor for a batch run; it never saves a scene or edits a prefab.
 #if UNITY_EDITOR
 using System;
 using System.Collections;
@@ -45,7 +45,7 @@ public static class MonsterPatrolPlayMode
         try
         {
             SessionState.SetBool(Flag,false);
-            catalog=AssetDatabase.LoadAssetAtPath<MonsterCatalog>("Assets/Data/Monsters/怪物总表.asset");
+            catalog=AssetDatabase.LoadAssetAtPath<MonsterCatalog>("Assets/代码/Data/Monsters/怪物总表.asset");
             Check(catalog!=null&&catalog.MonsterAssets.Count>0,"load actual registered catalog");
             foreach(var asset in catalog.MonsterAssets) ValidateAnimation(asset);
             var host=new GameObject("PatrolIsolatedTest");

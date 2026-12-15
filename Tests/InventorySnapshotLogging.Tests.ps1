@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/NetMessageDispatcher.cs') -Raw
+$source = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessageDispatcher.cs') -Raw
 $stubs = @'
 public sealed class NetworkManager
 {

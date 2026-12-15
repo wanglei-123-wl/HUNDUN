@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $panel = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/UI/ItemDetail/ItemDetailPanelController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/UI/ItemDetail/ItemDetailPanelController.cs') -Raw
 $drag = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/UI/ItemDetail/ItemDetailPanelDragHandle.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/UI/ItemDetail/ItemDetailPanelDragHandle.cs') -Raw
 $scene = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 
 function Assert-True($condition, [string]$message) {
     if (-not $condition) { throw $message }

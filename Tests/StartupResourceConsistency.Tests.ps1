@@ -147,11 +147,11 @@ public static class StartupConsistencyBehaviorChecks {
 $temporary=Join-Path $root ('Temp/ConsistencyTests-'+[guid]::NewGuid().ToString('N')+'.cs')
 try {
     [IO.File]::WriteAllText($temporary,$baseHarness+[Environment]::NewLine+$extra,[Text.UTF8Encoding]::new($false))
-    Add-Type -Path @($temporary,(Join-Path $root 'Assets/Scripts/WorldMapSceneCatalog.cs'),
-        (Join-Path $root 'Assets/Bootstrap/Runtime/StartupResourceDownloadPlan.cs'),
-        (Join-Path $root 'Assets/Bootstrap/Runtime/StartupResourceDownloadOperation.cs'),
-        (Join-Path $root 'Assets/Bootstrap/Runtime/StartupCatalogSynchronization.cs'),
-        (Join-Path $root 'Assets/Bootstrap/Runtime/StartupResourceCacheVerification.cs'))
+    Add-Type -Path @($temporary,(Join-Path $root 'Assets/代码/Scripts/WorldMapSceneCatalog.cs'),
+        (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupResourceDownloadPlan.cs'),
+        (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupResourceDownloadOperation.cs'),
+        (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupCatalogSynchronization.cs'),
+        (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupResourceCacheVerification.cs'))
     $checks=[StartupConsistencyBehaviorChecks]::Run()
     Write-Output "Startup version synchronization and cache verification behaviors passed ($checks checks)."
 } finally {if(Test-Path -LiteralPath $temporary){Remove-Item -LiteralPath $temporary -Force}}

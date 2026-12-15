@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$path = Join-Path $root 'Assets/Scripts/Chat/UI/聊天框侧边伸缩控制器.cs'
+$path = Join-Path $root 'Assets/代码/Scripts/Chat/UI/聊天框侧边伸缩控制器.cs'
 $source = (Get-Content -LiteralPath $path -Raw) -replace '(?m)^using [^\r\n]+;\r?\n', ''
-$switcherPath = Join-Path $root 'Assets/Scripts/Chat/UI/ChatPanelSwitcher.cs'
+$switcherPath = Join-Path $root 'Assets/代码/Scripts/Chat/UI/ChatPanelSwitcher.cs'
 $switcherSource = (Get-Content -LiteralPath $switcherPath -Raw) -replace '(?m)^using [^\r\n]+;\r?\n', ''
 $stubs = @'
 namespace UnityEngine
@@ -142,7 +142,7 @@ function Invoke-Lifecycle($component, [string]$methodName) {
 }
 function Assert-SceneBinding([string]$name) {
     $scene = Get-Content -LiteralPath (
-        Join-Path $root "Assets/Scenes/$name") -Raw
+        Join-Path $root "Assets/美术/Scenes/$name") -Raw
     $controller = [regex]::Match($scene,
         '(?ms)^--- !u!114 &1907362643\r?\n.*?(?=^--- !u!|\z)').Value
     $privateObject = [regex]::Match($scene,

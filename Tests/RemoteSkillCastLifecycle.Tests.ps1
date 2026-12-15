@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$timeline = Get-Content (Join-Path $root 'Assets/Scripts/Combat/RemoteSkillCastTimeline.cs') -Raw
-$tracker = Get-Content (Join-Path $root 'Assets/Scripts/Combat/RemoteSkillCastEffectTracker.cs') -Raw
-$entity = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/EntityManager.cs') -Raw
+$timeline = Get-Content (Join-Path $root 'Assets/代码/Scripts/Combat/RemoteSkillCastTimeline.cs') -Raw
+$tracker = Get-Content (Join-Path $root 'Assets/代码/Scripts/Combat/RemoteSkillCastEffectTracker.cs') -Raw
+$entity = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/EntityManager.cs') -Raw
 if (($entity -notmatch 'remoteSkillTimeline\.BeginSession\(activeConnectionEpoch,') -or
     ($entity -notmatch 'remoteSkillTimeline\.EndSession\(connectionEpoch\)') -or
     ($entity -notmatch 'remoteSkillEffects\.Track\(casterId,') -or

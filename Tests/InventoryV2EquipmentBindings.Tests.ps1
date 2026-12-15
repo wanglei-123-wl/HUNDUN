@@ -1,12 +1,12 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$assetPath = Join-Path $root 'Assets/Data/Items/装备目录V2.asset'
+$assetPath = Join-Path $root 'Assets/代码/Data/Items/装备目录V2.asset'
 $asset = Get-Content $assetPath -Raw
 $assetMeta = Get-Content "$assetPath.meta" -Raw
-$tablePath = Join-Path $root 'Assets/Data/Items/ItemDefinitionTable.asset'
+$tablePath = Join-Path $root 'Assets/代码/Data/Items/ItemDefinitionTable.asset'
 $table = Get-Content $tablePath -Raw
 $tableMeta = Get-Content "$tablePath.meta" -Raw
-$scene = Get-Content (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$scene = Get-Content (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 
 function Assert-True($condition, [string]$message) {
     if (-not $condition) { throw $message }
@@ -30,7 +30,7 @@ $entries = [regex]::Matches($asset,
     '(?ms)^  - equipmentId: ([^\r\n]+)\r?\n(.*?)(?=^  - equipmentId: |\z)')
 Assert-True ($entries.Count -eq $expected.Count) 'Equipment catalog must contain exactly the nine documented definitions.'
 $icons = @{}
-Get-ChildItem (Join-Path $root 'Assets/物品美术资源/物品图标') -Filter '*.png.meta' |
+Get-ChildItem (Join-Path $root 'Assets/美术/物品美术资源/物品图标') -Filter '*.png.meta' |
     ForEach-Object {
         $meta = Get-Content $_.FullName -Raw
         $guid = [regex]::Match($meta, '(?m)^guid: ([0-9a-f]{32})$').Groups[1].Value
@@ -81,9 +81,9 @@ Assert-True ($runtime -match 'guid: fe8c7d6ef91f46ca809f0958aa209075' -and
     $runtime -match "itemDefinitions: \{fileID: 11400000, guid: $tableGuid, type: 2\}" -and
     $runtime -notmatch '(?m)^  equipmentCatalog:' -and
     $runtime -match 'equipmentSlotsRoot: \{fileID: 1896928450\}') 'Scene InventorySystem must reference only the item table and equipment root.'
-$bagSource = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryBagGridPresenter.cs') -Raw
-$equipmentSource = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryEquipmentPanelView.cs') -Raw
-$sessionSource = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Integration/V2/InventoryV2Session.cs') -Raw
+$bagSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryBagGridPresenter.cs') -Raw
+$equipmentSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryEquipmentPanelView.cs') -Raw
+$sessionSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Integration/V2/InventoryV2Session.cs') -Raw
 foreach ($slotLabel in @('武器', '头盔', '护甲', '项链', '戒指', '手镯',
     '鞋子', '盾牌', '法宝', '法阵')) {
     Assert-True ($equipmentSource.Contains("`"$slotLabel`"")) "Equipment label is not bound: $slotLabel"
@@ -103,12 +103,12 @@ Assert-True ($bagSource -match 'knownEquipment = items != null\s*&& items\.TryGe
     $bagSource -notmatch 'CatalogMatchesClient|IsCatalogCompatible' -and
     $equipmentSource -notmatch 'CatalogMatchesClient|IsCatalogCompatible') `
     'Known equipment must render by exact ID even when catalog version labels differ.'
-$bagDrag = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryBagDragSlot.cs') -Raw
-$equipmentDrag = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryEquipmentSlotView.cs') -Raw
+$bagDrag = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryBagDragSlot.cs') -Raw
+$equipmentDrag = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryEquipmentSlotView.cs') -Raw
 Assert-True ($equipmentDrag -match 'emptySlotLabel\.SetActive\(itemIdentity == null\)' -and
     $equipmentDrag -match 'emptySlotLabel\.SetActive\(true\)') `
     'Only the direct empty-slot label must follow authoritative equipment occupancy.'
-$dragPreview = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Presentation/V2/InventoryDragPreview.cs') -Raw
+$dragPreview = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryDragPreview.cs') -Raw
 $overlayObject = Document '1442857358'
 $overlayCanvas = Document '1442857361'
 $overlayRaycaster = Document '1442857359'

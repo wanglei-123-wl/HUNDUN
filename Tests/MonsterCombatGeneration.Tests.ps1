@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$store = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/CombatStateStore.cs') -Raw
+$store = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/CombatStateStore.cs') -Raw
 $store = $store -replace '^using System;\s*using System.Collections.Generic;\s*using UnityEngine;\s*', ''
 $stubs = @'
 using System;

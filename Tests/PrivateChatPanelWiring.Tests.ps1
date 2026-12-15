@@ -1,17 +1,17 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $scene = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $panelMeta = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Chat/UI/PrivateChatPanelController.cs.meta') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Chat/UI/PrivateChatPanelController.cs.meta') -Raw
 $panel = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Chat/UI/PrivateChatPanelController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Chat/UI/PrivateChatPanelController.cs') -Raw
 $friendItem = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Friend/UI/FriendListItemView.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Friend/UI/FriendListItemView.cs') -Raw
 $friendPanel = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Friend/UI/FriendListPanelController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Friend/UI/FriendListPanelController.cs') -Raw
 $friendPrefab = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/预制体/聊天预制体/好友框预制体.prefab') -Raw
+    Join-Path $root 'Assets/美术/预制体/聊天预制体/好友框预制体.prefab') -Raw
 
 function Assert-True($condition, [string]$message) {
     if (-not $condition) { throw $message }

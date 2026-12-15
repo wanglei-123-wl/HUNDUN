@@ -8,20 +8,20 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
-    <Compile Include="../Assets/Scripts/NetWork/BattleSync/Protocol/BattleSyncProtocolConstants.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/BattleSync/Protocol/StateFrameMessages.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/BattleSync/Protocol/StateFrameArrayParser.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/BattleSync/Protocol/SnapshotRepairMessages.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/BattleSync/Processing/CompactStateDecoder.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/BattleSync/Processing/StateFrameProcessor.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/BattleSync/Domain/BattleEntityRegistry.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/BattleSync/Domain/BattleSyncApplyResult.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/BattleSync/Services/SnapshotRepairService.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/RemotePlayerSync.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/MovementEventMessages.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/CombatStateStore.cs" />
-    <Compile Include="../Assets/Scripts/Monster/Core/MonsterViewTypes.cs" />
-    <Compile Include="../Assets/Scripts/Monster/Movement/MonsterTransformInterpolator.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/BattleSync/Protocol/BattleSyncProtocolConstants.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/BattleSync/Protocol/StateFrameMessages.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/BattleSync/Protocol/StateFrameArrayParser.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/BattleSync/Protocol/SnapshotRepairMessages.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/BattleSync/Processing/CompactStateDecoder.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/BattleSync/Processing/StateFrameProcessor.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/BattleSync/Domain/BattleEntityRegistry.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/BattleSync/Domain/BattleSyncApplyResult.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/BattleSync/Services/SnapshotRepairService.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/RemotePlayerSync.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/MovementEventMessages.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/CombatStateStore.cs" />
+    <Compile Include="../Assets/代码/Scripts/Monster/Core/MonsterViewTypes.cs" />
+    <Compile Include="../Assets/代码/Scripts/Monster/Movement/MonsterTransformInterpolator.cs" />
     <Compile Include="StateFramePresentation.Stubs.cs" />
     <Compile Include="StateFrameProcessor.Tests.cs" />
   </ItemGroup>

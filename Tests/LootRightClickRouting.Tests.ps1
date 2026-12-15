@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$bridgePath = Join-Path $root 'Assets/Scripts/Loot/Interaction/LootClickBridge.cs'
+$bridgePath = Join-Path $root 'Assets/代码/Scripts/Loot/Interaction/LootClickBridge.cs'
 $bridgeSource = (Get-Content -LiteralPath $bridgePath -Raw) `
     -replace '(?m)^using [^\r\n]+;\r?\n', ''
-$teleporterPath = Join-Path $root 'Assets/Scripts/MapTeleporterInteraction.cs'
+$teleporterPath = Join-Path $root 'Assets/代码/Scripts/MapTeleporterInteraction.cs'
 $teleporterSource = Get-Content -LiteralPath $teleporterPath -Raw
 $pointerMethod = [regex]::Match($teleporterSource,
     '(?s)    private bool TryGetPointer\(out Vector2 position\)\s*\{.*?\r?\n    \}')
@@ -11,7 +11,7 @@ if (-not $pointerMethod.Success) {
     throw 'Map teleporter pointer handler was not found.'
 }
 $scene = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 if ($scene -notmatch 'm_Script: \{fileID: 11500000, guid: 51718463ab81fa5479eb34e24b46459d, type: 3\}') {
     throw 'WorldShell must include the loot input bridge.'
 }

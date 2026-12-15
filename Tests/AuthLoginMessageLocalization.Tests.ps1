@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$login = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/LoginScripts/LoginUITMP.cs') -Raw
-$validator = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/LoginScripts/AuthValidator.cs') -Raw
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/SampleScene.unity') -Raw
+$login = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/LoginScripts/LoginUITMP.cs') -Raw
+$validator = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/LoginScripts/AuthValidator.cs') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/SampleScene.unity') -Raw
 $stubs = @'
 using System;
 using System.Text.RegularExpressions;

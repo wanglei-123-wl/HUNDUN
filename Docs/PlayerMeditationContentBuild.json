@@ -8,7 +8,7 @@
   "profile": "LocalTrial",
   "buildTarget": "StandaloneWindows64",
   "settingsAsset": {
-    "path": "Assets/Settings/玩家公共表现配置.asset",
+    "path": "Assets/代码/Settings/玩家公共表现配置.asset",
     "sha256": "5970621495bdd0c1a5fcd0ddf576216a3873599675d2c8cb8902cb2a86ef9f2b",
     "effectId": "MeshFX_Galaxy",
     "trigger": "WhileCondition",
@@ -20,7 +20,7 @@
   },
   "worldScene": {
     "address": "game/scene/world",
-    "source": "Assets/Scenes/WorldShell.unity",
+    "source": "Assets/美术/Scenes/WorldShell.unity",
     "sourceSha256": "4e25bbc969dea2a412218ac3ce3f8661d806e06a86f152a31ed7a1613fefe056",
     "dependencies": [
       {
@@ -66,19 +66,19 @@
   },
   "sourceFiles": [
     {
-      "path": "Assets/Scripts/Player/PlayerEffectStateSource.cs",
+      "path": "Assets/代码/Scripts/Player/PlayerEffectStateSource.cs",
       "sha256": "fd949da533b507130a117717e2e3ce822421d6a9ac2a710cca542ce93a566890"
     },
     {
-      "path": "Assets/Scripts/Player/PlayerEffectPresenter.cs",
+      "path": "Assets/代码/Scripts/Player/PlayerEffectPresenter.cs",
       "sha256": "874c4253d3a7ccf6c8fae816188d4a8fdd1e255af2d595196dcaa40042bd6492"
     },
     {
-      "path": "Assets/Scripts/Player/PlayerPresentationSettings.cs",
+      "path": "Assets/代码/Scripts/Player/PlayerPresentationSettings.cs",
       "sha256": "031349c91fba2553c625210e52612f546bd4a2dbc38005e7b6415b4eb552465e"
     },
     {
-      "path": "Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs",
+      "path": "Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs",
       "sha256": "17f59bcadc086ca8749b654e3c1bd321dcbd34516a0f5366ff0bca9351b2eaf6"
     }
   ],

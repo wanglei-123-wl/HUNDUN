@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$targeting = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Combat/MonsterTargetingController.cs') -Raw
-$selection = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Combat/CombatTargetSelection.cs') -Raw
-$combat = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Combat/LocalPlayerCombatController.cs') -Raw
-$input = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
+$targeting = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Combat/MonsterTargetingController.cs') -Raw
+$selection = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Combat/CombatTargetSelection.cs') -Raw
+$combat = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Combat/LocalPlayerCombatController.cs') -Raw
+$input = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
 
 function Read-Method([string] $source, [string] $signature) {
     $start = $source.IndexOf($signature)

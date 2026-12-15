@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $scene = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $service = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/UI/ItemDetail/ItemDetailHoverService.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/UI/ItemDetail/ItemDetailHoverService.cs') -Raw
 
 function Assert-True([bool]$condition, [string]$message) {
     if (-not $condition) { throw $message }
@@ -22,12 +22,12 @@ Assert-True ($service.Contains('IsConfiguredInScene(Component source)') -and
     'Legacy popup triggers must be scoped to a configured scene.'
 
 foreach ($path in @(
-    'Assets/Scripts/Inventory/Presentation/InventorySlotView.cs',
-    'Assets/Scripts/Inventory/Presentation/V2/InventoryEquipmentSlotView.cs',
-    'Assets/Scripts/Combat/Skills/技能栏槽位视图.cs',
-    'Assets/Scripts/PlayerTrade/Presentation/PlayerTradeSellPanelController.cs',
-    'Assets/Scripts/PlayerTrade/Presentation/PlayerTradeListingCardView.cs',
-    'Assets/Scripts/PlayerTrade/Presentation/PlayerTradeClaimCardView.cs'
+    'Assets/代码/Scripts/Inventory/Presentation/InventorySlotView.cs',
+    'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryEquipmentSlotView.cs',
+    'Assets/代码/Scripts/Combat/Skills/技能栏槽位视图.cs',
+    'Assets/代码/Scripts/PlayerTrade/Presentation/PlayerTradeSellPanelController.cs',
+    'Assets/代码/Scripts/PlayerTrade/Presentation/PlayerTradeListingCardView.cs',
+    'Assets/代码/Scripts/PlayerTrade/Presentation/PlayerTradeClaimCardView.cs'
 )) {
     $source = Get-Content -LiteralPath (Join-Path $root $path) -Raw
     Assert-True ($source.Contains('ItemDetailHoverService.IsConfiguredInScene(this)')) `

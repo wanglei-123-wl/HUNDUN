@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $dto = Get-Content (Join-Path $root `
-    'Assets/Scripts/Cultivation/Protocol/CultivationItemCatalogMessages.cs') -Raw
+    'Assets/代码/Scripts/Cultivation/Protocol/CultivationItemCatalogMessages.cs') -Raw
 Add-Type -TypeDefinition ($dto + "`n" +
     'public class NetMessageBase { public string msgId; public string type; }') `
     -IgnoreWarnings
@@ -32,13 +32,13 @@ Assert-True ($result.items.Length -eq 5 -and
     'Pill eligibility must come from supported, nonempty authoritative effects.'
 
 $inventory = Get-Content (Join-Path $root `
-    'Assets/Scripts/Inventory/Integration/V2/InventoryV2Session.cs') -Raw
+    'Assets/代码/Scripts/Inventory/Integration/V2/InventoryV2Session.cs') -Raw
 $panel = Get-Content (Join-Path $root `
-    'Assets/Scripts/Inventory/Presentation/InventoryPanelView.cs') -Raw
+    'Assets/代码/Scripts/Inventory/Presentation/InventoryPanelView.cs') -Raw
 $presenter = Get-Content (Join-Path $root `
-    'Assets/Scripts/Inventory/Presentation/V2/InventoryBagGridPresenter.cs') -Raw
+    'Assets/代码/Scripts/Inventory/Presentation/V2/InventoryBagGridPresenter.cs') -Raw
 $grid = Get-Content (Join-Path $root `
-    'Assets/Scripts/Inventory/Presentation/InventoryGridView.cs') -Raw
+    'Assets/代码/Scripts/Inventory/Presentation/InventoryGridView.cs') -Raw
 Assert-True ($inventory.Contains('item?.kind == "pill" && item.HasUsablePillEffect') -and
     $inventory.Contains('if (!CanUseItem(stack.ItemId))') -and
     $panel.Contains('consumableButton.onClick.AddListener(HandleConsumableClicked)') -and
@@ -54,7 +54,7 @@ Assert-True ($inventory.Contains('item?.kind == "pill" && item.HasUsablePillEffe
     $presenter.Contains('public void RefreshCatalog()') -and
     $inventory.Contains('presenter.RefreshCatalog()')) `
     'The original consumable behavior must remain unchanged; pills stay visible there without changing grid or item-use gates.'
-$scene = Get-Content (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$scene = Get-Content (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 Assert-True ($scene.Contains('allButton: {fileID: 1010781138}') -and
     $scene.Contains('equipmentButton: {fileID: 2135118446}') -and
     $scene.Contains('consumableButton: {fileID: 40206249}') -and

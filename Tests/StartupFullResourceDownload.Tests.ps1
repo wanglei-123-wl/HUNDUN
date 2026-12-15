@@ -140,9 +140,9 @@ public static class FullStartupBehaviorChecks {
 '@
 try {
     [IO.File]::WriteAllText($temporary,$harness,[Text.UTF8Encoding]::new($false))
-    Add-Type -Path @($temporary,(Join-Path $root 'Assets/Scripts/WorldMapSceneCatalog.cs'),
-        (Join-Path $root 'Assets/Bootstrap/Runtime/StartupResourceDownloadPlan.cs'),
-        (Join-Path $root 'Assets/Bootstrap/Runtime/StartupResourceDownloadOperation.cs'))
+    Add-Type -Path @($temporary,(Join-Path $root 'Assets/代码/Scripts/WorldMapSceneCatalog.cs'),
+        (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupResourceDownloadPlan.cs'),
+        (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupResourceDownloadOperation.cs'))
     $assertions=[FullStartupBehaviorChecks]::Run()
     Write-Output "Full startup download behavior passed ($assertions assertions)."
 } finally {

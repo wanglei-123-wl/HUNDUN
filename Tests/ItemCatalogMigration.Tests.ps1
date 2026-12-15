@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$catalogPath = Join-Path $root 'Assets/Data/Items/ItemDefinitionTable.asset'
-$oldPath = Join-Path $root 'Assets/Data/Items/装备目录V2.asset'
-$assetFolder = Join-Path $root 'Assets/掉落物品配置'
-$iconFolder = Join-Path $root 'Assets/物品美术资源/物品图标'
+$catalogPath = Join-Path $root 'Assets/代码/Data/Items/ItemDefinitionTable.asset'
+$oldPath = Join-Path $root 'Assets/代码/Data/Items/装备目录V2.asset'
+$assetFolder = Join-Path $root 'Assets/代码/掉落物品配置'
+$iconFolder = Join-Path $root 'Assets/美术/物品美术资源/物品图标'
 $table = Get-Content -LiteralPath $catalogPath -Raw
 $oldCatalog = Get-Content -LiteralPath $oldPath -Raw
 

@@ -200,7 +200,7 @@ Assert-Claim (-not $runtime.HasUnresolvedClaim -and
     $inventory.CurrentSnapshot.Equipment.Count -eq 1) `
     'Only the authoritative repaired equipment snapshot resolves the claim.'
 
-$panel = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造面板视图.cs') -Raw
+$panel = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造面板视图.cs') -Raw
 Assert-Claim ($panel.Contains('领取请求 += ClaimForging') -and
     $panel.Contains('runtime.TryClaim(taskId, inventory?.CurrentSnapshot)') -and
     $panel.Contains('runtime.HasUnresolvedClaim')) `

@@ -1,16 +1,16 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $paths = @(
-    'Assets/Scripts/Inventory/Protocol/V2/InventoryV2Messages.cs'
-    'Assets/Scripts/Inventory/Protocol/V2/InventoryV2SnapshotValidator.cs'
-    'Assets/Scripts/Inventory/Protocol/V2/InventoryV2OperationValidator.cs'
-    'Assets/Scripts/Inventory/Protocol/V2/InventoryV2Codec.cs'
-    'Assets/Scripts/Inventory/Model/V2/InventoryOwnershipSnapshot.cs'
-    'Assets/Scripts/Inventory/Model/V2/InventoryEquipmentChanges.cs'
-    'Assets/Scripts/Inventory/Model/V2/InventoryV2DeltaChanges.cs'
-    'Assets/Scripts/Inventory/Model/V2/InventoryBagLayout.cs'
-    'Assets/Scripts/Inventory/Integration/V2/InventoryBagLayoutStorage.cs'
-    'Assets/Scripts/Inventory/Integration/V2/InventoryBagLocalController.cs'
+    'Assets/代码/Scripts/Inventory/Protocol/V2/InventoryV2Messages.cs'
+    'Assets/代码/Scripts/Inventory/Protocol/V2/InventoryV2SnapshotValidator.cs'
+    'Assets/代码/Scripts/Inventory/Protocol/V2/InventoryV2OperationValidator.cs'
+    'Assets/代码/Scripts/Inventory/Protocol/V2/InventoryV2Codec.cs'
+    'Assets/代码/Scripts/Inventory/Model/V2/InventoryOwnershipSnapshot.cs'
+    'Assets/代码/Scripts/Inventory/Model/V2/InventoryEquipmentChanges.cs'
+    'Assets/代码/Scripts/Inventory/Model/V2/InventoryV2DeltaChanges.cs'
+    'Assets/代码/Scripts/Inventory/Model/V2/InventoryBagLayout.cs'
+    'Assets/代码/Scripts/Inventory/Integration/V2/InventoryBagLayoutStorage.cs'
+    'Assets/代码/Scripts/Inventory/Integration/V2/InventoryBagLocalController.cs'
 )
 $files = $paths | ForEach-Object { Get-Content (Join-Path $root $_) -Raw }
 $usings = $files | ForEach-Object {

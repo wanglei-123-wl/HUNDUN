@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $source = Get-Content -LiteralPath (Join-Path $root (
-    'Assets/Scripts/Cultivation/Presentation/RefiningQuantityConfirmationView.cs')) -Raw
+    'Assets/代码/Scripts/Cultivation/Presentation/RefiningQuantityConfirmationView.cs')) -Raw
 $stubs = @'
 using System;
 using System.Collections.Generic;

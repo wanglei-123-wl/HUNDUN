@@ -164,7 +164,7 @@ Assert-True ([Game.UI.Notice.GameNoticeService]::Notices.Count -eq ($noticeCount
     'A successful forging followed by a claim must not be inferred as failure.'
 $owner.ForgingOperationSessionId = $sessionA
 
-$panel = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造面板视图.cs') -Raw
+$panel = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造面板视图.cs') -Raw
 Assert-True ($panel.Contains('runtime.CatalogChanged += HandleCatalogChanged') -and
     $panel.Contains('runtime.SnapshotChanged += HandleSnapshotChanged') -and
     $panel.Contains('锻造图谱列表.Build(shownCatalog,') -and

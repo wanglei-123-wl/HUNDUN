@@ -222,9 +222,9 @@ Assert-True ($runtime.HasUnresolvedClaim -and
     'A general claim error must keep the original identity locked.'
 
 $panel = Get-Content (Join-Path (Split-Path $PSScriptRoot -Parent) `
-    'Assets/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
+    'Assets/代码/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
 $scene = Get-Content (Join-Path (Split-Path $PSScriptRoot -Parent) `
-    'Assets/Scenes/WorldShell.unity') -Raw
+    'Assets/美术/Scenes/WorldShell.unity') -Raw
 $outputImage = [regex]::Match($scene,
     '(?s)--- !u!114 &1531636763\s+MonoBehaviour:.*?(?=--- !u!)').Value
 $statusText = [regex]::Match($scene,

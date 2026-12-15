@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $files = @(
-    'Assets/Scripts/WorldMapSceneCatalog.cs',
-    'Assets/Scripts/NetWork/GateEntryHandoff.cs',
-    'Assets/Scripts/WorldMapLayerLoader.cs'
+    'Assets/代码/Scripts/WorldMapSceneCatalog.cs',
+    'Assets/代码/Scripts/NetWork/GateEntryHandoff.cs',
+    'Assets/代码/Scripts/WorldMapLayerLoader.cs'
 )
 $sources = ($files | ForEach-Object {
     (Get-Content -LiteralPath (Join-Path $root $_) -Raw) -replace '(?m)^using [^\r\n]+;\r?\n', ''
@@ -192,11 +192,11 @@ Assert-True (-not $failed.Steps.MoveNext() -and $failed.Session.Starts -eq 0 -an
     [GateEntryHandoff]::TakeFailure().Contains('resource')) `
     'A missing map resource must close entry and show an update error.'
 
-$sessionSource = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
+$sessionSource = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
 $selectionSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/LoginScripts/CharacterSelectPanelUI.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/LoginScripts/CharacterSelectPanelUI.cs') -Raw
 $messagesSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
 Assert-True ($sessionSource.Contains('sceneId = serverSceneId;') -and
     $sessionSource.Contains('activeMapId = serverMapId;') -and
     $sessionSource.Contains('NetworkManager activeNetwork = NetworkManager.Instance != null') -and

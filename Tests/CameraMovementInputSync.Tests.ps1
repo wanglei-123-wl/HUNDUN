@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$camera = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/ThirdPersonCameraFollow.cs') -Raw
-$input = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
+$camera = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/ThirdPersonCameraFollow.cs') -Raw
+$input = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.cs') -Raw
 $sample = [regex]::Match($camera, '(?s)    public void SampleInput\(\).*?(?=    private void LateUpdate\(\))')
 $release = [regex]::Match($camera, '(?s)    private void CancelCameraDrag\(.*?(?=    private static float NormalizePitch)')
 $focus = [regex]::Match($camera, '(?s)    private void OnApplicationFocus\(.*?(?=    internal float ReadMovementYaw)')
-$cursor = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/WorldCameraCursor.cs') -Raw
+$cursor = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/WorldCameraCursor.cs') -Raw
 $cursor = $cursor -replace '(?m)^using [^;]+;\r?\n', ''
 $cursor = [regex]::Replace($cursor, '(?ms)    \[DllImport\("user32\.dll"\)\][\s\S]*?(?=^#endif)', @'
     private static IntPtr GetForegroundWindow() => Cursor.Window;

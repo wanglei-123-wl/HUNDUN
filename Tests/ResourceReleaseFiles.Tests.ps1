@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-Add-Type -Path (Join-Path $root 'Assets/Editor/ResourceReleaseFiles.cs')
+Add-Type -Path (Join-Path $root 'Assets/代码/Editor/ResourceReleaseFiles.cs')
 $parent = Join-Path $root 'Temp'
 $testRoot = Join-Path $parent ('ReleaseFilesTests-' + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $testRoot

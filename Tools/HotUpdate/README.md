@@ -18,7 +18,7 @@
 | QiDao.Editor | 项目编辑器工具；不进入 Player |
 | EZhex1991.EZSoftBone | 原有独立第三方库；作为基础依赖保留 |
 
-`Assets/QiDao.GameLogic.asmdef` 是默认业务程序集。以后在 Assets 中新增普通业务脚本会默认归入该程序集，包含 Assets/Scripts 以外的目录。Editor 子目录需要引用 QiDao.Editor；检查工具会拒绝把 Editor 脚本编入 Player，以及未经归属的新运行时程序集。
+`Assets/QiDao.GameLogic.asmdef` 是默认业务程序集。以后在 Assets 中新增普通业务脚本会默认归入该程序集，包含 Assets/代码/Scripts 以外的目录。Editor 子目录需要引用 QiDao.Editor；检查工具会拒绝把 Editor 脚本编入 Player，以及未经归属的新运行时程序集。
 
 固定启动层只能引用基础接口和既有 SDK，不能引用 QiDao.GameLogic。业务层也不引用启动层，双方经 `IGameStartupContent` 和 `GameStartupServices` 协作。物品表、地图目录、字体与图标准备及登录场景加载由业务层实现。资源下载范围依旧遍历目录里的全部远端依赖；必需地址集合由业务层传入。
 

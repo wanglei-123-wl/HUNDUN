@@ -1,12 +1,12 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $source = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/ComprehensionTechniqueItemView.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/ComprehensionTechniqueItemView.cs') -Raw
 $meta = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/ComprehensionTechniqueItemView.cs.meta') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/ComprehensionTechniqueItemView.cs.meta') -Raw
 $prefab = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/预制体/格子预制体/参悟面板功法预制体.prefab') -Raw
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/美术/预制体/格子预制体/参悟面板功法预制体.prefab') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 
 $stubs = @'
 using System;

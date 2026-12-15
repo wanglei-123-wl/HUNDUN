@@ -1,13 +1,13 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$sessionSource = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
-$messages = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
+$sessionSource = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
+$messages = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
 $breakthrough = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/CharacterPanel/Protocol/JingjieBreakthroughMessages.cs') -Raw
-$equipmentMessages = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Protocol/V2/InventoryV2Messages.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/CharacterPanel/Protocol/JingjieBreakthroughMessages.cs') -Raw
+$equipmentMessages = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Protocol/V2/InventoryV2Messages.cs') -Raw
 $equipmentStats = [regex]::Match($equipmentMessages,
     '(?s)\[Serializable\]\s+public sealed class InventoryV2EquipmentCharacterStatsDto.*?(?=\[Serializable\]\s+internal sealed class InventorySnapshotEnvelope)')
-$combatStore = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/CombatStateStore.cs') -Raw
+$combatStore = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/CombatStateStore.cs') -Raw
 $combatStore = $combatStore -replace '(?m)^using [^;]+;\r?\n', ''
 
 $dto = [regex]::Match($messages,

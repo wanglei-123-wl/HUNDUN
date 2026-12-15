@@ -3,7 +3,7 @@ $root = Split-Path $PSScriptRoot -Parent
 $base = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'LocalPlayerJumpPrediction.Tests.ps1') -Raw
 $base = $base -replace '(?m)^\$root = Split-Path \$PSScriptRoot -Parent\r?\n', ''
 Invoke-Expression $base.Substring(0, $base.IndexOf('Add-Type -TypeDefinition $sources'))
-$reconciler = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerReconciler.cs') -Raw
+$reconciler = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerReconciler.cs') -Raw
 $tests = @'
 public class LocalPlayerVisualSmoother
 {

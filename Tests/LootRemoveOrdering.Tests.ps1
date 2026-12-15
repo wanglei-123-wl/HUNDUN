@@ -1,17 +1,17 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $paths = @(
-    'Assets/Scripts/Inventory/Protocol/V2/InventoryV2Messages.cs'
-    'Assets/Scripts/Loot/Protocol/LootMessageDtos.cs'
-    'Assets/Scripts/Loot/Protocol/LootProtocolConstants.cs'
-    'Assets/Scripts/Loot/Model/LootEnums.cs'
-    'Assets/Scripts/Loot/Model/LootState.cs'
-    'Assets/Scripts/Loot/Model/LootStateStore.cs'
-    'Assets/Scripts/Loot/Model/LootPickupRequestState.cs'
-    'Assets/Scripts/Loot/Model/LootPickupSessionState.cs'
-    'Assets/Scripts/Loot/Service/LootServerTimeService.cs'
-    'Assets/Scripts/Loot/Service/LootSyncService.cs'
-    'Assets/Scripts/Loot/Service/LootPickupService.cs'
+    'Assets/代码/Scripts/Inventory/Protocol/V2/InventoryV2Messages.cs'
+    'Assets/代码/Scripts/Loot/Protocol/LootMessageDtos.cs'
+    'Assets/代码/Scripts/Loot/Protocol/LootProtocolConstants.cs'
+    'Assets/代码/Scripts/Loot/Model/LootEnums.cs'
+    'Assets/代码/Scripts/Loot/Model/LootState.cs'
+    'Assets/代码/Scripts/Loot/Model/LootStateStore.cs'
+    'Assets/代码/Scripts/Loot/Model/LootPickupRequestState.cs'
+    'Assets/代码/Scripts/Loot/Model/LootPickupSessionState.cs'
+    'Assets/代码/Scripts/Loot/Service/LootServerTimeService.cs'
+    'Assets/代码/Scripts/Loot/Service/LootSyncService.cs'
+    'Assets/代码/Scripts/Loot/Service/LootPickupService.cs'
 )
 $files = $paths | ForEach-Object { Get-Content (Join-Path $root $_) -Raw }
 $usings = $files | ForEach-Object {

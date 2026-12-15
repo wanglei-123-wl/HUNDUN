@@ -290,7 +290,7 @@ Assert-True (-not $runtime.HasUnresolvedOperation -and
     'A confirmed write requiring inventory repair must skip the local delta and query current state.'
 
 $inventorySource = Get-Content (
-    Join-Path $root 'Assets/Scripts/Inventory/Integration/InventoryModuleRuntime.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Inventory/Integration/InventoryModuleRuntime.cs') -Raw
 Assert-True ($inventorySource.Contains(
     'ApplyCultivationInventoryChanges(long inventoryRevision,') -and
     $inventorySource.Contains('"cultivation_learn_result"')) `

@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content (Join-Path $root 'Assets/Scripts/CharacterPanel/Presentation/CharacterPanelPointerCapture.cs') -Raw
+$source = Get-Content (Join-Path $root 'Assets/代码/Scripts/CharacterPanel/Presentation/CharacterPanelPointerCapture.cs') -Raw
 Add-Type -TypeDefinition $source
 
 function Assert-Equal([bool]$actual, [bool]$expected, [string]$message) {

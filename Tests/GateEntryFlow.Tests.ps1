@@ -1,19 +1,19 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $files = @(
-    'Assets/Scripts/NetWork/NetMessageDispatcher.cs',
-    'Assets/Scripts/NetWork/GateEntryHandoff.cs',
-    'Assets/Scripts/NetWork/GateEntryCoordinator.cs',
-    'Assets/Scripts/WorldMapSceneCatalog.cs',
-    'Assets/Scripts/Chat/Protocol/WorldChatMessages.cs',
-    'Assets/Scripts/Chat/Transport/WorldChatTransportInbox.cs',
-    'Assets/Scripts/Chat/Model/WorldChatTimeline.cs',
-    'Assets/Scripts/Chat/Model/IPrivateChatMessageStorage.cs',
-    'Assets/Scripts/Chat/Model/PrivateChatConversationStore.cs',
-    'Assets/Scripts/Chat/Model/PrivateChatAckQueue.cs',
-    'Assets/Scripts/Chat/Storage/PrivateChatFileStorage.cs',
-    'Assets/Scripts/Chat/Model/ChatSendSession.cs',
-    'Assets/Scripts/Chat/Runtime/WorldChatSessionRuntime.cs'
+    'Assets/代码/Scripts/NetWork/NetMessageDispatcher.cs',
+    'Assets/代码/Scripts/NetWork/GateEntryHandoff.cs',
+    'Assets/代码/Scripts/NetWork/GateEntryCoordinator.cs',
+    'Assets/代码/Scripts/WorldMapSceneCatalog.cs',
+    'Assets/代码/Scripts/Chat/Protocol/WorldChatMessages.cs',
+    'Assets/代码/Scripts/Chat/Transport/WorldChatTransportInbox.cs',
+    'Assets/代码/Scripts/Chat/Model/WorldChatTimeline.cs',
+    'Assets/代码/Scripts/Chat/Model/IPrivateChatMessageStorage.cs',
+    'Assets/代码/Scripts/Chat/Model/PrivateChatConversationStore.cs',
+    'Assets/代码/Scripts/Chat/Model/PrivateChatAckQueue.cs',
+    'Assets/代码/Scripts/Chat/Storage/PrivateChatFileStorage.cs',
+    'Assets/代码/Scripts/Chat/Model/ChatSendSession.cs',
+    'Assets/代码/Scripts/Chat/Runtime/WorldChatSessionRuntime.cs'
 )
 $sources = ($files | ForEach-Object {
     (Get-Content (Join-Path $root $_) -Raw) -replace '(?m)^using [^\r\n]+;\r?\n', ''
@@ -642,7 +642,7 @@ Assert-True (-not [GateEntryHandoff]::HasPending -and
 $coordinator.Dispose()
 [GateEntryHandoff]::Clear()
 
-$selection = Get-Content (Join-Path $root 'Assets/Scripts/LoginScripts/CharacterSelectPanelUI.cs') -Raw
+$selection = Get-Content (Join-Path $root 'Assets/代码/Scripts/LoginScripts/CharacterSelectPanelUI.cs') -Raw
 $dispatcher = New-Context
 $network = [NetworkManager]::Instance
 $network.Connect()
@@ -663,9 +663,9 @@ $dispatcher.ReplayDeferredWorldMessages()
 Assert-True ($script:worldReplayed -eq 1) `
     'The destination scene packet must replay after initialization.'
 
-$game = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
-$messages = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
-$scene = Get-Content (Join-Path $root 'Assets/Scenes/SampleScene.unity') -Raw
+$game = Get-Content (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
+$messages = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
+$scene = Get-Content (Join-Path $root 'Assets/美术/Scenes/SampleScene.unity') -Raw
 Assert-True ($selection -match 'StartCoroutine\(EnterWorldBeforeLoading\(selectedCharacter\)\)' -and
     $game -match 'GateEntryHandoff.RequiresHandoff' -and
     $game -match 'ReplayDeferredWorldMessages\(\)' -and
@@ -794,7 +794,7 @@ foreach ($destination in @(
         'Recovery must replay current-connection world messages after accepting the new spawn.'
 }
 
-$game = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
+$game = Get-Content (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
 $recoveryHandler = [regex]::Match($game,
     '(?s)private void HandleRecoveryAccepted\(\)(.*?)private IEnumerator LoadRecoveredWorldShell').Groups[1].Value
 Assert-True ($game.Contains('BeginRecoveryGate();') -and

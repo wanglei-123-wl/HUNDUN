@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$messages = Get-Content (Join-Path $root 'Assets/Scripts/CharacterPanel/Protocol/JingjieBreakthroughMessages.cs') -Raw
-$sequence = Get-Content (Join-Path $root 'Assets/Scripts/CharacterPanel/Protocol/JingjieBreakthroughRequestSequence.cs') -Raw
-$runtime = Get-Content (Join-Path $root 'Assets/Scripts/CharacterPanel/Runtime/JingjieBreakthroughRuntime.cs') -Raw
-$session = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
+$messages = Get-Content (Join-Path $root 'Assets/代码/Scripts/CharacterPanel/Protocol/JingjieBreakthroughMessages.cs') -Raw
+$sequence = Get-Content (Join-Path $root 'Assets/代码/Scripts/CharacterPanel/Protocol/JingjieBreakthroughRequestSequence.cs') -Raw
+$runtime = Get-Content (Join-Path $root 'Assets/代码/Scripts/CharacterPanel/Runtime/JingjieBreakthroughRuntime.cs') -Raw
+$session = Get-Content (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
 $messages = $messages -replace '(?m)^using [^\r\n]+;\r?\n', ''
 $sequence = $sequence -replace '(?m)^using [^\r\n]+;\r?\n', ''
 $runtime = $runtime -replace '(?m)^using [^\r\n]+;\r?\n', ''

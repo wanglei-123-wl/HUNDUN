@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$map = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/Demo 1 Map.unity') -Raw
-$interactionGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/MapTeleporterInteraction.cs.meta') -Raw) `
+$map = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/Demo 1 Map.unity') -Raw
+$interactionGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/MapTeleporterInteraction.cs.meta') -Raw) `
     -replace '(?s).*guid: ([0-9a-f]{32}).*', '$1'
-$prefabGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/预制体/NPC预制体/传送员.prefab.meta') -Raw) `
+$prefabGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/美术/预制体/NPC预制体/传送员.prefab.meta') -Raw) `
     -replace '(?s).*guid: ([0-9a-f]{32}).*', '$1'
 
 $instance = [regex]::Match($map, "(?ms)^--- !u!1001 &(\d+)\r?\nPrefabInstance:\r?\n(?:(?!^--- !u!).)*?m_SourcePrefab: \{fileID: 100100000, guid: $prefabGuid, type: 3\}")

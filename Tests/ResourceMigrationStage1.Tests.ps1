@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$model = Get-Content -Raw -LiteralPath (Join-Path $root 'Assets/Editor/ResourceMigrationAuditModel.cs')
+$model = Get-Content -Raw -LiteralPath (Join-Path $root 'Assets/代码/Editor/ResourceMigrationAuditModel.cs')
 $checks = @'
 public static class ResourceMigrationStage1Checks
 {
@@ -25,9 +25,9 @@ public static class ResourceMigrationStage1Checks
         Check(ResourceMigrationStage1.OwnershipPolicy.Classify(facts) == "keep_startup_local", "Startup media must remain local.");
         facts = new ResourceMigrationStage1.OwnershipFacts { Path = "Assets/Resources/NetworkEndpointSettings.asset", BuiltIn = true };
         Check(ResourceMigrationStage1.OwnershipPolicy.Classify(facts) == "keep_infrastructure_local", "Networking configuration must remain local.");
-        facts = new ResourceMigrationStage1.OwnershipFacts { Path = "Assets/Npc.prefab", RemoteBundleOwners = 2 };
+        facts = new ResourceMigrationStage1.OwnershipFacts { Path = "Assets/美术/Npc.prefab", RemoteBundleOwners = 2 };
         Check(ResourceMigrationStage1.OwnershipPolicy.Classify(facts) == "review_remote_shared_dependency", "Cross-bundle NPC dependencies need a shared ownership review.");
-        facts.Path = "Assets/Editor/Example.cs";
+        facts.Path = "Assets/代码/Editor/Example.cs";
         Check(ResourceMigrationStage1.OwnershipPolicy.Classify(facts) == "editor_only", "Editor code is not a remote art asset.");
 
         var direct = new System.Collections.Generic.Dictionary<string, string[]>
@@ -59,7 +59,7 @@ public static class ResourceMigrationStage1Checks
 Add-Type -TypeDefinition ($model + "`n" + $checks)
 [ResourceMigrationStage1Checks]::Run()
 
-$audit = Get-Content -Raw -LiteralPath (Join-Path $root 'Assets/Editor/ResourceMigrationStage1Audit.cs')
+$audit = Get-Content -Raw -LiteralPath (Join-Path $root 'Assets/代码/Editor/ResourceMigrationStage1Audit.cs')
 if ($audit -match 'AssetDatabase\.(SaveAssets|MoveAsset|DeleteAsset|CreateAsset|Refresh)\s*\(' -or
     $audit -match 'BuildPipeline\.BuildPlayer\s*\(' -or
     $audit -match 'AddressableAssetSettings\.BuildPlayerContent\s*\(' -or

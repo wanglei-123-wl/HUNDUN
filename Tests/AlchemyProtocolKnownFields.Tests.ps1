@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$messages = Get-Content (Join-Path $root 'Assets/Scripts/Alchemy/Protocol/AlchemyMessages.cs') -Raw
-$reader = Get-Content (Join-Path $root 'Assets/Scripts/Cultivation/Protocol/RefiningSnapshotWireState.cs') -Raw
-$stateSource = Get-Content (Join-Path $root 'Assets/Scripts/Alchemy/Protocol/AlchemySnapshotState.cs') -Raw
+$messages = Get-Content (Join-Path $root 'Assets/代码/Scripts/Alchemy/Protocol/AlchemyMessages.cs') -Raw
+$reader = Get-Content (Join-Path $root 'Assets/代码/Scripts/Cultivation/Protocol/RefiningSnapshotWireState.cs') -Raw
+$stateSource = Get-Content (Join-Path $root 'Assets/代码/Scripts/Alchemy/Protocol/AlchemySnapshotState.cs') -Raw
 $body = ($reader + "`n" + $messages + "`n" + $stateSource) -replace
     '(?m)^using [^\r\n]+;\r?\n', ''
 $header = @'

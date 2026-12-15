@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$tracker = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/HeartbeatLatencyTracker.cs') -Raw
+$tracker = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/HeartbeatLatencyTracker.cs') -Raw
 $harness = @'
 public static class HeartbeatLatencyTrackerTests
 {
@@ -64,8 +64,8 @@ public static class HeartbeatLatencyTrackerTests
 Add-Type -TypeDefinition ($tracker + "`n" + $harness) -IgnoreWarnings
 [HeartbeatLatencyTrackerTests]::Run()
 
-$manager = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/NetworkManager.cs') -Raw
-$protocol = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
+$manager = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/NetworkManager.cs') -Raw
+$protocol = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
 if ($manager -notmatch 'message\.clientPingId = Guid\.NewGuid\(\)' -or
     $manager -notmatch 'heartbeatLatency\?\.Begin\(epoch, message\.clientPingId, Stopwatch\.GetTimestamp\(\)\)' -or
     $manager -notmatch 'reply\.clientPingId, receivedAtTicks' -or

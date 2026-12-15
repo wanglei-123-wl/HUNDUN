@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$constants = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/BattleSync/Protocol/BattleSyncProtocolConstants.cs') -Raw
-$registrySource = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/BattleSync/Domain/BattleEntityRegistry.cs') -Raw
+$constants = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/BattleSync/Protocol/BattleSyncProtocolConstants.cs') -Raw
+$registrySource = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/BattleSync/Domain/BattleEntityRegistry.cs') -Raw
 Add-Type -TypeDefinition ($registrySource + "`n" + $constants) -ErrorAction Stop
 
 function Assert-True($condition, [string]$message) {

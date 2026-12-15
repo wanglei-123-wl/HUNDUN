@@ -47,7 +47,7 @@ def build(source,stage1,out,preflight,metadata_only=False):
             select(path,prefix+family.split('/')[-1],'怪物动画控制/动画资源' if animation else '稳定怪物模型、材质及专用子素材')
     # A metadata-only loot prefab points back to the item table. Keep this
     # small cycle within the definitions bundle, without editing prefab fields.
-    table='Assets/Data/Items/ItemDefinitionTable.asset'
+    table='Assets/代码/Data/Items/ItemDefinitionTable.asset'
     for path in oldentries:
         if path in planned or not path.endswith('.prefab'):continue
         deps=assets[path]['directDependencies']

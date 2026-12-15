@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $source = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/PlayerTrade/Presentation/PlayerTradeMarketToggleController.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/PlayerTrade/Presentation/PlayerTradeMarketToggleController.cs') -Raw
 
 $stubs = @'
 namespace UnityEngine

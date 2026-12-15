@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$messages = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
-$session = Get-Content (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
-$scene = Get-Content (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$messages = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
+$session = Get-Content (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
+$scene = Get-Content (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 
 $dto = [regex]::Match($messages,
     '(?s)\[Serializable\]\s+public sealed class AttributeSnapshotRequest.*?(?=\[Serializable\]\s+public class PlayerNetworkState)')
@@ -32,7 +32,7 @@ if ($result.final.maxHp -ne 1090 -or $result.final.attack -ne 110 -or
     $result.final.magicAttack -ne 75 -or $result.final.magicDefense -ne 32) {
     throw 'Attribute snapshot final fields must deserialize from the response.'
 }
-$inventoryModule = Get-Content (Join-Path $root 'Assets/Scripts/Inventory/Integration/InventoryModuleRuntime.cs') -Raw
+$inventoryModule = Get-Content (Join-Path $root 'Assets/代码/Scripts/Inventory/Integration/InventoryModuleRuntime.cs') -Raw
 if ($inventoryModule -notmatch 'QueueAttributeSnapshotRefresh\(\)' -or
     $inventoryModule -notmatch 'QueueProgressionSnapshotRefresh\(\)') {
     throw 'Successful equipment writes must refresh final combat stats and progression MP.'

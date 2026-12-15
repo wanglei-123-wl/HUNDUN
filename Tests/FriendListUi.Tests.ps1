@@ -2,8 +2,8 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'FriendSearchUi.Tests.ps1')
 
 $root = Split-Path $PSScriptRoot -Parent
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
-$prefabPath = 'Assets/预制体/聊天预制体/好友框预制体.prefab'
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
+$prefabPath = 'Assets/美术/预制体/聊天预制体/好友框预制体.prefab'
 $prefab = Get-Content -LiteralPath (Join-Path $root $prefabPath) -Raw
 function Block([string]$yaml, [string]$id) {
     $match = [regex]::Match($yaml, "(?ms)^--- !u!\d+ &$id\r?\n.*?(?=^--- !u!|\z)")
@@ -18,8 +18,8 @@ function Guid-Of([string]$path) {
     return [regex]::Match($meta, '(?m)^guid: ([a-f0-9]{32})$').Groups[1].Value
 }
 
-$controllerGuid = Guid-Of 'Assets/Scripts/Friend/UI/FriendListPanelController.cs'
-$rowGuid = Guid-Of 'Assets/Scripts/Friend/UI/FriendListItemView.cs'
+$controllerGuid = Guid-Of 'Assets/代码/Scripts/Friend/UI/FriendListPanelController.cs'
+$rowGuid = Guid-Of 'Assets/代码/Scripts/Friend/UI/FriendListItemView.cs'
 $prefabGuid = Guid-Of $prefabPath
 $panel = Block $scene '3001000030'
 $row = Block $prefab '900000000000000003'

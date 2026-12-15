@@ -1,15 +1,15 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupContentUpdate.cs') -Raw
-$synchronization = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupCatalogSynchronization.cs') -Raw
-$plan = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupResourceDownloadPlan.cs') -Raw
-$gameContent = Get-Content -Raw -LiteralPath (Join-Path $root 'Assets/Scripts/HotUpdate/GameStartupContent.cs')
+$source = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupContentUpdate.cs') -Raw
+$synchronization = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupCatalogSynchronization.cs') -Raw
+$plan = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupResourceDownloadPlan.cs') -Raw
+$gameContent = Get-Content -Raw -LiteralPath (Join-Path $root 'Assets/代码/Scripts/HotUpdate/GameStartupContent.cs')
 $combined = $source + $synchronization + $plan + $gameContent
 $settings = Get-Content -LiteralPath (Join-Path $root 'Assets/AddressableAssetsData/AddressableAssetSettings.asset') -Raw
 $schema = Get-Content -LiteralPath (Join-Path $root 'Assets/AddressableAssetsData/AssetGroups/Schemas/RemoteTrialOnly_BundledAssetGroupSchema.asset') -Raw
 $group = Get-Content -LiteralPath (Join-Path $root 'Assets/AddressableAssetsData/AssetGroups/RemoteTrialOnly.asset') -Raw
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/启动场景.unity') -Raw
-$builder = Get-Content -LiteralPath (Join-Path $root 'Assets/Editor/AddressablesLocalTrialSetup.cs') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/启动场景.unity') -Raw
+$builder = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Editor/AddressablesLocalTrialSetup.cs') -Raw
 
 $required = @(
     'Addressables.InitializeAsync(false)',
@@ -62,8 +62,8 @@ if ($settings -notmatch '(?m)^  m_DisableCatalogUpdateOnStart: 1\r?$' -or
 }
 
 $otherSources = @(
-    Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/LoginScripts/AuthApiClient.cs') -Raw
-    Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Inventory/Integration/V2/InventoryV2Session.cs') -Raw
+    Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/LoginScripts/AuthApiClient.cs') -Raw
+    Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Inventory/Integration/V2/InventoryV2Session.cs') -Raw
 )
 if ($otherSources -match 'trial/icon/huichun') {
     throw 'The trial Addressables key must not be used by login or inventory yet.'

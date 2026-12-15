@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$panel = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/VillageTeleportPanel.cs') -Raw
-$shell = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+$panel = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/VillageTeleportPanel.cs') -Raw
+$shell = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $binding = [regex]::Match($shell, '(?ms)^--- !u!114 &999270565\r?\n.*?(?=^--- !u!)').Value
 $fields = [regex]::Match($binding, '(?ms)^  destinations:\r?\n(.*?)^  departures:\r?\n(.*)\z').Groups
 $destinations = @(

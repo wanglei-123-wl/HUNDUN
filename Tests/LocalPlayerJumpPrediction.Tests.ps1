@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$motor = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/PredictedCharacterMotor.cs') -Raw
-$inputFrame = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/PlayerInputFrame.cs') -Raw
+$motor = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/PredictedCharacterMotor.cs') -Raw
+$inputFrame = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/PlayerInputFrame.cs') -Raw
 $stubs = @'
 using System;
 namespace UnityEngine
@@ -223,7 +223,7 @@ $sources = "using System;`nusing UnityEngine;`n" `
     + ($sources -replace '(?m)^using (System|UnityEngine);[ \t]*\r?\n', '')
 Add-Type -TypeDefinition $sources -IgnoreWarnings
 [JumpTests]::Run()
-$controller = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Player/AuthorityMovement/LocalPlayerInputController.MovementEvents.cs') -Raw
+$controller = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Player/AuthorityMovement/LocalPlayerInputController.MovementEvents.cs') -Raw
 if ($controller -notmatch 'Report\("jump", now\)' -or $controller -notmatch 'edge = "land"') {
     throw 'Jump and landing must publish movement events at their transitions.'
 }

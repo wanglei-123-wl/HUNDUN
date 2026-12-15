@@ -76,7 +76,7 @@ function Read-MapPackage([string] $manifestPath) {
     }
 }
 
-$catalogPath = Join-Path $clientRoot 'Assets/Scripts/WorldMapSceneCatalog.cs'
+$catalogPath = Join-Path $clientRoot 'Assets/代码/Scripts/WorldMapSceneCatalog.cs'
 $catalog = Get-Content -LiteralPath $catalogPath -Raw
 $constants = @{}
 foreach ($match in [regex]::Matches($catalog, 'public const string (\w+) = "([^"]+)";')) {
@@ -89,7 +89,7 @@ function Resolve-CatalogToken([string] $token) {
 }
 $mapBlock = [regex]::Match($catalog, '(?s)\[\] Maps\s*=\s*\{(.*?)\};')
 if (-not $mapBlock.Success) { throw 'Could not read the client map catalog.' }
-$sessionPath = Join-Path $clientRoot 'Assets/Scripts/GameSession.cs'
+$sessionPath = Join-Path $clientRoot 'Assets/代码/Scripts/GameSession.cs'
 $controllerDefaults = [ordered]@{}
 foreach ($match in [regex]::Matches((Get-Content -LiteralPath $sessionPath -Raw),
         'private float (localPlayerController(?:Height|Radius|SlopeLimit|StepOffset|SkinWidth)) = ([\d.]+)f;')) {
@@ -97,7 +97,7 @@ foreach ($match in [regex]::Matches((Get-Content -LiteralPath $sessionPath -Raw)
         $match.Groups[2].Value, [Globalization.CultureInfo]::InvariantCulture)
 }
 $clientPackages = @()
-$clientDataRoot = Join-Path $clientRoot 'Assets/ServerMapData'
+$clientDataRoot = Join-Path $clientRoot 'Assets/代码/ServerMapData'
 if (Test-Path -LiteralPath $clientDataRoot -PathType Container) {
     $clientPackages = @(Get-ChildItem -LiteralPath $clientDataRoot -Recurse -Filter manifest.json -File |
         ForEach-Object { Read-MapPackage $_.FullName })
@@ -108,7 +108,7 @@ $maps = @([regex]::Matches($mapBlock.Groups[1].Value, $pattern) | ForEach-Object
     $sceneId = Resolve-CatalogToken $_.Groups[1].Value
     $mapId = Resolve-CatalogToken $_.Groups[2].Value
     $address = Resolve-CatalogToken $_.Groups[3].Value
-    $bakeSource = Join-Path $clientRoot "Assets/地图/$sceneId/Editor/MapNavBuilder.cs"
+    $bakeSource = Join-Path $clientRoot "Assets/代码/地图/$sceneId/Editor/MapNavBuilder.cs"
     $bakeSettings = $null
     if (Test-Path -LiteralPath $bakeSource -PathType Leaf) {
         $bakeSettings = [ordered]@{}
@@ -145,12 +145,12 @@ $algorithmHashes = @($algorithmFiles | ForEach-Object {
     $path = Join-Path $serverRoot "Game.BattleCore/Maps/$_"
     [pscustomobject]@{ file = $path; sha256 = Get-Sha256 $path }
 })
-$runtimeReferences = @(Get-ChildItem -LiteralPath (Join-Path $clientRoot 'Assets/Scripts') -Recurse -Filter '*.cs' -File |
+$runtimeReferences = @(Get-ChildItem -LiteralPath (Join-Path $clientRoot 'Assets/代码/Scripts') -Recurse -Filter '*.cs' -File |
     Select-String -Pattern '\bServerMapBinaryReader\b|\bServerMapBaking\b|\bCanTraverseGroundSegment\b' |
     ForEach-Object { [pscustomobject]@{ file = $_.Path; line = $_.LineNumber; text = $_.Line.Trim() } })
 $exporterFormat = [regex]::Match((Get-Content -LiteralPath (
-    Join-Path $clientRoot 'Assets/ServerMapBaking/Shared/ServerMapFormat.cs') -Raw), 'FormatVersion = (\d+);')
-$protocol = Get-Content -LiteralPath (Join-Path $clientRoot 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
+    Join-Path $clientRoot 'Assets/代码/ServerMapBaking/Shared/ServerMapFormat.cs') -Raw), 'FormatVersion = (\d+);')
+$protocol = Get-Content -LiteralPath (Join-Path $clientRoot 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
 $entry = [regex]::Match($protocol, '(?s)public class EnterWorldResult.*?(?=\[Serializable\])').Value
 $fingerprintFields = @([regex]::Matches($entry, '(?im)^\s*public\s+\w+\s+(\w*(?:mapVersion|mapHash|mapRevision|mapFingerprint)\w*)\s*;') |
     ForEach-Object { $_.Groups[1].Value })

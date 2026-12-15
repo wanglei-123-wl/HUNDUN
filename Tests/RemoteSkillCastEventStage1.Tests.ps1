@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$messages = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/NetMessages.cs') -Raw
-$entity = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/EntityManager.cs') -Raw
-$inbox = Get-Content (Join-Path $root 'Assets/Scripts/Combat/RemoteSkillCastEventInbox.cs') -Raw
+$messages = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/NetMessages.cs') -Raw
+$entity = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/EntityManager.cs') -Raw
+$inbox = Get-Content (Join-Path $root 'Assets/代码/Scripts/Combat/RemoteSkillCastEventInbox.cs') -Raw
 $dto = [regex]::Match($messages,
     '(?s)\[Serializable\]\s*public class SkillCastEvent : NetMessageBase\s*\{.*?\n\}')
 if (-not $dto.Success) { throw 'skill_cast_event DTO is missing.' }

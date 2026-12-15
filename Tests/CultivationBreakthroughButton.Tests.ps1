@@ -1,12 +1,12 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $source = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationBreakthroughButton.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationBreakthroughButton.cs') -Raw
 $presentationSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/JingjieBreakthroughPresentation.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/JingjieBreakthroughPresentation.cs') -Raw
 $meta = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationBreakthroughButton.cs.meta') -Raw
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationBreakthroughButton.cs.meta') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 
 $stubs = @'
 using System;
@@ -363,11 +363,11 @@ Assert-True ((SceneBlock 114 1194018314) -match 'm_Interactable: 1') `
     'The editor button stays editable; runtime gates interaction.'
 Assert-True ((SceneBlock 114 2200000005) -match 'window: \{fileID: 860000000000500005\}') `
     'The breakthrough button must close the existing cultivation window controller.'
-$effectSettings = Get-Content -LiteralPath (Join-Path $root 'Assets/Settings/玩家公共表现配置.asset') -Raw
+$effectSettings = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Settings/玩家公共表现配置.asset') -Raw
 $windEntry = [regex]::Match($effectSettings,
     '(?ms)^  - 特效名称: MeshFX_Wind\r?\n(?<body>.*?)(?=^  - 特效名称:|\z)').Groups['body'].Value
 $windMeta = Get-Content -LiteralPath (Join-Path $root (
-    'Assets/Piloto Studio/Super Realistic FX Bundle 02/Realistic Mesh Effects/MeshFX_Wind.prefab.meta')) -Raw
+    'Assets/美术/Piloto Studio/Super Realistic FX Bundle 02/Realistic Mesh Effects/MeshFX_Wind.prefab.meta')) -Raw
 $windGuid = [regex]::Match($windMeta, '(?m)^guid: ([0-9a-f]{32})\r?$').Groups[1].Value
 Assert-True ($windGuid -ne '' -and $windEntry.Contains(
     'fileID: 2867752102684665680, guid: ' + $windGuid + ', type: 3')) `

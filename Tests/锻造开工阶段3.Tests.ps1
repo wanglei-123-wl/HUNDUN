@@ -222,7 +222,7 @@ Assert-True (-not $runtime.HasUnresolvedStart -and
         '请先学习锻造类功法') `
     'A definite technique rejection must unblock the next attempt without a debit.'
 
-$panel = Get-Content (Join-Path $root 'Assets/Scripts/锻造/锻造面板视图.cs') -Raw
+$panel = Get-Content (Join-Path $root 'Assets/代码/Scripts/锻造/锻造面板视图.cs') -Raw
 Assert-True ($panel.Contains('runtime.StartStateChanged += RefreshStartButton') -and
     $panel.Contains('runtime.HasUnresolvedStart') -and
     $panel.Contains('runtime.TryStart(new 锻造开始意向') -and

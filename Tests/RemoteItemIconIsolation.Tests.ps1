@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$table = Get-Content -LiteralPath (Join-Path $root 'Assets/Data/Items/ItemDefinitionTable.asset') -Raw
+$table = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Data/Items/ItemDefinitionTable.asset') -Raw
 $group = Get-Content -LiteralPath (Join-Path $root 'Assets/AddressableAssetsData/AssetGroups/RemoteTrialOnly.asset') -Raw
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/启动场景.unity') -Raw
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/启动场景.unity') -Raw
 
 $assetGuids = [regex]::Matches($table, '(?m)^  - \{fileID: 11400000, guid: ([0-9a-f]{32}), type: 2\}$') |
     ForEach-Object { $_.Groups[1].Value }
@@ -14,13 +14,13 @@ if ($assetGuids.Count -ne 25 -or $groupEntries.Count -ne 23 -or
 }
 if ($scene -match 'requiredItemIcons: \{fileID: 11400000' -or
     $scene -match 'chineseFont: \{fileID: 11400000' -or
-    (Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupContentUpdate.cs') -Raw) -notmatch
+    (Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupContentUpdate.cs') -Raw) -notmatch
         'Addressables\.LoadAssetAsync<ItemDefinitionTable>\(') {
     throw 'Startup must load the item table by Addressables, not hold a local asset reference.'
 }
 
 $byGuid = @{}
-Get-ChildItem -LiteralPath (Join-Path $root 'Assets/掉落物品配置') -Filter '*.asset.meta' |
+Get-ChildItem -LiteralPath (Join-Path $root 'Assets/代码/掉落物品配置') -Filter '*.asset.meta' |
     ForEach-Object {
         $meta = Get-Content -LiteralPath $_.FullName -Raw
         if ($meta -match '(?m)^guid: ([0-9a-f]{32})') {

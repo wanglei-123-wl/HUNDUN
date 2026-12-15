@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$snapshotSource = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/BattleSync/Protocol/SnapshotMessages.cs') -Raw
-$managerSource = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Monster/Network/MonsterSnapshotManager.cs') -Raw
-$coordinatorSource = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/BattleSync/Core/BattleSyncCoordinator.cs') -Raw
+$snapshotSource = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/BattleSync/Protocol/SnapshotMessages.cs') -Raw
+$managerSource = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Monster/Network/MonsterSnapshotManager.cs') -Raw
+$coordinatorSource = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/BattleSync/Core/BattleSyncCoordinator.cs') -Raw
 $constants = @'
 namespace Game.Client.BattleSync.Protocol
 {

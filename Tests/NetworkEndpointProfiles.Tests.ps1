@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$settingsPath = Join-Path $root 'Assets/Scripts/NetWork/NetworkEndpointSettings.cs'
-$managerPath = Join-Path $root 'Assets/Scripts/NetWork/NetworkManager.cs'
-$exporterPath = Join-Path $root 'Assets/Editor/NetworkEndpointSettingsExporter.cs'
-$scenePath = Join-Path $root 'Assets/Scenes/WorldShell.unity'
+$settingsPath = Join-Path $root 'Assets/代码/Scripts/NetWork/NetworkEndpointSettings.cs'
+$managerPath = Join-Path $root 'Assets/代码/Scripts/NetWork/NetworkManager.cs'
+$exporterPath = Join-Path $root 'Assets/代码/Editor/NetworkEndpointSettingsExporter.cs'
+$scenePath = Join-Path $root 'Assets/美术/Scenes/WorldShell.unity'
 $assetPath = Join-Path $root 'Assets/Resources/NetworkEndpointSettings.asset'
 
 $settings = Get-Content -LiteralPath $settingsPath -Raw
@@ -68,13 +68,13 @@ $manager = Get-Content -LiteralPath $managerPath -Raw
 $exporter = Get-Content -LiteralPath $exporterPath -Raw
 $scene = Get-Content -LiteralPath $scenePath -Raw
 $asset = Get-Content -LiteralPath $assetPath -Raw
-$auth = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/LoginScripts/AuthApiClient.cs') -Raw
-$gate = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/NetWork/GateTransportBootstrap.cs') -Raw
-$session = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/LoginScripts/AuthSession.cs') -Raw
-$loginScene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/SampleScene.unity') -Raw
+$auth = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/LoginScripts/AuthApiClient.cs') -Raw
+$gate = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/NetWork/GateTransportBootstrap.cs') -Raw
+$session = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/LoginScripts/AuthSession.cs') -Raw
+$loginScene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/SampleScene.unity') -Raw
 if ($manager -notmatch 'HashSet<string>\(StringComparer\.OrdinalIgnoreCase\)' -or
     $manager -notmatch 'Select a valid server environment' -or
-    $exporter -notmatch 'SourceScenePath = "Assets/Scenes/WorldShell\.unity"' -or
+    $exporter -notmatch 'SourceScenePath = "Assets/美术/Scenes/WorldShell\.unity"' -or
     $exporter -match 'Demo 1' -or
     $exporter -notmatch 'source\.TryGetSelectedEndpointProfile' -or
     $exporter -match 'Selected environment differs from the current connection settings' -or

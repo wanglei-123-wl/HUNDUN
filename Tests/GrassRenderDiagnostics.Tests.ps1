@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$diagnostics = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/GrassRenderDiagnostics.cs') -Raw
-$endpoint = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupResourceEndpoint.cs') -Raw
-$updater = Get-Content -LiteralPath (Join-Path $root 'Assets/Bootstrap/Runtime/StartupContentUpdate.cs') -Raw
-$session = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
+$diagnostics = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/GrassRenderDiagnostics.cs') -Raw
+$endpoint = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupResourceEndpoint.cs') -Raw
+$updater = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Bootstrap/Runtime/StartupContentUpdate.cs') -Raw
+$session = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
 
 if (-not $diagnostics.StartsWith('#if UNITY_EDITOR || DEVELOPMENT_BUILD') -or
     $diagnostics -match 'Shader\.Find|GetPixels\(' -or

@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $panel = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
 
 function Assert-True($condition, [string]$message) {
     if (-not $condition) { throw $message }

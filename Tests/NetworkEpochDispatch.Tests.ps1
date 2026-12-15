@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content (Join-Path $root 'Assets/Scripts/NetWork/NetworkManager.cs') -Raw
+$source = Get-Content (Join-Path $root 'Assets/代码/Scripts/NetWork/NetworkManager.cs') -Raw
 $method = [regex]::Match($source,
     '(?s)    private bool ShouldDispatchReceivedMessage\(long receivedEpoch\)\s*\{.*?\n    \}')
 if (-not $method.Success) {

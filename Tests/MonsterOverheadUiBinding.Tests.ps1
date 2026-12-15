@@ -1,13 +1,13 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$marker = Get-Content (Join-Path $root 'Assets/Scripts/Monster/UI/MonsterOverheadUiReferences.cs') -Raw
-$presenter = Get-Content (Join-Path $root 'Assets/Scripts/Monster/UI/MonsterHealthBarPresenter.cs') -Raw
-$prefab = Get-Content (Join-Path $root 'Assets/预制体/便捷预制体/Canvas.prefab') -Raw
-$meta = Get-Content (Join-Path $root 'Assets/Scripts/Monster/UI/MonsterOverheadUiReferences.cs.meta') -Raw
-$dragon = Get-Content (Join-Path $root 'Assets/预制体/怪物预制体/FlyingMonsterRoot.prefab') -Raw
-$turtle = Get-Content (Join-Path $root 'Assets/预制体/怪物预制体/SL002MonsterRoot.prefab') -Raw
-$scene = Get-Content (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
-$canvasMeta = Get-Content (Join-Path $root 'Assets/预制体/便捷预制体/Canvas.prefab.meta') -Raw
+$marker = Get-Content (Join-Path $root 'Assets/代码/Scripts/Monster/UI/MonsterOverheadUiReferences.cs') -Raw
+$presenter = Get-Content (Join-Path $root 'Assets/代码/Scripts/Monster/UI/MonsterHealthBarPresenter.cs') -Raw
+$prefab = Get-Content (Join-Path $root 'Assets/美术/预制体/便捷预制体/Canvas.prefab') -Raw
+$meta = Get-Content (Join-Path $root 'Assets/代码/Scripts/Monster/UI/MonsterOverheadUiReferences.cs.meta') -Raw
+$dragon = Get-Content (Join-Path $root 'Assets/美术/预制体/怪物预制体/FlyingMonsterRoot.prefab') -Raw
+$turtle = Get-Content (Join-Path $root 'Assets/美术/预制体/怪物预制体/SL002MonsterRoot.prefab') -Raw
+$scene = Get-Content (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
+$canvasMeta = Get-Content (Join-Path $root 'Assets/美术/预制体/便捷预制体/Canvas.prefab.meta') -Raw
 
 $ids = [regex]::Matches($prefab, '(?m)^--- !u!\d+ &(\d+)') |
     ForEach-Object { $_.Groups[1].Value }
@@ -62,9 +62,9 @@ if (-not $prefab.Contains('m_text: "\u523A\u9F9F"') -or
     $turtle.Contains('value: "\u9F99\u795E"')) {
     throw 'The shared or turtle name must not inherit the dragon override.'
 }
-$catalog = Get-Content (Join-Path $root 'Assets/Data/Monsters/怪物总表.asset') -Raw
+$catalog = Get-Content (Join-Path $root 'Assets/代码/Data/Monsters/怪物总表.asset') -Raw
 $catalogGuid = [regex]::Match(
-    (Get-Content (Join-Path $root 'Assets/Data/Monsters/怪物总表.asset.meta') -Raw),
+    (Get-Content (Join-Path $root 'Assets/代码/Data/Monsters/怪物总表.asset.meta') -Raw),
     '(?m)^guid: ([0-9a-f]+)\r?$').Groups[1].Value
 if (-not $scene.Contains("monsterCatalog: {fileID: 11400000, guid: $catalogGuid, type: 2}")) {
     throw 'Scene monster manager no longer references the monster catalog.'
@@ -72,9 +72,9 @@ if (-not $scene.Contains("monsterCatalog: {fileID: 11400000, guid: $catalogGuid,
 foreach ($mapping in @(
     @{ Id = 'Ls001'; PrefabGuid = 'ff126016c58935a468e2a6fd49a26558' },
     @{ Id = 'Ls002'; PrefabGuid = 'ac349ad9cbf74cad9418251964b79c23' })) {
-    $asset = Get-Content (Join-Path $root "Assets/Data/Monsters/$($mapping.Id).asset") -Raw
+    $asset = Get-Content (Join-Path $root "Assets/代码/Data/Monsters/$($mapping.Id).asset") -Raw
     $assetGuid = [regex]::Match(
-        (Get-Content (Join-Path $root "Assets/Data/Monsters/$($mapping.Id).asset.meta") -Raw),
+        (Get-Content (Join-Path $root "Assets/代码/Data/Monsters/$($mapping.Id).asset.meta") -Raw),
         '(?m)^guid: ([0-9a-f]+)\r?$').Groups[1].Value
     if (-not $catalog.Contains("guid: $assetGuid, type: 2") -or
         -not $asset.Contains("id: $($mapping.Id)") -or

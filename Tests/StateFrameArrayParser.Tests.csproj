@@ -8,10 +8,10 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
-    <Compile Include="../Assets/Scripts/NetWork/BattleSync/Protocol/BattleSyncProtocolConstants.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/BattleSync/Protocol/StateFrameMessages.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/BattleSync/Protocol/StateFrameArrayParser.cs" />
-    <Compile Include="../Assets/Scripts/NetWork/BattleSync/Processing/CompactStateDecoder.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/BattleSync/Protocol/BattleSyncProtocolConstants.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/BattleSync/Protocol/StateFrameMessages.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/BattleSync/Protocol/StateFrameArrayParser.cs" />
+    <Compile Include="../Assets/代码/Scripts/NetWork/BattleSync/Processing/CompactStateDecoder.cs" />
     <Compile Include="StateFrameArrayParser.Tests.cs" />
   </ItemGroup>
 </Project>

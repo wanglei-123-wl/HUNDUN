@@ -1,15 +1,15 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
-$recipe = Get-Content -LiteralPath (Join-Path $root 'Assets/预制体/格子预制体/丹方预制体.prefab') -Raw
-$material = Get-Content -LiteralPath (Join-Path $root 'Assets/预制体/格子预制体/材料区域预制体.prefab') -Raw
-$panel = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
-$slot = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Alchemy/Presentation/AlchemyMaterialSlotView.cs') -Raw
-$row = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Alchemy/Presentation/AlchemyRecipeRowView.cs') -Raw
-$dialog = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Alchemy/Presentation/AlchemyQuantityConfirmationView.cs') -Raw
-$recipeGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/预制体/格子预制体/丹方预制体.prefab.meta') -Raw |
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
+$recipe = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/预制体/格子预制体/丹方预制体.prefab') -Raw
+$material = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/预制体/格子预制体/材料区域预制体.prefab') -Raw
+$panel = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/AlchemyPanelView.cs') -Raw
+$slot = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/AlchemyMaterialSlotView.cs') -Raw
+$row = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/AlchemyRecipeRowView.cs') -Raw
+$dialog = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Alchemy/Presentation/AlchemyQuantityConfirmationView.cs') -Raw
+$recipeGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/美术/预制体/格子预制体/丹方预制体.prefab.meta') -Raw |
     Select-String 'guid: ([0-9a-f]{32})').Matches[0].Groups[1].Value
-$materialGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/预制体/格子预制体/材料区域预制体.prefab.meta') -Raw |
+$materialGuid = (Get-Content -LiteralPath (Join-Path $root 'Assets/美术/预制体/格子预制体/材料区域预制体.prefab.meta') -Raw |
     Select-String 'guid: ([0-9a-f]{32})').Matches[0].Groups[1].Value
 
 function Assert-True($condition, [string]$message) {

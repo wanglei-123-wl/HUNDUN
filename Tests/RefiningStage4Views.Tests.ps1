@@ -1,12 +1,12 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $paths = @(
-    'Assets/Scripts/Cultivation/Protocol/RefiningMessages.cs'
-    'Assets/Scripts/Cultivation/Protocol/RefiningPreviewCalculator.cs'
-    'Assets/Scripts/Cultivation/Protocol/RefiningTaskClock.cs'
-    'Assets/Scripts/Cultivation/Presentation/RefiningTaskPresenter.cs'
-    'Assets/Scripts/Cultivation/Presentation/CultivationProgressDisplay.cs'
-    'Assets/Scripts/Cultivation/Presentation/CultivationProgressPresenter.cs'
+    'Assets/代码/Scripts/Cultivation/Protocol/RefiningMessages.cs'
+    'Assets/代码/Scripts/Cultivation/Protocol/RefiningPreviewCalculator.cs'
+    'Assets/代码/Scripts/Cultivation/Protocol/RefiningTaskClock.cs'
+    'Assets/代码/Scripts/Cultivation/Presentation/RefiningTaskPresenter.cs'
+    'Assets/代码/Scripts/Cultivation/Presentation/CultivationProgressDisplay.cs'
+    'Assets/代码/Scripts/Cultivation/Presentation/CultivationProgressPresenter.cs'
 )
 $source = ($paths | ForEach-Object {
     (Get-Content -LiteralPath (Join-Path $root $_) -Raw) -replace

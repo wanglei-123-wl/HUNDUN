@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$prefab = Get-Content -LiteralPath (Join-Path $root 'Assets/预制体/NPC预制体/传送员.prefab') -Raw
+$prefab = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/预制体/NPC预制体/传送员.prefab') -Raw
 $hitbox = [regex]::Match($prefab, '(?ms)^--- !u!65 &\d+\r?\nBoxCollider:\r?\n.*?(?=^--- !u!|\z)').Value
 
 if ($hitbox -notmatch '(?m)^  m_IsTrigger: 1\r?$' -or

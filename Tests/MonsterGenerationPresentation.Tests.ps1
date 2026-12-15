@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/Monster/Network/MonsterSnapshotManager.cs') -Raw
+$source = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/Monster/Network/MonsterSnapshotManager.cs') -Raw
 $slices = @(
     '(?s)    public BattleSyncApplyResult BeginSession\(BattleSyncModuleSessionContext context\).*?(?=    public BattleSyncApplyResult ApplyMonsterSnapshot)'
     '(?s)    public BattleSyncApplyResult ApplyMonsterSnapshot\(MonsterSnapshotMessageDto message\).*?(?=    public BattleSyncApplyResult ApplyMonsterEnter)'

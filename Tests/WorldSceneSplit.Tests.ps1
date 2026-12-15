@@ -1,26 +1,26 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$shell = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
-$map = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/Demo 1 Map.unity') -Raw
-$map001 = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/Map001 Gameplay.unity') -Raw
-$login = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/SampleScene.unity') -Raw
+$shell = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
+$map = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/Demo 1 Map.unity') -Raw
+$map001 = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/Map001 Gameplay.unity') -Raw
+$login = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/SampleScene.unity') -Raw
 $group = Get-Content -LiteralPath (Join-Path $root 'Assets/AddressableAssetsData/AssetGroups/RemoteGameContent.asset') -Raw
 $mapGroup = Get-Content -LiteralPath (Join-Path $root 'Assets/AddressableAssetsData/AssetGroups/RemoteWorldMaps.asset') -Raw
-$navigation = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/RemoteGameContent.cs') -Raw
-$loader = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/WorldMapLayerLoader.cs') -Raw
-$session = Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/GameSession.cs') -Raw
-$navMeshPath = Join-Path $root 'Assets/Scenes/Demo 1 Map/NavMesh-Navigation.asset'
+$navigation = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/RemoteGameContent.cs') -Raw
+$loader = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/WorldMapLayerLoader.cs') -Raw
+$session = Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/GameSession.cs') -Raw
+$navMeshPath = Join-Path $root 'Assets/美术/Scenes/Demo 1 Map/NavMesh-Navigation.asset'
 $navMeshGuid = [regex]::Match(
     (Get-Content -LiteralPath "$navMeshPath.meta" -Raw),
     '(?m)^guid: ([0-9a-f]{32})\r?$').Groups[1].Value
 $shellGuid = [regex]::Match(
-    (Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity.meta') -Raw),
+    (Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity.meta') -Raw),
     '(?m)^guid: ([0-9a-f]{32})\r?$').Groups[1].Value
 $mapGuid = [regex]::Match(
-    (Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/Map001 Gameplay.unity.meta') -Raw),
+    (Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/Map001 Gameplay.unity.meta') -Raw),
     '(?m)^guid: ([0-9a-f]{32})\r?$').Groups[1].Value
 $loaderGuid = [regex]::Match(
-    (Get-Content -LiteralPath (Join-Path $root 'Assets/Scripts/WorldMapLayerLoader.cs.meta') -Raw),
+    (Get-Content -LiteralPath (Join-Path $root 'Assets/代码/Scripts/WorldMapLayerLoader.cs.meta') -Raw),
     '(?m)^guid: ([0-9a-f]{32})\r?$').Groups[1].Value
 
 $shell = $shell.Replace("`r`n", "`n")

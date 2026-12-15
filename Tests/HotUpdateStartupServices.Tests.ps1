@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Add-Type -Path @(
-    (Join-Path $root 'Assets/Bootstrap/Contracts/IGameStartupContent.cs'),
-    (Join-Path $root 'Assets/Bootstrap/Contracts/GameStartupServices.cs')
+    (Join-Path $root 'Assets/代码/Bootstrap/Contracts/IGameStartupContent.cs'),
+    (Join-Path $root 'Assets/代码/Bootstrap/Contracts/GameStartupServices.cs')
 )
 $bridge = [QiDao.Bootstrap.Contracts.GameStartupServices]
 $bridge::Reset()

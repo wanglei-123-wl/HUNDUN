@@ -1,15 +1,15 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $scene = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
+    Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
 $hudSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/CharacterPanel/Presentation/ProgressionHudPresenter.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/CharacterPanel/Presentation/ProgressionHudPresenter.cs') -Raw
 $cultivationSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationProgressPresenter.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationProgressPresenter.cs') -Raw
 $realmSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/Cultivation/Presentation/CultivationRealmPresenter.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/Cultivation/Presentation/CultivationRealmPresenter.cs') -Raw
 $characterSource = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scripts/CharacterPanel/Presentation/CharacterPanelPresenter.cs') -Raw
+    Join-Path $root 'Assets/代码/Scripts/CharacterPanel/Presentation/CharacterPanelPresenter.cs') -Raw
 
 function Get-Record([string]$kind, [string]$id) {
     $match = [regex]::Match($scene,

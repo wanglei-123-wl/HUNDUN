@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $paths = @(
-    'Assets/Scripts/Inventory/Model/V2/InventoryOwnershipSnapshot.cs',
-    'Assets/Scripts/Alchemy/Protocol/AlchemyMessages.cs',
-    'Assets/Scripts/Alchemy/Model/AlchemyMaterialSelection.cs'
+    'Assets/代码/Scripts/Inventory/Model/V2/InventoryOwnershipSnapshot.cs',
+    'Assets/代码/Scripts/Alchemy/Protocol/AlchemyMessages.cs',
+    'Assets/代码/Scripts/Alchemy/Model/AlchemyMaterialSelection.cs'
 )
 $sources = foreach ($path in $paths) {
     (Get-Content (Join-Path $root $path) -Raw) -replace

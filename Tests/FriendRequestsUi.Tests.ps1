@@ -2,8 +2,8 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'FriendSearchUi.Tests.ps1')
 
 $root = Split-Path $PSScriptRoot -Parent
-$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/Scenes/WorldShell.unity') -Raw
-$prefabPath = 'Assets/预制体/聊天预制体/同意好友预制体.prefab'
+$scene = Get-Content -LiteralPath (Join-Path $root 'Assets/美术/Scenes/WorldShell.unity') -Raw
+$prefabPath = 'Assets/美术/预制体/聊天预制体/同意好友预制体.prefab'
 $prefab = Get-Content -LiteralPath (Join-Path $root $prefabPath) -Raw
 function Record([string]$yaml, [string]$id) {
     $match = [regex]::Match($yaml, "(?ms)^--- !u!\d+ &$id\r?\n.*?(?=^--- !u!|\z)")
@@ -14,10 +14,10 @@ function Check([bool]$condition, [string]$message) {
     if (-not $condition) { throw $message }
 }
 $controllerGuid = (Get-Content -LiteralPath (Join-Path $root `
-    'Assets/Scripts/Friend/UI/FriendRequestsPanelController.cs.meta') -Raw |
+    'Assets/代码/Scripts/Friend/UI/FriendRequestsPanelController.cs.meta') -Raw |
     Select-String 'guid: ([a-f0-9]{32})').Matches.Groups[1].Value
 $rowGuid = (Get-Content -LiteralPath (Join-Path $root `
-    'Assets/Scripts/Friend/UI/FriendRequestItemView.cs.meta') -Raw |
+    'Assets/代码/Scripts/Friend/UI/FriendRequestItemView.cs.meta') -Raw |
     Select-String 'guid: ([a-f0-9]{32})').Matches.Groups[1].Value
 $prefabGuid = (Get-Content -LiteralPath (Join-Path $root "$prefabPath.meta") -Raw |
     Select-String 'guid: ([a-f0-9]{32})').Matches.Groups[1].Value

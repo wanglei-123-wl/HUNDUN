@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$source = Get-Content (Join-Path $root 'Assets/Scripts/Monster/Network/MonsterSnapshotManager.cs') -Raw
+$source = Get-Content (Join-Path $root 'Assets/代码/Scripts/Monster/Network/MonsterSnapshotManager.cs') -Raw
 $dynamic = [regex]::Match($source,
     '(?s)    public BattleSyncApplyResult ApplyMonsterDynamicState\(DecodedMonsterState state,long serverTick,long serverTime\).*?(?=    private static string ResolveAiState)')
 $resolveAi = [regex]::Match($source,

@@ -20,7 +20,7 @@ function Require([bool] $condition, [string] $message) {
     if (-not $condition) { throw $message }
 }
 
-$controller = Read-Asset 'Assets/怪物状态机/虫巢之主_状态机.controller'
+$controller = Read-Asset 'Assets/美术/怪物状态机/虫巢之主_状态机.controller'
 $states = @{
     Idle = '-431886992027782802'
     Walk = '-5541228517117946400'
@@ -73,7 +73,7 @@ Require ($controller -match 'm_AnyStateTransitions:\s+- \{fileID: 91201200000000
     $deathTransition -match 'm_CanTransitionToSelf: 0' -and
     $docs[$states.Death] -match 'm_Transitions: \[\]') 'Death must interrupt immediately and remain terminal.'
 
-$folder = 'Assets/Monsters Full Pack Vol 1/Monsters Pack Vol 1/Tyranopode/FBX Files/'
+$folder = 'Assets/美术/Monsters Full Pack Vol 1/Monsters Pack Vol 1/Tyranopode/FBX Files/'
 foreach ($file in @('咬击.FBX.meta', '死亡.FBX.meta')) {
     Require ((Read-Asset ($folder + $file)) -match 'loopTime: 0') "$file must not loop."
 }
@@ -81,10 +81,10 @@ foreach ($file in @('待机.FBX.meta', '向前爬行.FBX.meta')) {
     Require ((Read-Asset ($folder + $file)) -match 'loopTime: 1') "$file must loop."
 }
 
-$prefabPath = 'Assets/预制体/怪物预制体/虫巢之主.prefab'
+$prefabPath = 'Assets/美术/预制体/怪物预制体/虫巢之主.prefab'
 $prefab = Read-Asset $prefabPath
 $prefabGuid = [regex]::Match((Read-Asset ($prefabPath + '.meta')), '(?m)^guid: (\w+)\r?$').Groups[1].Value
-$driverGuid = [regex]::Match((Read-Asset 'Assets/Scripts/Monster/Animation/TyranopodeMonsterAnimatorDriver.cs.meta'), '(?m)^guid: (\w+)\r?$').Groups[1].Value
+$driverGuid = [regex]::Match((Read-Asset 'Assets/代码/Scripts/Monster/Animation/TyranopodeMonsterAnimatorDriver.cs.meta'), '(?m)^guid: (\w+)\r?$').Groups[1].Value
 Require ($prefabGuid.Length -eq 32 -and $driverGuid.Length -eq 32) 'Missing asset GUIDs.'
 $docs = Get-Documents $prefab
 foreach ($block in $docs.Values) {
@@ -133,7 +133,7 @@ Require ($docs["${prefix}08"] -match "m_TransformParent: \{fileID: $transform\}"
 Require ($docs[$transform] -match 'm_LocalPosition: \{x: 0, y: 0, z: 0\}' -and
     $docs[$transform] -match 'm_LocalScale: \{x: 1, y: 1, z: 1\}') 'Preserve the model scale and give the prefab a neutral origin.'
 
-$scene = Read-Asset 'Assets/Scenes/Map001 Gameplay.unity'
+$scene = Read-Asset 'Assets/美术/Scenes/Map001 Gameplay.unity'
 $sceneDocs = Get-Documents $scene
 $instance = $sceneDocs["${prefix}20"]
 Require ($instance -match "m_SourcePrefab: \{fileID: 100100000, guid: $prefabGuid" -and
@@ -141,15 +141,15 @@ Require ($instance -match "m_SourcePrefab: \{fileID: 100100000, guid: $prefabGui
 foreach ($position in @(@('x', '-67.79'), @('y', '21.774178'), @('z', '17.539743'))) {
     Require ($instance -match "propertyPath: m_LocalPosition.$($position[0])\s+value: $([regex]::Escape($position[1]))\b") 'The scene monster moved.'
 }
-$definition = Read-Asset 'Assets/Data/Monsters/Ls012.asset'
-$definitionGuid = [regex]::Match((Read-Asset 'Assets/Data/Monsters/Ls012.asset.meta'), '(?m)^guid: (\w+)\r?$').Groups[1].Value
-$catalog = Read-Asset 'Assets/Data/Monsters/怪物总表.asset'
+$definition = Read-Asset 'Assets/代码/Data/Monsters/Ls012.asset'
+$definitionGuid = [regex]::Match((Read-Asset 'Assets/代码/Data/Monsters/Ls012.asset.meta'), '(?m)^guid: (\w+)\r?$').Groups[1].Value
+$catalog = Read-Asset 'Assets/代码/Data/Monsters/怪物总表.asset'
 Require ($definition -match '(?m)^  id: Ls012\r?$' -and
     $definition -match 'displayName: "\\u866B\\u5DE2\\u4E4B\\u4E3B"' -and
     $definition -match "prefab: \{fileID: $go, guid: $prefabGuid, type: 3\}") 'Ls012 must reference the finished monster prefab.'
 Require ([regex]::Matches($catalog, "guid: $definitionGuid, type: 2").Count -eq 1) 'Ls012 must be registered exactly once.'
 $ids = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-foreach ($asset in Get-ChildItem -LiteralPath (Join-Path $root 'Assets/Data/Monsters') -Filter '*.asset') {
+foreach ($asset in Get-ChildItem -LiteralPath (Join-Path $root 'Assets/代码/Data/Monsters') -Filter '*.asset') {
     $entry = [regex]::Match((Get-Content -LiteralPath $asset.FullName -Raw), '(?m)^  id: (\S+)\r?$')
     if ($entry.Success) { Require ($ids.Add($entry.Groups[1].Value)) 'Duplicate monster ID.' }
 }

@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $scene = Get-Content -LiteralPath (
-    Join-Path $root 'Assets/Scenes/Map001 Gameplay.unity') -Raw
+    Join-Path $root 'Assets/美术/Scenes/Map001 Gameplay.unity') -Raw
 $sourceGuid = '7f22c0b4e4c94410932f144351dc151d'
 $controllerGuid = '68c23a04d70c48b4d988d84354a96cd2'
 $canvasGuid = '7eca53df5435e894182b590a2b50788f'
