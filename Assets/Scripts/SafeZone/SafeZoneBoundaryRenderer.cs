@@ -173,12 +173,10 @@ namespace Game.Client.SafeZone
 
             if (runtimeMaterial == null)
             {
-                Shader shader = Shader.Find("Legacy Shaders/Particles/Additive")
-                    ?? Shader.Find("Particles/Standard Unlit")
-                    ?? Shader.Find("Sprites/Default");
-                if (shader != null)
+                Material boundaryMaterial = Resources.Load<Material>("Startup/Shaders/SafeZoneBoundary");
+                if (boundaryMaterial != null)
                 {
-                    runtimeMaterial = new Material(shader)
+                    runtimeMaterial = new Material(boundaryMaterial)
                     {
                         name = "Safe Zone Boundary (Runtime)",
                         hideFlags = HideFlags.HideAndDontSave

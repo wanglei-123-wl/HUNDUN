@@ -1,78 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-8214718219329632865
-MonoBehaviour:
-  m_ObjectHideFlags: 3
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 15cc4c5fcb677014ebdc0d8be227b40c, type: 3}
-  m_Name: ScreenSpaceLensFlare
-  m_EditorClassIdentifier: 
-  active: 1
-  intensity:
-    m_OverrideState: 1
-    m_Value: 0
-  tintColor:
-    m_OverrideState: 1
-    m_Value: {r: 1, g: 1, b: 1, a: 1}
-  bloomMip:
-    m_OverrideState: 1
-    m_Value: 1
-  firstFlareIntensity:
-    m_OverrideState: 1
-    m_Value: 1
-  secondaryFlareIntensity:
-    m_OverrideState: 1
-    m_Value: 1
-  warpedFlareIntensity:
-    m_OverrideState: 1
-    m_Value: 1
-  warpedFlareScale:
-    m_OverrideState: 1
-    m_Value: {x: 1, y: 1}
-  samples:
-    m_OverrideState: 1
-    m_Value: 1
-  sampleDimmer:
-    m_OverrideState: 1
-    m_Value: 0.5
-  vignetteEffect:
-    m_OverrideState: 1
-    m_Value: 1
-  startingPosition:
-    m_OverrideState: 1
-    m_Value: 1.25
-  scale:
-    m_OverrideState: 1
-    m_Value: 1.5
-  streaksIntensity:
-    m_OverrideState: 1
-    m_Value: 1
-  streaksLength:
-    m_OverrideState: 1
-    m_Value: 0.5
-  streaksOrientation:
-    m_OverrideState: 1
-    m_Value: 0
-  streaksThreshold:
-    m_OverrideState: 1
-    m_Value: 0.25
-  resolution:
-    m_OverrideState: 1
-    m_Value: 4
-  spectralLut:
-    m_OverrideState: 1
-    m_Value: {fileID: 0}
-  chromaticAbberationIntensity:
-    m_OverrideState: 1
-    m_Value: 0.5
-  chromaticAbberationSampleCount:
-    m_OverrideState: 1
-    m_Value: 3
 --- !u!114 &-8158415441902386416
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -225,37 +152,6 @@ MonoBehaviour:
   m_DenoiserRadius:
     m_OverrideState: 1
     m_Value: 0.65
---- !u!114 &-4860487849322574058
-MonoBehaviour:
-  m_ObjectHideFlags: 3
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8c604242b4dd4c8caa4d1944b94189e0, type: 3}
-  m_Name: HighQualityLineRenderingVolumeComponent
-  m_EditorClassIdentifier: 
-  active: 1
-  enable:
-    m_OverrideState: 1
-    m_Value: 0
-  compositionMode:
-    m_OverrideState: 1
-    m_Value: 0
-  clusterCount:
-    m_OverrideState: 1
-    m_Value: 24
-  sortingQuality:
-    m_OverrideState: 1
-    m_Value: 0
-  tileOpacityThreshold:
-    m_OverrideState: 1
-    m_Value: 1
-  writeDepthAlphaThreshold:
-    m_OverrideState: 1
-    m_Value: 0
 --- !u!114 &-4034898084818583588
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -957,7 +853,6 @@ MonoBehaviour:
   - {fileID: 5261731272785778041}
   - {fileID: 1343395727241179711}
   - {fileID: 3960919772174661853}
-  - {fileID: -4860487849322574058}
   - {fileID: -408974198366805101}
   - {fileID: -2835143539273643757}
   - {fileID: -973485525290001222}
@@ -965,7 +860,6 @@ MonoBehaviour:
   - {fileID: 3529801917078183995}
   - {fileID: -1893971518113819928}
   - {fileID: -4034898084818583588}
-  - {fileID: -8214718219329632865}
   - {fileID: -853202554757303838}
   - {fileID: 5110726467368441684}
   - {fileID: 8077835244772964781}
@@ -979,7 +873,6 @@ MonoBehaviour:
   - {fileID: 8362951595055093193}
   - {fileID: 8653086578059212659}
   - {fileID: 1413333168618692410}
-  - {fileID: 8743865833802746412}
 --- !u!114 &747098994415714109
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -2673,46 +2566,3 @@ MonoBehaviour:
   tint:
     m_OverrideState: 1
     m_Value: 0
---- !u!114 &8743865833802746412
-MonoBehaviour:
-  m_ObjectHideFlags: 3
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: edd84a052e7edbb41a966585293f2e52, type: 3}
-  m_Name: LensDistortionBrownConrady
-  m_EditorClassIdentifier: 
-  active: 1
-  FieldOfView:
-    m_OverrideState: 1
-    m_Value: {x: 45, y: 45}
-  DistortionScale:
-    m_OverrideState: 1
-    m_Value: 1
-  RadialDistortionCoefficients:
-    m_OverrideState: 1
-    m_Value: {x: 0, y: 0, z: 0}
-  TangentialDistortionCoefficients:
-    m_OverrideState: 1
-    m_Value: {x: 0, y: 0}
-  PrincipalPoint:
-    m_OverrideState: 1
-    m_Value: {x: 0, y: 0}
-  OutOfViewportColor:
-    m_OverrideState: 1
-    m_Value: {r: 0, g: 0, b: 0, a: 1}
-  ShowGrid:
-    m_OverrideState: 1
-    m_Value: 0
-  GridColor:
-    m_OverrideState: 1
-    m_Value: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
-  GridResolution:
-    m_OverrideState: 1
-    m_Value: 12
-  GridLineWidth:
-    m_OverrideState: 1
-    m_Value: 6

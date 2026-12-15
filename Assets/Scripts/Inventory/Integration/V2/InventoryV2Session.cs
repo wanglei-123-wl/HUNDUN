@@ -227,8 +227,11 @@ namespace Game.Inventory.Integration.V2
             presenter.Clear();
             equipmentPanel?.SetPending(false);
             equipmentPanel?.Clear();
-            panel.SetLoading(false);
-            panel.Hide();
+            if (panel != null)
+            {
+                panel.SetLoading(false);
+                panel.Hide();
+            }
         }
 
         public void Open()

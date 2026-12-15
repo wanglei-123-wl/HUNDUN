@@ -85,7 +85,8 @@ namespace Game.Inventory.Presentation.V2
             snapshot = null;
             foreach (InventoryBagDragSlot slot in dragSlots)
                 if (slot != null) slot.enabled = false;
-            grid.Clear();
+            if (grid != null)
+                grid.Clear();
         }
 
         public void Dispose()

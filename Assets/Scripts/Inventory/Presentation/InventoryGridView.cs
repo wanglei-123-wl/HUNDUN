@@ -268,7 +268,8 @@ namespace Game.Inventory
         {
             for (int index = 0; index < activeCapacity; index++)
             {
-                slotViews[index].Clear();
+                if (slotViews[index] != null)
+                    slotViews[index].Clear();
             }
 
             if (clearSelection)
