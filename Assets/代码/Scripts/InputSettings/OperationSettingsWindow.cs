@@ -30,6 +30,15 @@ namespace Game.InputSettings
         [SerializeField] private TMP_Text statusText;
         [SerializeField] private List<BindingControl> bindingLabels = new List<BindingControl>();
 
+        [SerializeField] private RectTransform operationPage;
+        [SerializeField] private Button displayCategoryButton;
+        [SerializeField] private RectTransform displayPage;
+        [SerializeField] private Button fullscreenButton;
+        [SerializeField] private Button windowedButton;
+        [SerializeField] private TMP_Text fullscreenLabel;
+        [SerializeField] private TMP_Text windowedLabel;
+        [SerializeField] private TMP_Text displayStatus;
+
         [Serializable]
         private sealed class BindingControl
         {
@@ -50,6 +59,8 @@ namespace Game.InputSettings
         private KeyCode pendingModifier;
         private KeyCode pendingMouse;
         private BindingModifiers pendingMouseModifiers;
+        private bool showingDisplay;
+        private bool? displayedWindowed;
 
         private void Awake()
         {
@@ -78,6 +89,15 @@ namespace Game.InputSettings
                 int slot = control.Slot;
                 control.Button.onClick.AddListener(() => BeginCapture(definition, slot));
             }
+            if (displayCategoryButton != null && operationPage != null && displayPage != null
+                && fullscreenButton != null && windowedButton != null && fullscreenLabel != null
+                && windowedLabel != null && displayStatus != null)
+            {
+                displayCategoryButton.onClick.AddListener(SelectDisplaySettings);
+                fullscreenButton.onClick.AddListener(() => SetDisplayMode(false));
+                windowedButton.onClick.AddListener(() => SetDisplayMode(true));
+                displayCategoryButton.gameObject.SetActive(true);
+            }
 
             dialog.gameObject.SetActive(false);
             modal.gameObject.SetActive(false);
@@ -98,6 +118,12 @@ namespace Game.InputSettings
             dialogTitle.font = runtimeFont;
             dialogMessage.font = runtimeFont;
             dialogConfirmText.font = runtimeFont;
+            if (displayCategoryButton != null)
+                foreach (TMP_Text text in displayCategoryButton.GetComponentsInChildren<TMP_Text>(true))
+                    text.font = runtimeFont;
+            if (displayPage != null)
+                foreach (TMP_Text text in displayPage.GetComponentsInChildren<TMP_Text>(true))
+                    text.font = runtimeFont;
         }
 
         private void Start()
@@ -128,6 +154,8 @@ namespace Game.InputSettings
                 }
                 return;
             }
+
+            if (showingDisplay) RefreshDisplayMode();
 
             if (GameKeyboardInput.WasPressed(GameInputAction.OpenSettings))
             {
@@ -174,7 +202,7 @@ namespace Game.InputSettings
             GameplayUiInputGuard.RegisterModal(modal.gameObject);
             RefreshLabels();
             statusText.text = settings.LoadWarning ?? "";
-            EventSystem.current?.SetSelectedGameObject(categoryButton.gameObject);
+            SelectOperationSettings();
         }
 
         private void Close()
@@ -197,6 +225,7 @@ namespace Game.InputSettings
             pendingModifier = KeyCode.None;
             pendingMouse = KeyCode.None;
             GameKeyboardInput.CapturingBinding = true;
+            ClientDisplayMode.SetShortcutBlocked(true);
             dialogTitle.text = "修改键位";
             string prompt = definition.Action == GameInputAction.MouseForward
                 ? "按一个键，或同时按住两个鼠标键。"
@@ -295,6 +324,7 @@ namespace Game.InputSettings
             if (pendingMouse != KeyCode.None) GameKeyboardInput.EatPressedKey(pendingMouse);
             pendingModifier = KeyCode.None;
             pendingMouse = KeyCode.None;
+            if (recording != null) ClientDisplayMode.SetShortcutBlocked(false);
             recording = null;
             GameKeyboardInput.CapturingBinding = false;
             dialog.gameObject.SetActive(false);
@@ -307,8 +337,51 @@ namespace Game.InputSettings
                 entry.Label.text = settings.GetBinding(entry.Action, entry.Slot).DisplayName;
         }
 
-        private void SelectOperationSettings() =>
+        private void SelectOperationSettings()
+        {
+            ShowDisplayPage(false);
             EventSystem.current?.SetSelectedGameObject(categoryButton.gameObject);
+        }
+
+        private void SelectDisplaySettings()
+        {
+            ShowDisplayPage(true);
+            displayStatus.text = "";
+            RefreshDisplayMode(force: true);
+            EventSystem.current?.SetSelectedGameObject(displayCategoryButton.gameObject);
+        }
+
+        private void ShowDisplayPage(bool show)
+        {
+            showingDisplay = show;
+            if (operationPage != null) operationPage.gameObject.SetActive(!show);
+            if (displayPage != null) displayPage.gameObject.SetActive(show);
+            restoreButton.gameObject.SetActive(!show);
+            statusText.gameObject.SetActive(!show);
+        }
+
+        private void SetDisplayMode(bool windowed)
+        {
+            if (!ClientDisplayMode.TrySetWindowed(windowed))
+            {
+                displayStatus.text = "无法切换显示模式，请重试。";
+                return;
+            }
+            displayStatus.text = "";
+            RefreshDisplayMode(force: true);
+        }
+
+        private void RefreshDisplayMode(bool force = false)
+        {
+            bool? windowed = ClientDisplayMode.Windowed;
+            if (!force && windowed == displayedWindowed) return;
+            displayedWindowed = windowed;
+            fullscreenButton.interactable = windowed.HasValue;
+            windowedButton.interactable = windowed.HasValue;
+            fullscreenLabel.text = windowed == false ? "无边框全屏（当前）" : "无边框全屏";
+            windowedLabel.text = windowed == true ? "窗口模式（当前）" : "窗口模式";
+            displayStatus.text = windowed.HasValue ? "" : "请在支持窗口切换的 Windows 客户端中使用。";
+        }
 
         private static string SlotName(int slot) => slot == 0 ? "主键" : slot == 1 ? "备用键" : "补充键";
     }

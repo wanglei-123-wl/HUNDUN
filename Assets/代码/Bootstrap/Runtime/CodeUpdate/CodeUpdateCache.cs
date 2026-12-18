@@ -1,3 +1,6 @@
+#if QIDAO_NATIVE_LAUNCHER
+#nullable disable
+#endif
 using System;
 using System.Diagnostics;
 using System.IO;

@@ -28,6 +28,13 @@
 #ifndef ProgramGroupName
   #define ProgramGroupName "齐道"
 #endif
+#ifdef IncludeLauncher
+  #define GameEntry "Launcher\QiDaoLauncher.exe"
+  #define GameWorkingDirectory "{app}\Launcher"
+#else
+  #define GameEntry "齐道.exe"
+  #define GameWorkingDirectory "{app}"
+#endif
 
 [Setup]
 AppId={#ReleaseAppId}
@@ -69,11 +76,11 @@ Type: filesandordirs; Name: "{app}\齐道_Data\Managed"
 Type: filesandordirs; Name: "{app}\齐道_Data\StreamingAssets\aa"
 
 [Icons]
-Name: "{#ProgramsFolder}\齐道"; Filename: "{app}\齐道.exe"; WorkingDir: "{app}"
-Name: "{#DesktopFolder}\齐道"; Filename: "{app}\齐道.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{#ProgramsFolder}\齐道"; Filename: "{app}\{#GameEntry}"; WorkingDir: "{#GameWorkingDirectory}"; IconFilename: "{app}\齐道.exe"
+Name: "{#DesktopFolder}\齐道"; Filename: "{app}\{#GameEntry}"; WorkingDir: "{#GameWorkingDirectory}"; IconFilename: "{app}\齐道.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\齐道.exe"; Description: "启动齐道"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#GameEntry}"; WorkingDir: "{#GameWorkingDirectory}"; Description: "启动齐道"; Flags: nowait postinstall skipifsilent
 
 [Code]
 function SHGetFolderPathEx(const FolderId: TGUID; Flags: Cardinal; Token: THandle;
@@ -142,7 +149,7 @@ begin
   if CurUninstallStep <> usUninstall then Exit;
   Locator := CreateOleObject('WbemScripting.SWbemLocator');
   Services := Locator.ConnectServer('.', 'root\cimv2');
-  Players := Services.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''齐道.exe''');
+  Players := Services.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''齐道.exe'' OR Name = ''QiDaoLauncher.exe''');
   if Players.Count > 0 then
     RaiseException('请先退出齐道客户端，再重新运行卸载程序。');
   LocalData := ExpandConstant('{localappdata}');

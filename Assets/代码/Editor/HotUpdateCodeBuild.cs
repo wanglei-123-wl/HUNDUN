@@ -52,14 +52,42 @@ public sealed class HotUpdateCodeBuild : IFilterBuildAssemblies, IPostprocessBui
             File.WriteAllText(path, scripting.ToString(Newtonsoft.Json.Formatting.None));
         }
         var bootstrapConfig = JsonUtility.FromJson<CodeUpdateConfiguration>(File.ReadAllText("Assets/Resources/Startup/HotUpdateBootstrap.json"));
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(report.summary.outputPath), "base-client-build.json"), new JObject
+        var metadata = new JObject
         {
             ["schemaVersion"] = 1, ["kind"] = "QiDaoBaseClientBuild", ["status"] = "built",
             ["baseBuildGuid"] = report.summary.guid.ToString(), ["unityVersion"] = Application.unityVersion,
             ["bootstrapApiVersion"] = bootstrapConfig.bootstrapApiVersion, ["target"] = CodeUpdateProtocol.Target,
             ["businessDllExcluded"] = true, ["acceptanceOnly"] = IsIsolatedAcceptanceBuild,
             ["publisherKeySha256"] = CodeUpdateProtocol.Hash(Encoding.UTF8.GetBytes(bootstrapConfig.publicKeyXml))
-        }.ToString());
+        };
+        if (!IsIsolatedAcceptanceBuild)
+        {
+            metadata["launcherProtocol"] = LauncherProtocol.Version;
+            metadata["launcherManifestUrl"] = ResolveLauncherManifestUrl(bootstrapConfig);
+            metadata["companyName"] = PlayerSettings.companyName;
+            metadata["productName"] = PlayerSettings.productName;
+        }
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(report.summary.outputPath), "base-client-build.json"), metadata.ToString());
+    }
+
+    private static string ResolveLauncherManifestUrl(CodeUpdateConfiguration config)
+    {
+        const string startupPath = "Assets/美术/Scenes/启动场景.unity";
+        var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(startupPath);
+        bool opened = !scene.isLoaded;
+        if (opened) scene = EditorSceneManager.OpenScene(startupPath, OpenSceneMode.Additive);
+        try
+        {
+            var settings = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<StartupResourceServerSettings>(true)).Single();
+            if (!settings.TryGetSelectedAddress(out string selected, out string error)) throw new BuildFailedException(error);
+            var manifest = CodeUpdateProtocol.ManifestUri(config);
+            if (string.IsNullOrWhiteSpace(selected)) return manifest.AbsoluteUri;
+            var fallback = manifest.GetLeftPart(UriPartial.Authority) + "/StandaloneWindows64";
+            if (!StartupResourceUrl.TryNormalize(selected, fallback, out string normalized, out error)) throw new BuildFailedException(error);
+            var endpoint = new Uri(normalized);
+            return new UriBuilder(manifest) { Scheme = endpoint.Scheme, Host = endpoint.Host, Port = endpoint.Port }.Uri.AbsoluteUri;
+        }
+        finally { if (opened) EditorSceneManager.CloseScene(scene, true); }
     }
 
     public static void BuildCodeRelease()

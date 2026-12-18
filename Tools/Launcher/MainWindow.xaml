@@ -1,0 +1,267 @@
+<Window x:Class="QiDao.Launcher.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="齐道启动器预览" Icon="Art/GameIcon.png"
+        Width="960" Height="540" MinWidth="600" MinHeight="360"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
+        FontFamily="Microsoft YaHei UI" Background="#101C23"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" PreviewKeyDown="HandlePreviewKey">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="42" ResizeBorderThickness="8"
+                            GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="InkWhite" Color="#FFF3E0" />
+        <SolidColorBrush x:Key="MutedText" Color="#CDD8D8" />
+        <SolidColorBrush x:Key="SoftGold" Color="#E3C58F" />
+
+        <Style x:Key="CaptionButton" TargetType="Button">
+            <Setter Property="Width" Value="45" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource InkWhite}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="3">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#38FFFFFF" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#55FFFFFF" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="CloseCaptionButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#B93538" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#9F2A2D" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ActionButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="112" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#152C3C" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Image Source="Art/ActionButton.png" Stretch="Uniform" />
+                            <Border x:Name="Highlight" Margin="4" CornerRadius="5" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Highlight" Property="Background" Value="#22FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Highlight" Property="Background" Value="#350B1721" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.50" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="GoldProgress" TargetType="ProgressBar">
+            <Setter Property="Height" Value="6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid ClipToBounds="True">
+                            <Border x:Name="PART_Track" CornerRadius="3" Background="#4F12242B"
+                                    BorderBrush="#678C8066" BorderThickness="1" />
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="3">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                        <GradientStop Color="#95754D" Offset="0" />
+                                        <GradientStop Color="#D3AB6F" Offset="0.58" />
+                                        <GradientStop Color="#FFDEA7" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Rectangle x:Name="Scan" Visibility="Collapsed" RadiusX="3" RadiusY="3">
+                                <Rectangle.Fill>
+                                    <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                        <LinearGradientBrush.RelativeTransform>
+                                            <TranslateTransform X="-1" />
+                                        </LinearGradientBrush.RelativeTransform>
+                                        <GradientStop Color="#00EDC387" Offset="0.26" />
+                                        <GradientStop Color="#FFE4AB" Offset="0.5" />
+                                        <GradientStop Color="#00EDC387" Offset="0.74" />
+                                    </LinearGradientBrush>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsIndeterminate" Value="True">
+                                <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="Scan" Property="Visibility" Value="Visible" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard x:Name="ScanLoop">
+                                        <Storyboard RepeatBehavior="Forever">
+                                            <DoubleAnimation Storyboard.TargetName="Scan"
+                                                             Storyboard.TargetProperty="(Shape.Fill).(Brush.RelativeTransform).(TranslateTransform.X)"
+                                                             From="-0.74" To="0.74" Duration="0:0:1.7" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <RemoveStoryboard BeginStoryboardName="ScanLoop" />
+                                </Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="Surface" ClipToBounds="True" Background="#101C23">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Image x:Name="Backdrop" Grid.RowSpan="3" Stretch="UniformToFill"
+               RenderOptions.BitmapScalingMode="HighQuality" IsHitTestVisible="False" />
+        <Rectangle Grid.RowSpan="3" IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                    <GradientStop Color="#760B1A23" Offset="0" />
+                    <GradientStop Color="#370D1C23" Offset="0.42" />
+                    <GradientStop Color="#00101C25" Offset="0.72" />
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <Rectangle Grid.RowSpan="3" IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                    <GradientStop Color="#800D171E" Offset="0" />
+                    <GradientStop Color="#000D171E" Offset="0.20" />
+                    <GradientStop Color="#000D171E" Offset="0.48" />
+                    <GradientStop Color="#9E0B171E" Offset="0.80" />
+                    <GradientStop Color="#EF09141B" Offset="1" />
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="23,0,0,4"
+                        IsHitTestVisible="False">
+                <Image Source="Art/GameIcon.png" Width="19" Height="19" />
+                <TextBlock x:Name="CaptionText" Text="启动器预览" Foreground="{StaticResource InkWhite}" FontSize="12"
+                           VerticalAlignment="Center" Margin="9,0,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,7,8,0" VerticalAlignment="Top">
+                <Button Style="{StaticResource CaptionButton}" Click="MinimizeWindow"
+                        AutomationProperties.Name="最小化" ToolTip="最小化">
+                    <Path Data="M 1,7 L 11,7" Stroke="{StaticResource InkWhite}" StrokeThickness="1" />
+                </Button>
+                <Button Click="ToggleMaximizeWindow">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+                            <Setter Property="ToolTip" Value="最大化" />
+                            <Setter Property="AutomationProperties.Name" Value="最大化" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}"
+                                             Value="Maximized">
+                                    <Setter Property="ToolTip" Value="还原" />
+                                    <Setter Property="AutomationProperties.Name" Value="还原" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <Path Stroke="{StaticResource InkWhite}" StrokeThickness="1" Width="12" Height="12">
+                        <Path.Style>
+                            <Style TargetType="Path">
+                                <Setter Property="Data" Value="M 1,1 L 10,1 10,10 1,10 Z" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                 Value="Maximized">
+                                        <Setter Property="Data" Value="M 1,4 L 8,4 8,11 1,11 Z M 4,4 L 4,1 11,1 11,8 8,8" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Path.Style>
+                    </Path>
+                </Button>
+                <Button Style="{StaticResource CloseCaptionButton}" Click="CloseWindow"
+                        AutomationProperties.Name="关闭" ToolTip="关闭">
+                    <Path Data="M 1,1 L 10,10 M 10,1 L 1,10" Stroke="{StaticResource InkWhite}" StrokeThickness="1" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Grid.Row="1" Margin="48,0,20,12" VerticalAlignment="Center" IsHitTestVisible="False"
+                   Text="齐道" FontFamily="KaiTi, Microsoft YaHei UI" FontSize="86"
+                   Foreground="{StaticResource InkWhite}">
+            <TextBlock.Effect>
+                <DropShadowEffect Color="#0B171C" BlurRadius="20" ShadowDepth="2" Opacity="0.84" />
+            </TextBlock.Effect>
+        </TextBlock>
+
+        <Grid Grid.Row="2" Margin="48,14,48,36">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="StatusText" Foreground="{StaticResource InkWhite}"
+                           FontSize="17" FontWeight="SemiBold" Margin="0,0,12,0" />
+                <TextBlock x:Name="MetricText" Grid.Column="1" Foreground="{StaticResource SoftGold}"
+                           FontSize="13" VerticalAlignment="Center" />
+            </Grid>
+
+            <ProgressBar x:Name="Progress" Grid.Row="1" Margin="0,14,0,0" Maximum="100"
+                         Style="{StaticResource GoldProgress}" AutomationProperties.Name="更新进度" />
+
+            <Grid x:Name="ErrorActions" Grid.Row="1" Margin="0,11,0,0" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ErrorDetail" TextWrapping="Wrap"
+                           Foreground="{StaticResource MutedText}" FontSize="13" VerticalAlignment="Center"
+                           Margin="0,0,14,0" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="重试" Style="{StaticResource ActionButtonStyle}" Click="RetryPreview" />
+                    <Button Content="退出" Style="{StaticResource ActionButtonStyle}" Click="CloseWindow" Margin="9,0,0,0" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+        <Border Grid.RowSpan="3" BorderThickness="1" BorderBrush="#608A775B" IsHitTestVisible="False" />
+    </Grid>
+</Window>

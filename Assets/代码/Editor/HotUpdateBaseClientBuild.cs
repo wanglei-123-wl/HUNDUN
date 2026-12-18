@@ -37,12 +37,23 @@ public static class HotUpdateBaseClientBuild
         if(native==null || native.summary.result!=BuildResult.Succeeded) throw new BuildFailedException("Base client build failed.");
         if(File.Exists(Path.Combine(output,"齐道_Data/Managed/QiDao.GameLogic.dll"))) throw new BuildFailedException("Business code was included in the fixed client.");
         if(Directory.GetFiles(output,"*.bundle",SearchOption.AllDirectories).Length!=0) throw new BuildFailedException("Game resource bundles were unexpectedly embedded.");
+        string bootstrapCatalog = Path.Combine(output, "齐道_Data", "StreamingAssets", "aa");
+        if (!File.Exists(Path.Combine(bootstrapCatalog, "settings.json")) || !File.Exists(Path.Combine(bootstrapCatalog, "catalog.json")))
+            throw new BuildFailedException("The base player needs the local Addressables bootstrap catalog.");
         var metadata=JObject.Parse(File.ReadAllText(Path.Combine(output,"base-client-build.json")));
         if(metadata.Value<bool>("acceptanceOnly")) throw new BuildFailedException("This is not a production base client.");
+        var files = new JArray(Directory.GetFiles(output, "*", SearchOption.AllDirectories).OrderBy(path => path, StringComparer.Ordinal)
+            .Select(path => new JObject
+            {
+                ["path"] = path,
+                ["relativePath"] = Path.GetRelativePath(output, path).Replace('\\', '/'),
+                ["bytes"] = new FileInfo(path).Length,
+                ["sha256"] = ResourceReleaseFiles.Hash(path)
+            }));
         File.WriteAllText((string)request["reportPath"],new JObject { ["status"]="succeeded",["appVersion"]=PlayerSettings.bundleVersion,
             ["outputDirectory"]=output,["executablePath"]=Path.Combine(output,"齐道.exe"),["nativeResult"]=native.summary.result.ToString(),
             ["totalErrors"]=native.summary.totalErrors,["totalWarnings"]=native.summary.totalWarnings,["baseBuildGuid"]=native.summary.guid.ToString(),
-            ["businessDllExcluded"]=true,["remoteBundlesExcluded"]=true,["acceptanceOnly"]=false,
+            ["businessDllExcluded"]=true,["remoteBundlesExcluded"]=true,["acceptanceOnly"]=false,["files"]=files,
             ["gameplayTested"]=false,["resourceReleaseId"]=request["resourceReleaseId"],["codeReleaseId"]=request["codeReleaseId"] }.ToString());
     }
 }

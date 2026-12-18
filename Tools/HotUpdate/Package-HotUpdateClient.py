@@ -14,25 +14,22 @@ artifact = Path(sys.argv[1])
 report = json.loads((artifact / 'build-report.json').read_text(encoding='utf-8-sig'))
 assert report['status'] == 'succeeded', 'A successful native Windows build is required'
 delivered = Path(report['outputDirectory'])
+staging = Path(report.get('stagingDirectory', report['outputDirectory']))
 output_root = Path(os.environ.get('QIDAO_CLIENT_OUTPUT_ROOT', r'F:\游戏项目'))
 assert output_root.is_absolute() and delivered.parent == output_root, 'Unexpected client output directory'
 source = artifact / 'InstallerPayload'
 assert not source.exists(), 'Refusing to reuse an installer payload snapshot'
-source.mkdir()
 for file in report['files']:
     delivered_file = Path(file['path'])
-    staged_file = Path(report['stagingDirectory']) / file['relativePath']
-    for original in [delivered_file, staged_file]:
+    staged_file = staging / file['relativePath']
+    for original in {delivered_file, staged_file}:
         with original.open('rb') as stream:
             assert hashlib.file_digest(stream, 'sha256').hexdigest() == file['sha256'], str(original)
-    destination = source / file['relativePath']
-    assert destination.resolve().is_relative_to(source.resolve())
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with staged_file.open('rb', buffering=0) as src, destination.open('wb', buffering=0) as dst:
-        while chunk := src.read(256 * 1024):
-            assert dst.write(chunk) == len(chunk)
-    with destination.open('rb') as stream:
-        assert hashlib.file_digest(stream, 'sha256').hexdigest() == file['sha256'], str(destination)
+
+metadata_file = staging / 'base-client-build.json'
+metadata = json.loads(metadata_file.read_text(encoding='utf-8-sig')) if metadata_file.is_file() else {}
+include_launcher = bool(metadata.get('launcherProtocol'))
+assert not metadata.get('acceptanceOnly'), 'An acceptance-only client cannot be packaged for release'
 
 kernel = ctypes.WinDLL('kernel32', use_last_error=True)
 handle = ctypes.c_void_p
@@ -50,7 +47,7 @@ kernel.FreeLibrary.argtypes = [handle]
 callback_type = ctypes.WINFUNCTYPE(ctypes.c_bool, handle, handle, handle, ctypes.c_ssize_t)
 kernel.EnumResourceNamesW.argtypes = [handle, handle, callback_type, ctypes.c_ssize_t]
 kernel.EnumResourceNamesW.restype = ctypes.c_bool
-module = kernel.LoadLibraryExW(str(source / '齐道.exe'), None, 0x02 | 0x20)
+module = kernel.LoadLibraryExW(str(staging / '齐道.exe'), None, 0x02 | 0x20)
 assert module, ctypes.get_last_error()
 try:
     names = []
@@ -84,6 +81,34 @@ try:
 finally:
     kernel.FreeLibrary(module)
 
+launcher_publish = artifact / 'LauncherPublish'
+if include_launcher:
+    launcher_project = Path(__file__).resolve().parents[1] / 'Launcher' / 'QiDaoLauncher.csproj'
+    launcher_build = subprocess.run([
+        'dotnet', 'publish', str(launcher_project), '--configuration', 'Release', '--runtime', 'win-x64',
+        '--self-contained', 'true', '--artifacts-path', str(artifact / 'LauncherBuild'),
+        '--output', str(launcher_publish), '-p:Version=' + report['appVersion'], '-p:ApplicationIcon=' + str(icon),
+        '-p:DebugType=none'
+    ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    (artifact / 'launcher-publish.log').write_bytes(launcher_build.stdout)
+    assert launcher_build.returncode == 0, launcher_build.stdout.decode('utf-8', errors='replace')
+    for required in ('QiDaoLauncher.exe', 'coreclr.dll', 'PresentationFramework.dll', 'Art'):
+        assert (launcher_publish / required).exists(), 'Launcher publish is missing ' + required
+
+source.mkdir()
+for file in report['files']:
+    staged_file = staging / file['relativePath']
+    destination = source / file['relativePath']
+    assert destination.resolve().is_relative_to(source.resolve())
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with staged_file.open('rb', buffering=0) as src, destination.open('wb', buffering=0) as dst:
+        while chunk := src.read(256 * 1024):
+            assert dst.write(chunk) == len(chunk)
+    with destination.open('rb') as stream:
+        assert hashlib.file_digest(stream, 'sha256').hexdigest() == file['sha256'], str(destination)
+if include_launcher:
+    shutil.copytree(launcher_publish, source / 'Launcher')
+
 output = artifact / 'Installer-final'
 output.mkdir(exist_ok=True)
 stamp = delivered.name.removeprefix('齐道客户端_')
@@ -92,7 +117,10 @@ template = Path(__file__).resolve().with_name('QiDao.iss')
 script = artifact / 'QiDao.iss'
 shutil.copyfile(template, script)
 shutil.copyfile(template.with_name('ChineseSimplified.isl'), artifact / 'ChineseSimplified.isl')
-command = [str(compiler), '/Qp', '/DClientSource=' + str(source), '/DInstallerOutput=' + str(output), '/DGameIcon=' + str(icon), '/DBuildStamp=' + stamp, '/DAppVersionNumber=' + report['appVersion'], str(script)]
+command = [str(compiler), '/Qp', '/DClientSource=' + str(source), '/DInstallerOutput=' + str(output), '/DGameIcon=' + str(icon), '/DBuildStamp=' + stamp, '/DAppVersionNumber=' + report['appVersion']]
+if include_launcher:
+    command.append('/DIncludeLauncher=1')
+command.append(str(script))
 completed = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 (artifact / 'installer-compile.log').write_bytes(completed.stdout)
 assert completed.returncode == 0, completed.stdout.decode('utf-8', errors='replace')
@@ -111,5 +139,8 @@ result = dict(status='succeeded', installerPath=str(destination), bytes=destinat
               clientBuildReport=str(artifact / 'build-report.json'), compiler=str(compiler), appVersion=report['appVersion'], payloadDirectory=str(source),
               appId='{D226AB43-70DE-446D-B94B-BE2F22C23584}', cacheDeletionRulesPresent=True, installerScriptSha256=hashlib.sha256(script.read_bytes()).hexdigest(),
               defaultDesktopShortcut=True, installerLanguage='Simplified Chinese', installationTested=False, gameLoginTested=False)
+if include_launcher:
+    result.update(launcherProtocol=metadata['launcherProtocol'], launcherExecutable='Launcher/QiDaoLauncher.exe',
+                  launcherSelfContained=True)
 (artifact / 'installer-report.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
 print(json.dumps(result, ensure_ascii=False))

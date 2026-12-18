@@ -21,6 +21,8 @@ public sealed class StartupContentUpdate : MonoBehaviour
     private IGameStartupContent gameContent;
     private CodeUpdateRuntime codeUpdate;
     private PinnedResourceCatalog pinnedCatalog;
+    private string failureMessage;
+    private LauncherStartupBridge launcher;
     public bool IsReady { get; private set; }
 
     private void OnDestroy()
@@ -28,19 +30,21 @@ public sealed class StartupContentUpdate : MonoBehaviour
         gameContent?.Dispose();
     }
 
-    public IEnumerator Run()
+    public IEnumerator Run() => Run(null, null);
+
+    internal IEnumerator Run(LauncherStartupBridge startupLauncher, System.Func<IEnumerator> showStartupScene)
     {
+        launcher = startupLauncher;
         IsReady = false;
         CreateView();
 
         while (true)
         {
             failed = false;
-            retryRequested = false;
             retryButton.SetActive(false);
             SetProgress(0f);
 
-            yield return UpdateGameContent();
+            yield return UpdateGameContent(showStartupScene);
             if (codeUpdate != null && codeUpdate.ExecutionHandedOff) { Application.Quit(); yield break; }
             if (!failed)
             {
@@ -58,9 +62,12 @@ public sealed class StartupContentUpdate : MonoBehaviour
                 yield break;
             }
 
-            retryButton.SetActive(true);
-            while (!retryRequested)
-                yield return null;
+            if (launcher != null && !launcher.IsPresented)
+            {
+                launcher.Fail(failureMessage);
+                yield break;
+            }
+            yield return WaitForRetry();
             if (codeUpdate != null && codeUpdate.RequiresRestart)
             {
                 try { codeUpdate.RestartForRecovery(); }
@@ -70,7 +77,7 @@ public sealed class StartupContentUpdate : MonoBehaviour
         }
     }
 
-    private IEnumerator UpdateGameContent()
+    private IEnumerator UpdateGameContent(System.Func<IEnumerator> showStartupScene)
     {
         if (gameContent == null)
         {
@@ -100,7 +107,7 @@ public sealed class StartupContentUpdate : MonoBehaviour
         // Release references from a previous attempt before a catalog replacement.
         // These are in-memory handles, not the downloaded files in the disk cache.
         ReleaseAttemptContent();
-        SetStatus(StartupUiText.CheckingResources);
+        SetStatus(launcher == null || launcher.IsPresented ? StartupUiText.CheckingResources : StartupUiText.CheckingCatalog);
         var initialize = Addressables.InitializeAsync(false);
         bool initialized;
         try
@@ -186,13 +193,12 @@ public sealed class StartupContentUpdate : MonoBehaviour
         if (failed) yield break;
         using (resourceLease)
         {
-        SetStatus(StartupUiText.CheckingCache);
-        yield return resourceLease.Acquire();
         SetStatus(StartupUiText.CalculatingResources);
+        yield return resourceLease.Acquire();
         var allResources = new StartupResourceDownloadOperation(plan.DownloadLocations, (downloaded, total) =>
         {
-            SetStatus(StartupUiText.DownloadingResources + FormatBytes(downloaded) + " / " + FormatBytes(total));
-            SetProgress(total > 0 ? (float)((double)downloaded / total) : 1f);
+            SetResourceProgress(StartupUiText.DownloadingResources,
+                FormatBytes(downloaded) + " / " + FormatBytes(total), total > 0 ? (float)((double)downloaded / total) : 1f);
         });
         Debug.Log("[StartupContentUpdate] Full download plan: remoteBundles=" + plan.RemoteBundles.Count
             + " requiredAddresses=" + plan.RequiredAddressCount);
@@ -204,10 +210,20 @@ public sealed class StartupContentUpdate : MonoBehaviour
             yield break;
         }
 
+        if (launcher != null && !launcher.IsPresented)
+        {
+            yield return showStartupScene();
+            if (!launcher.IsPresented)
+            {
+                Fail(StartupUiText.GameUpdateFailed);
+                yield break;
+            }
+        }
+
         var cacheVerification = new StartupResourceCacheVerification(plan, (checkedBundles, total) =>
         {
-            SetStatus(StartupUiText.CheckingCache + " " + checkedBundles + " / " + total);
-            SetProgress(total > 0 ? (float)checkedBundles / total : 1f);
+            SetResourceProgress(StartupUiText.CheckingCache, checkedBundles + " / " + total,
+                total > 0 ? (float)checkedBundles / total : 1f);
         });
         yield return cacheVerification.Run();
         if (!cacheVerification.Succeeded)
@@ -260,12 +276,27 @@ public sealed class StartupContentUpdate : MonoBehaviour
     {
         if (gameContent == null)
             throw new System.InvalidOperationException("Startup game content is unavailable.");
-        return gameContent.OpenLoginScene();
+        while (this != null)
+        {
+            yield return gameContent.OpenLoginScene();
+            if (this == null) yield break;
+            Fail(StartupUiText.GameUpdateFailed);
+            yield return WaitForRetry();
+        }
+    }
+
+    private IEnumerator WaitForRetry()
+    {
+        retryRequested = false;
+        retryButton.SetActive(true);
+        while (!retryRequested) yield return null;
+        retryButton.SetActive(false);
     }
 
     private void Fail(string message)
     {
         failed = true;
+        failureMessage = message;
         SetStatus(message + StartupUiText.RetrySuffix);
         Debug.LogWarning("[StartupContentUpdate] " + message);
     }
@@ -273,11 +304,20 @@ public sealed class StartupContentUpdate : MonoBehaviour
     private void SetStatus(string message)
     {
         statusText.text = message;
+        launcher?.Report(message);
     }
 
     private void SetProgress(float progress)
     {
         progressFill.anchorMax = new Vector2(Mathf.Clamp01(progress), 1f);
+        launcher?.ReportProgress(progress);
+    }
+
+    private void SetResourceProgress(string label, string detail, float progress)
+    {
+        statusText.text = label.TrimEnd() + " " + detail;
+        progressFill.anchorMax = new Vector2(Mathf.Clamp01(progress), 1f);
+        launcher?.Report(label.TrimEnd(), detail, progress);
     }
 
     private static string FormatBytes(long bytes)

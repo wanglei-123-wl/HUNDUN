@@ -286,6 +286,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1807f3b9dd534a0d90465743509e1013, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  startupVideo: {fileID: 1883934782}
 --- !u!114 &754758765
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -519,7 +520,7 @@ VideoPlayer:
   m_EnabledAudioTracks: 01
   m_DirectAudioMutes: 00
   m_ControlledAudioTrackCount: 1
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_SkipOnDrop: 1
   m_Looping: 1
   m_WaitForFirstFrame: 1
