@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param([Parameter(Mandatory=$true)][long]$Sequence,
-      [Parameter(Mandatory=$true)][string]$BuildProjectDirectory,
+      [string]$BuildProjectDirectory,
+      [string]$TaskDirectory,
       [string]$ReleaseId=([Guid]::NewGuid().ToString('N')),
       [string]$SourceProjectDirectory,
       [string]$OutputDirectory,
@@ -11,6 +12,14 @@ param([Parameter(Mandatory=$true)][long]$Sequence,
       [string]$SigningKeyPath='C:\QiDaoBuild\Keys\QiDaoHotUpdate-RSA.xml',
       [string]$UnityEditor='C:\Program Files\Unity 2022.3.62f1\Editor\Unity.exe')
 . (Join-Path $PSScriptRoot 'HotUpdate.Common.ps1')
+if ($TaskDirectory) {
+    if ($BuildProjectDirectory -or $OutputDirectory) { throw 'A workbench task owns its build and output paths.' }
+    $task = Invoke-PythonJson @((Join-Path $PSScriptRoot 'release_workspace.py'),'check','--task',$TaskDirectory)
+    if ($task.mode -ne 'production') { throw 'Use a production-mode task for a real Unity release build.' }
+    $BuildProjectDirectory = Join-Path $task.taskDirectory 'UnityProject'
+    $OutputDirectory = Join-Path $task.taskDirectory 'Release'
+}
+if (!$BuildProjectDirectory) { throw 'Supply the build project directory or a workbench task.' }
 if (!$SourceProjectDirectory) { $SourceProjectDirectory = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent }
 if ($Sequence -le 0 -or $ReleaseId -notmatch '^[a-f0-9]{32}$') { throw 'A positive publication sequence and new hexadecimal ID are required.' }
 $packingStatePath = Join-Path $SourceProjectDirectory 'Tools/ResourcePacking/packing-state.json'

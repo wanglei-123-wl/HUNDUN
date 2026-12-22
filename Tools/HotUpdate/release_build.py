@@ -3,11 +3,15 @@ import argparse
 from uuid import uuid4
 
 from release_common import *
+from release_workspace import read_task
 
 def synchronize(source, target, snapshot=None):
     source, target = plain(source), plain(target)
     require(source != target and not target.is_relative_to(source), 'Build project cannot be the source project or its child.')
-    require(str(target).replace('\\','/').lower().startswith('c:/qidaobuild/'), 'Use a dedicated C:/QiDaoBuild project.')
+    legacy_root = Path('C:/QiDaoBuild')
+    if target == legacy_root or not target.is_relative_to(legacy_root):
+        task, _ = read_task(target.parent)
+        require(target == task / 'UnityProject', 'Use the dedicated UnityProject inside the workbench task.')
     require('keys' not in [part.lower() for part in target.parts], 'Signing key directories cannot be build projects.')
     require((source/'Assets').is_dir() and (source/'ProjectSettings').is_dir(), 'Invalid Unity source project.')
     verified = None
